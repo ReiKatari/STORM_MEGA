@@ -13,16 +13,16 @@ enum class SgwPlatform(
 ) {
     GENESIS(229, "Sega Genesis"),
     MEGA_DRIVE(608, "Sega Mega Drive"),
-    SEGA_CD(235, "Sega CD / Mega-CD"),
+    SEGA_CD(235, "Sega CD"),
     SEGA_32X(224, "Sega 32X"),
     MASTER_SYSTEM(234, "Sega Master System"),
     MARK_III(234, "Sega Mark III", queryApi = false),
     GAME_GEAR(228, "Sega Game Gear"),
-    SG_1000(248, "Sega SG-1000 / II"),
+    SG_1000(248, "Sega SG-1000"),
     SC_3000(247, "Sega SC-3000"),
-    PICO(243, "Sega Pico / Beena"),
-    NOMAD(241, "Sega Nomad / TeraDrive"),
-    SEGA_ARCADE(548, "Sega Arcade");
+    PICO(243, "Sega Pico"),
+    NOMAD(241, "Sega Nomad"),
+    SEGA_ARCADE(548, "Sega Mega-Tech");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         GENESIS -> ConsoleSystem.GENESIS

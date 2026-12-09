@@ -282,6 +282,20 @@ static int find_tmr_sega_offset(const uint8_t* data, size_t size) {
 
 static int detect_platform_from_buffer(const uint8_t* data, size_t size, const char* name_hint) {
     std::string ext = to_lower_ext(name_hint);
+    std::string lower_hint = name_hint ? name_hint : "";
+    for (char& c : lower_hint) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+
+    if (lower_hint.find("sega nomad") != std::string::npos) return STORM_PLATFORM_NOMAD;
+    if (lower_hint.find("sega arcade") != std::string::npos ||
+        lower_hint.find("megatech") != std::string::npos ||
+        lower_hint.find("mega-tech") != std::string::npos ||
+        lower_hint.find("megaplay") != std::string::npos) {
+        return STORM_PLATFORM_SEGA_ARCADE;
+    }
+    if (lower_hint.find("mark iii") != std::string::npos || lower_hint.find("master system") != std::string::npos) {
+        return STORM_PLATFORM_MASTER_SYSTEM;
+    }
+
     if (ext == ".32x") return STORM_PLATFORM_SEGA_32X;
     if (ext == ".chd" || ext == ".cue" || ext == ".iso" || ext == ".m3u") return STORM_PLATFORM_SEGA_CD;
     if (ext == ".pico" || ext == ".bna") return STORM_PLATFORM_PICO;
@@ -289,11 +303,7 @@ static int detect_platform_from_buffer(const uint8_t* data, size_t size, const c
     if (ext == ".sg") return STORM_PLATFORM_SG_1000;
     if (ext == ".sc") return STORM_PLATFORM_SC_3000;
     if (ext == ".sms") {
-        int tmr = find_tmr_sega_offset(data, size);
-        if (tmr >= 0 && static_cast<size_t>(tmr) + 16 <= size) {
-            uint8_t rc = (data[tmr + 15] >> 4) & 0x0F;
-            if (rc == 3) return STORM_PLATFORM_MARK_III;
-        }
+        // Sega Mark III uses identical SMS hardware and is unified with Sega Master System
         return STORM_PLATFORM_MASTER_SYSTEM;
     }
 
@@ -311,6 +321,8 @@ static int detect_platform_from_buffer(const uint8_t* data, size_t size, const c
         if (contains_ascii_ci(data, size, 0x100, "SEGA MEGA DRIVE") ||
             contains_ascii_ci(data, size, 0x100, "SEGA GENESIS") ||
             contains_ascii_ci(data, size, 0x100, "SEGA")) {
+            if (lower_hint.find("sega genesis") != std::string::npos) return STORM_PLATFORM_GENESIS;
+            if (lower_hint.find("sega mega drive") != std::string::npos) return STORM_PLATFORM_MEGA_DRIVE;
             if (ext == ".gen") return STORM_PLATFORM_GENESIS;
             if (ext == ".md" || ext == ".smd") {
                 bool has_u = false, has_je = false;
@@ -328,7 +340,6 @@ static int detect_platform_from_buffer(const uint8_t* data, size_t size, const c
         if (tmr >= 0) {
             uint8_t rc = (data[tmr + 15] >> 4) & 0x0F;
             if (rc == 5 || rc == 6 || rc == 7) return STORM_PLATFORM_GAME_GEAR;
-            if (rc == 3) return STORM_PLATFORM_MARK_III;
             return STORM_PLATFORM_MASTER_SYSTEM;
         }
     }
@@ -503,6 +514,7 @@ struct StormMegaContext {
 
     // Libretro video & audio state
     std::vector<uint32_t> raw_fb_rgba;
+    int lr_pixel_format = RETRO_PIXEL_FORMAT_RGB565;
     int fb_w = 320;
     int fb_h = 224;
     float video_fps = 59.9227f;
@@ -612,7 +624,13 @@ static bool RETRO_CALLCONV lr_environ_cb(unsigned cmd, void* data) {
         case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: {
             if (!data) return false;
             enum retro_pixel_format fmt = *static_cast<enum retro_pixel_format*>(data);
-            return fmt == RETRO_PIXEL_FORMAT_RGB565 || fmt == RETRO_PIXEL_FORMAT_XRGB8888;
+            if (fmt == RETRO_PIXEL_FORMAT_RGB565 ||
+                fmt == RETRO_PIXEL_FORMAT_XRGB8888 ||
+                fmt == RETRO_PIXEL_FORMAT_0RGB1555) {
+                ctx->lr_pixel_format = static_cast<int>(fmt);
+                return true;
+            }
+            return false;
         }
 
         case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY: {
@@ -760,17 +778,29 @@ static void RETRO_CALLCONV lr_video_refresh_cb(const void* data, unsigned width,
     ctx->raw_fb_rgba.resize(static_cast<size_t>(iw) * static_cast<size_t>(ih));
 
     const uint8_t* src_bytes = static_cast<const uint8_t*>(data);
-    const bool is_xrgb8888 = (pitch >= static_cast<size_t>(iw) * 4u);
+    const int fmt = ctx->lr_pixel_format;
 
     for (int y = 0; y < ih; ++y) {
         uint32_t* dst = ctx->raw_fb_rgba.data() + static_cast<size_t>(y) * static_cast<size_t>(iw);
-        if (is_xrgb8888) {
+        if (fmt == RETRO_PIXEL_FORMAT_XRGB8888) {
             const uint32_t* row = reinterpret_cast<const uint32_t*>(src_bytes + static_cast<size_t>(y) * pitch);
             for (int x = 0; x < iw; ++x) {
                 uint32_t px = row[x];
                 uint32_t r = (px >> 16) & 0xFFu;
                 uint32_t g = (px >> 8) & 0xFFu;
                 uint32_t b = px & 0xFFu;
+                dst[x] = 0xFF000000u | (b << 16) | (g << 8) | r;
+            }
+        } else if (fmt == RETRO_PIXEL_FORMAT_0RGB1555) {
+            const uint16_t* row = reinterpret_cast<const uint16_t*>(src_bytes + static_cast<size_t>(y) * pitch);
+            for (int x = 0; x < iw; ++x) {
+                uint16_t p = row[x];
+                uint32_t r5 = (p >> 10) & 0x1Fu;
+                uint32_t g5 = (p >> 5) & 0x1Fu;
+                uint32_t b5 = p & 0x1Fu;
+                uint32_t r = (r5 << 3) | (r5 >> 2);
+                uint32_t g = (g5 << 3) | (g5 >> 2);
+                uint32_t b = (b5 << 3) | (b5 >> 2);
                 dst[x] = 0xFF000000u | (b << 16) | (g << 8) | r;
             }
         } else {
@@ -976,6 +1006,7 @@ static int init_core_with_loaded_rom(StormMegaContext* ctx) {
         ctx->rom_virtual_name.c_str());
     if (plat == STORM_PLATFORM_NONE) return -1;
 
+    ctx->lr_pixel_format = RETRO_PIXEL_FORMAT_RGB565;
     ctx->rom_info.platform = plat;
     const int backend = choose_backend(ctx, plat);
     ctx->active_backend = backend;
@@ -1806,7 +1837,7 @@ STORM_MEGA_API int storm_mega_get_upscaled_size(const StormMegaContext* ctx, int
     if (!ctx || !ctx->rom_loaded) return -1;
     int w = ctx->has_runahead_fb ? ctx->runahead_fb_w : ctx->fb_w;
     int h = ctx->has_runahead_fb ? ctx->runahead_fb_h : ctx->fb_h;
-    int s = (ctx->upscale_mode == STORM_UPSCALE_NONE) ? 1 : std::clamp(ctx->upscale_scale, 1, 4);
+    int s = std::clamp(ctx->upscale_scale, 1, 4);
     if (out_w) *out_w = w * s;
     if (out_h) *out_h = h * s;
     return 0;
@@ -1818,7 +1849,7 @@ STORM_MEGA_API int storm_mega_copy_upscaled_frame(StormMegaContext* ctx, uint32_
     const uint32_t* raw = nullptr;
     int rw = 0, rh = 0;
     if (storm_mega_get_raw_frame_rgba(ctx, &raw, &rw, &rh) != 0 || !raw || rw <= 0 || rh <= 0) return -1;
-    int s = (ctx->upscale_mode == STORM_UPSCALE_NONE) ? 1 : std::clamp(ctx->upscale_scale, 1, 4);
+    int s = std::clamp(ctx->upscale_scale, 1, 4);
     if (s <= 1) {
         if (out_w) *out_w = rw;
         if (out_h) *out_h = rh;

@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-MEGA/1.0.0 (Android)"
+    private const val USER_AGENT = "STORM-MEGA/1.0.2 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -325,6 +325,56 @@ object SgwApiClient {
             .build()
     }
 
+
+    private val resolvedPlatformIds = java.util.concurrent.ConcurrentHashMap<SgwPlatform, Int>()
+    private val resolvedIdToPlatform = java.util.concurrent.ConcurrentHashMap<Int, SgwPlatform>()
+    @Volatile
+    private var platformsResolved = false
+    private val platformsMutex = kotlinx.coroutines.sync.Mutex()
+
+    internal fun effectivePlatformId(platform: SgwPlatform): Int =
+        resolvedPlatformIds[platform] ?: platform.platformId
+
+    private fun resolvePlatformFromId(id: Int): SgwPlatform? =
+        resolvedIdToPlatform[id] ?: SgwPlatform.fromPlatformId(id)
+
+    private suspend fun ensurePlatformsResolved() {
+        if (platformsResolved) return
+        platformsMutex.lock()
+        try {
+            if (platformsResolved) return
+            runCatching {
+                val body = executeGetString("$BASE_URL/api/platforms?all=1")
+                val arr = extractArray(body, "platforms", "data")
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optInt("id", 0)
+                    val name = obj.optCleanString("name")
+                    if (id <= 0 || name.isBlank()) continue
+                    when (name) {
+                        "Sega Genesis" -> { resolvedPlatformIds[SgwPlatform.GENESIS] = id; resolvedIdToPlatform[id] = SgwPlatform.GENESIS }
+                        "Sega Mega Drive" -> { resolvedPlatformIds[SgwPlatform.MEGA_DRIVE] = id; resolvedIdToPlatform[id] = SgwPlatform.MEGA_DRIVE }
+                        "Sega CD" -> { resolvedPlatformIds[SgwPlatform.SEGA_CD] = id; resolvedIdToPlatform[id] = SgwPlatform.SEGA_CD }
+                        "Sega 32X" -> { resolvedPlatformIds[SgwPlatform.SEGA_32X] = id; resolvedIdToPlatform[id] = SgwPlatform.SEGA_32X }
+                        "Sega Master System" -> { resolvedPlatformIds[SgwPlatform.MASTER_SYSTEM] = id; resolvedIdToPlatform[id] = SgwPlatform.MASTER_SYSTEM }
+                        "Sega Game Gear" -> { resolvedPlatformIds[SgwPlatform.GAME_GEAR] = id; resolvedIdToPlatform[id] = SgwPlatform.GAME_GEAR }
+                        "Sega SG-1000" -> { resolvedPlatformIds[SgwPlatform.SG_1000] = id; resolvedIdToPlatform[id] = SgwPlatform.SG_1000 }
+                        "Sega SG-1000 II" -> { resolvedIdToPlatform[id] = SgwPlatform.SG_1000 }
+                        "Sega SC-3000" -> { resolvedPlatformIds[SgwPlatform.SC_3000] = id; resolvedIdToPlatform[id] = SgwPlatform.SC_3000 }
+                        "Sega Pico" -> { resolvedPlatformIds[SgwPlatform.PICO] = id; resolvedIdToPlatform[id] = SgwPlatform.PICO }
+                        "Sega Beena" -> { resolvedIdToPlatform[id] = SgwPlatform.PICO }
+                        "Sega Nomad" -> { resolvedPlatformIds[SgwPlatform.NOMAD] = id; resolvedIdToPlatform[id] = SgwPlatform.NOMAD }
+                        "Sega TeraDrive" -> { resolvedIdToPlatform[id] = SgwPlatform.NOMAD }
+                        "Sega Mega-Tech" -> { resolvedPlatformIds[SgwPlatform.SEGA_ARCADE] = id; resolvedIdToPlatform[id] = SgwPlatform.SEGA_ARCADE }
+                    }
+                }
+            }
+            platformsResolved = true
+        } finally {
+            platformsMutex.unlock()
+        }
+    }
+
     private data class ParsedTranslationRelease(
         val release: SgwTranslationRelease,
         val isCurrent: Boolean,
@@ -333,12 +383,15 @@ object SgwApiClient {
 
     suspend fun fetchGames(platform: SgwPlatform): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
         runCatching {
+            ensurePlatformsResolved()
+            val pid = effectivePlatformId(platform)
+            if (pid <= 0) return@runCatching emptyList<SgwGameEntry>()
             val collected = ArrayList<SgwGameEntry>()
             var cursor: String? = null
             val seenCursors = HashSet<String>()
             for (page in 0 until 25) {
                 val url = buildString {
-                    append("$BASE_URL/api/games?platformId=${platform.platformId}")
+                    append("$BASE_URL/api/games?platformId=$pid")
                     if (!cursor.isNullOrBlank()) {
                         append("&cursor=")
                         append(URLEncoder.encode(cursor, "UTF-8"))
@@ -358,7 +411,10 @@ object SgwApiClient {
 
     suspend fun fetchTranslatedGames(platform: SgwPlatform): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = "$BASE_URL/api/translations?mode=games&platformId=${platform.platformId}&onlyTranslated=true"
+            ensurePlatformsResolved()
+            val pid = effectivePlatformId(platform)
+            if (pid <= 0) return@runCatching emptyList<SgwGameEntry>()
+            val url = "$BASE_URL/api/translations?mode=games&platformId=$pid&onlyTranslated=true"
             val body = executeGetString(url)
             val arr = extractArray(body, "games", "items", "data")
             parseTranslatedArray(arr, forcedPlatform = platform)
@@ -378,7 +434,7 @@ object SgwApiClient {
         val out = ArrayList<SgwGameEntry>(arr.length())
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val platform = forcedPlatform ?: SgwPlatform.fromPlatformId(o.optInt("platformId", 0)) ?: continue
+            val platform = forcedPlatform ?: resolvePlatformFromId(o.optInt("platformId", 0)) ?: continue
             val baseGame = parseGameObject(o, platform, SgwSourceKind.TRANSLATION) ?: continue
             val best = pickBestTranslationRelease(o.optJSONArray("translationReleases"), baseGame.id)
             val resolvedEntry = if (best != null) {
@@ -913,7 +969,7 @@ object SgwApiClient {
     }
 
     private fun resolveUrl(raw: String): String {
-        val trimmed = raw.trim()
+        val trimmed = raw.trim().replace(" ", "%20")
         return if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
             trimmed
         } else {

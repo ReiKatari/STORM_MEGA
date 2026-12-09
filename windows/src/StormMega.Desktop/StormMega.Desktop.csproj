@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>STORM MEGA</AssemblyName>
     <RootNamespace>StormMega.Desktop</RootNamespace>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.2</Version>
+    <AssemblyVersion>1.0.2.0</AssemblyVersion>
+    <FileVersion>1.0.2.0</FileVersion>
     <Company>STORM TEAM</Company>
     <Product>STORM MEGA</Product>
     <Description>STORM MEGA - 12-Platform Sega Emulator</Description>
@@ -41,6 +41,7 @@
     <None Include="..\..\..\assets\icon_512.png" Link="assets\icon_512.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\assets\icon_512.png')" />
     <None Include="..\..\assets\shaders\**\*.*" Link="shaders\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\shaders')" />
     <None Include="..\..\assets\boxart_index\*.txt" Link="assets\boxart_index\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\boxart_index')" />
+    <None Include="..\..\assets\bios\*.bin" Link="assets\bios\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\bios')" />
   </ItemGroup>
 
 </Project>

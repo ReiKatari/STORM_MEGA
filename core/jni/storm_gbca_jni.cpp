@@ -800,12 +800,15 @@ Java_ru_stormgames_mega_NativeCore_nativeVkRender(
     }
     const uint32_t* raw = nullptr;
     int w = 0, h = 0;
-    if (storm_mega_get_raw_frame_rgba(ctx, &raw, &w, &h) == 0 && raw) {
+    if (storm_mega_get_raw_frame_rgba(ctx, &raw, &w, &h) == 0 && raw && w > 0 && h > 0) {
         return storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH,
                                 displayMode, rotDeg, ghosting, ccStrength, g_gray, g_int)
             ? JNI_TRUE : JNI_FALSE;
     }
-    return JNI_TRUE;
+    static const uint32_t black_px = 0xFF000000u;
+    return storm::vk_render(&black_px, 1, 1, vpX, vpY, vpW, vpH,
+                            displayMode, rotDeg, ghosting, ccStrength, g_gray, g_int)
+        ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL

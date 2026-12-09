@@ -244,8 +244,8 @@ static bool test_platform_rom(StormMegaContext* ctx, const char* label,
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::printf("STORM MEGA Core Version: %s\n", storm_mega_version());
-    if (std::strcmp(storm_mega_version(), "1.0.0") != 0) {
-        std::printf("[FAIL] Expected version 1.0.0, got %s\n", storm_mega_version());
+    if (std::strcmp(storm_mega_version(), "1.0.2") != 0) {
+        std::printf("[FAIL] Expected version 1.0.2, got %s\n", storm_mega_version());
         return 1;
     }
 

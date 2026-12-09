@@ -80,13 +80,39 @@ object RomRepository {
         } == true
     }
 
+    private fun resolveFolderPlatformOverride(folderHint: String?, detected: Int): Int {
+        val normalizedDetected = if (detected == NativeCore.PLATFORM_MARK_III) {
+            NativeCore.PLATFORM_MASTER_SYSTEM
+        } else {
+            detected
+        }
+        val low = folderHint?.lowercase().orEmpty()
+        if (low.isBlank()) return normalizedDetected
+        return when {
+            "sega nomad" in low || "/nomad" in low -> NativeCore.PLATFORM_NOMAD
+            "sega arcade" in low || "mega-tech" in low || "megatech" in low || "megaplay" in low -> NativeCore.PLATFORM_SEGA_ARCADE
+            "mark iii" in low || "mark_iii" in low || "master system" in low -> NativeCore.PLATFORM_MASTER_SYSTEM
+            "sg-1000" in low || "sg1000" in low -> NativeCore.PLATFORM_SG_1000
+            "sc-3000" in low || "sc3000" in low -> NativeCore.PLATFORM_SC_3000
+            "sega pico" in low || "/pico" in low -> NativeCore.PLATFORM_PICO
+            "mega drive" in low || "megadrive" in low -> NativeCore.PLATFORM_MEGA_DRIVE
+            "genesis" in low -> NativeCore.PLATFORM_GENESIS
+            "sega cd" in low || "mega-cd" in low || "segacd" in low -> NativeCore.PLATFORM_SEGA_CD
+            "32x" in low -> NativeCore.PLATFORM_SEGA_32X
+            "game gear" in low || "gamegear" in low -> NativeCore.PLATFORM_GAME_GEAR
+            else -> normalizedDetected
+        }
+    }
+
     fun getAutoDiscoveredDirs(): List<File> {
         val gamesRoots = buildList {
+            add(File("/storage/emulated/0/Games"))
             add(File("/storage/emulated/0/GAMES"))
             runCatching { Environment.getExternalStorageDirectory() }.getOrNull()?.let { ext ->
+                add(File(ext, "Games"))
                 add(File(ext, "GAMES"))
             }
-        }.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
+        }.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath).lowercase() }
 
         val out = mutableListOf<File>()
         val seenPaths = HashSet<String>()
@@ -95,7 +121,7 @@ object RomRepository {
             for (rel in AUTO_DISCOVERY_SUBDIRS) {
                 val dir = File(root, rel)
                 if (dir.isDirectory && dir.canRead()) {
-                    val key = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+                    val key = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath).lowercase()
                     if (seenPaths.add(key)) out.add(dir)
                 }
             }
@@ -198,12 +224,14 @@ object RomRepository {
             val uriStr = uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
+            val folderHint = child.parentFile?.absolutePath ?: dir.absolutePath
             val prev = existingByUri[uriStr]
             if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                out.add(prev)
+                val fixedPlat = resolveFolderPlatformOverride(folderHint, prev.platform)
+                out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
-            val inspected = inspectUri(context, uri, name)?.let { fresh ->
+            val inspected = inspectUri(context, uri, name, folderHint)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -241,13 +269,15 @@ object RomRepository {
             val uriStr = child.uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
+            val folderHint = dir.name ?: child.uri.path
             val prev = existingByUri[uriStr]
             if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                out.add(prev)
+                val fixedPlat = resolveFolderPlatformOverride(folderHint, prev.platform)
+                out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
 
-            val inspected = inspectUri(context, child.uri, childName)?.let { fresh ->
+            val inspected = inspectUri(context, child.uri, childName, folderHint)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -267,7 +297,9 @@ object RomRepository {
         context: Context,
         uri: Uri,
         fileNameHint: String? = null,
+        folderHint: String? = null,
     ): RomEntry? {
+        val effectiveFolderHint = folderHint ?: uri.path
         val name = fileNameHint ?: resolveFileName(context, uri)
         val ext = name.substringAfterLast('.', "").lowercase()
 
@@ -315,7 +347,7 @@ object RomRepository {
                 } else info.platform
             }
             else -> info.platform
-        }
+        }.let { base -> resolveFolderPlatformOverride(effectiveFolderHint, base) }
 
         return RomEntry(
             uriString = uri.toString(),

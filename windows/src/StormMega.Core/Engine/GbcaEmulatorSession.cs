@@ -192,7 +192,10 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         cfg.dynamic_rate_control = settings.DynamicRateControl ? 1 : 0;
         cfg.drc_max_skew = Math.Clamp(settings.DrcMaxSkew, 0.001f, 0.05f);
 
-        if (Directory.Exists(settings.BiosDir)) cfg.SetBiosDir(settings.BiosDir);
+        string effectiveBiosDir = Directory.Exists(settings.BiosDir)
+            ? settings.BiosDir
+            : Path.Combine(AppContext.BaseDirectory, "assets", "bios");
+        if (Directory.Exists(effectiveBiosDir)) cfg.SetBiosDir(effectiveBiosDir);
         if (File.Exists(settings.BiosScdUsPath)) cfg.SetBiosScdUsPath(settings.BiosScdUsPath);
         if (File.Exists(settings.BiosScdEuPath)) cfg.SetBiosScdEuPath(settings.BiosScdEuPath);
         if (File.Exists(settings.BiosScdJpPath)) cfg.SetBiosScdJpPath(settings.BiosScdJpPath);

@@ -494,7 +494,6 @@ fun StormGamesWorldScreen(
                 SgwStoreTab.SEGA_CD to "${stringResource(R.string.plat_sega_cd)} (${snapshot.gamesFor(SgwPlatform.SEGA_CD).size})",
                 SgwStoreTab.SEGA_32X to "${stringResource(R.string.plat_sega_32x)} (${snapshot.gamesFor(SgwPlatform.SEGA_32X).size})",
                 SgwStoreTab.MASTER_SYSTEM to "${stringResource(R.string.plat_master_system)} (${snapshot.gamesFor(SgwPlatform.MASTER_SYSTEM).size})",
-                SgwStoreTab.MARK_III to "${stringResource(R.string.plat_mark_iii)} (${snapshot.gamesFor(SgwPlatform.MARK_III).size})",
                 SgwStoreTab.GAME_GEAR to "${stringResource(R.string.plat_game_gear)} (${snapshot.gamesFor(SgwPlatform.GAME_GEAR).size})",
                 SgwStoreTab.SG_1000 to "${stringResource(R.string.plat_sg_1000)} (${snapshot.gamesFor(SgwPlatform.SG_1000).size})",
                 SgwStoreTab.SC_3000 to "${stringResource(R.string.plat_sc_3000)} (${snapshot.gamesFor(SgwPlatform.SC_3000).size})",

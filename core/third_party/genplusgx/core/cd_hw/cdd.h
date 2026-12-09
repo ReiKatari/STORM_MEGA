@@ -47,8 +47,8 @@
 #endif
 
 #if defined(USE_LIBCHDR)
-#include "libchdr/include/libchdr/chd.h"
-#include "libchdr/include/libchdr/cdrom.h"
+#include <libchdr/chd.h>
+#include <libchdr/cdrom.h>
 #endif
 
 #define cdd scd.cdd_hw

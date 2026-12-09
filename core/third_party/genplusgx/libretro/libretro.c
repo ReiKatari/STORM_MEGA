@@ -1025,6 +1025,7 @@ static void draw_cursor(int16_t x, int16_t y, uint16_t color)
 static void init_bitmap(void)
 {
    memset(&bitmap, 0, sizeof(bitmap));
+   memset(bitmap_data_, 0, sizeof(bitmap_data_));
    bitmap.width      = 720;
    bitmap.height     = 576;
    bitmap.pitch      = 720 * 2;

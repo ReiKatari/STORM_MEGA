@@ -190,11 +190,11 @@ public sealed class CatalogView : Grid
         AddFilterChip(CatalogFilterKind.MegaDrive, AuroraIconKind.GamepadController, "Sega Mega Drive", Color.Parse("#2563EB"));
         AddFilterChip(CatalogFilterKind.SegaCd, AuroraIconKind.ShaderPrism, "Sega CD", Color.Parse("#06B6D4"));
         AddFilterChip(CatalogFilterKind.Sega32X, AuroraIconKind.FastForwardBolt, "Sega 32X", Color.Parse("#F97316"));
-        AddFilterChip(CatalogFilterKind.MasterSystem, AuroraIconKind.RomCartridge, "Master System", Color.Parse("#EF4444"));
-        AddFilterChip(CatalogFilterKind.GameGear, AuroraIconKind.BatteryPower, "Game Gear", Color.Parse("#38BDF8"));
-        AddFilterChip(CatalogFilterKind.Sg1000, AuroraIconKind.ThemePalette, "SG-1000 / SC-3000", Color.Parse("#D97706"));
+        AddFilterChip(CatalogFilterKind.MasterSystem, AuroraIconKind.RomCartridge, "Sega Master System", Color.Parse("#EF4444"));
+        AddFilterChip(CatalogFilterKind.GameGear, AuroraIconKind.BatteryPower, "Sega Game Gear", Color.Parse("#38BDF8"));
+        AddFilterChip(CatalogFilterKind.Sg1000, AuroraIconKind.ThemePalette, "Sega SG-1000", Color.Parse("#D97706"));
         AddFilterChip(CatalogFilterKind.Pico, AuroraIconKind.GamepadController, "Sega Pico", Color.Parse("#EC4899"));
-        AddFilterChip(CatalogFilterKind.SegaArcade, AuroraIconKind.SpeedGauge, "Sega Arcade", Color.Parse("#FACC15"));
+        AddFilterChip(CatalogFilterKind.SegaArcade, AuroraIconKind.SpeedGauge, "Sega Mega-Tech", Color.Parse("#FACC15"));
         AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
@@ -449,11 +449,11 @@ public sealed class CatalogView : Grid
                 CatalogFilterKind.MegaDrive => $"Sega Mega Drive ({mdCount})",
                 CatalogFilterKind.SegaCd => $"Sega CD ({cdCount})",
                 CatalogFilterKind.Sega32X => $"Sega 32X ({s32Count})",
-                CatalogFilterKind.MasterSystem => $"Master System ({smsCount})",
-                CatalogFilterKind.GameGear => $"Game Gear ({ggCount})",
-                CatalogFilterKind.Sg1000 => $"SG-1000 / SC-3000 ({sgCount})",
+                CatalogFilterKind.MasterSystem => $"Sega Master System ({smsCount})",
+                CatalogFilterKind.GameGear => $"Sega Game Gear ({ggCount})",
+                CatalogFilterKind.Sg1000 => $"Sega SG-1000 ({sgCount})",
                 CatalogFilterKind.Pico => $"Sega Pico ({picoCount})",
-                CatalogFilterKind.SegaArcade => $"Sega Arcade ({arcCount})",
+                CatalogFilterKind.SegaArcade => $"Sega Mega-Tech ({arcCount})",
                 CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
                 CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                 _ => label.Text

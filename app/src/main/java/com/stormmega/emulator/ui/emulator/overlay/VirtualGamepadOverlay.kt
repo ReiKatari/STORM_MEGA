@@ -90,6 +90,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.tween
 
 private const val DPAD_DIRECTION_MASK =
     NativeCore.KEY_UP or NativeCore.KEY_DOWN or NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT
@@ -193,6 +194,7 @@ fun computeOverlayControlRects(
     safeTopPx: Float = 0f,
     safeRightPx: Float = 0f,
     safeBottomPx: Float = 0f,
+    densityPx: Float = 3.0f,
 ): ResolvedControlRects {
     val w = width.coerceAtLeast(1f)
     val h = height.coerceAtLeast(1f)
@@ -207,32 +209,33 @@ fun computeOverlayControlRects(
     val safeW = (w - safeLeftPx - safeRightPx).coerceAtLeast(1f)
     val safeH = (h - safeTopPx - safeBottomPx).coerceAtLeast(1f)
 
+    fun dpPx(v: Float): Float = v * densityPx.coerceIn(1.5f, 4.5f)
     fun ctrlScale(s: Float): Float = s.coerceIn(0.60f, 1.60f)
     val minDim = minOf(w, h)
-    val dpadR = (minDim * (if (isLandscape) 0.132f else 0.148f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(54f, 235f)
-    val rStickR = (minDim * 0.128f * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(50f, 220f)
-    val faceFactor = if (isSixBtn) (if (isLandscape) 0.052f else 0.060f) else (if (isLandscape) 0.068f else 0.075f)
-    val baseAbR = (minDim * faceFactor * baseScale).coerceIn(32f, 84f)
+    val dpadR = (minDim * (if (isLandscape) 0.146f else 0.152f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(46f), dpPx(82f))
+    val rStickR = (minDim * 0.128f * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(dpPx(40f), dpPx(74f))
+    val faceFactor = if (isSixBtn) (if (isLandscape) 0.056f else 0.062f) else (if (isLandscape) 0.072f else 0.076f)
+    val baseAbR = (minDim * faceFactor * baseScale).coerceIn(dpPx(20f), dpPx(32f))
     val abClusterScale = ctrlScale(activeControls.abPos.scale)
-    val btnAR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnAPos.scale) else abClusterScale).coerceIn(26f, 126f)
-    val btnBR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnBPos.scale) else abClusterScale).coerceIn(26f, 126f)
-    val btnCR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnCPos.scale) else abClusterScale).coerceIn(26f, 126f)
-    val upperFactor = 0.88f
-    val btnXR = (btnAR * upperFactor).coerceIn(24f, 114f)
-    val btnYR = (btnBR * upperFactor).coerceIn(24f, 114f)
-    val btnZR = (btnCR * upperFactor).coerceIn(24f, 114f)
+    val btnAR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnAPos.scale) else abClusterScale).coerceIn(dpPx(17f), dpPx(44f))
+    val btnBR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnBPos.scale) else abClusterScale).coerceIn(dpPx(17f), dpPx(44f))
+    val btnCR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnCPos.scale) else abClusterScale).coerceIn(dpPx(17f), dpPx(44f))
+    val upperFactor = 0.92f
+    val btnXR = (btnAR * upperFactor).coerceIn(dpPx(16f), dpPx(40f))
+    val btnYR = (btnBR * upperFactor).coerceIn(dpPx(16f), dpPx(40f))
+    val btnZR = (btnCR * upperFactor).coerceIn(dpPx(16f), dpPx(40f))
 
-    val basePillW = (minDim * 0.148f * baseScale).coerceIn(92f, 168f)
-    val selectW = (basePillW * ctrlScale(activeControls.selectPos.scale)).coerceIn(58f, 240f)
+    val basePillW = (minDim * 0.148f * baseScale).coerceIn(dpPx(46f), dpPx(64f))
+    val selectW = (basePillW * ctrlScale(activeControls.selectPos.scale)).coerceIn(dpPx(34f), dpPx(84f))
     val selectH = selectW * 0.39f
-    val startW = (basePillW * ctrlScale(activeControls.startPos.scale)).coerceIn(58f, 240f)
+    val startW = (basePillW * ctrlScale(activeControls.startPos.scale)).coerceIn(dpPx(34f), dpPx(84f))
     val startH = startW * 0.39f
-    val baseShW = (minDim * 0.220f * baseScale).coerceIn(130f, 250f)
-    val shLW = (baseShW * ctrlScale(activeControls.lPos.scale)).coerceIn(82f, 340f)
+    val baseShW = (minDim * 0.220f * baseScale).coerceIn(dpPx(64f), dpPx(84f))
+    val shLW = (baseShW * ctrlScale(activeControls.lPos.scale)).coerceIn(dpPx(44f), dpPx(116f))
     val shLH = shLW * 0.40f
-    val shRW = (baseShW * ctrlScale(activeControls.rPos.scale)).coerceIn(82f, 340f)
+    val shRW = (baseShW * ctrlScale(activeControls.rPos.scale)).coerceIn(dpPx(44f), dpPx(116f))
     val shRH = shRW * 0.40f
-    val baseQBtnR = (minDim * 0.044f * baseScale).coerceIn(28f, 54f)
+    val baseQBtnR = (minDim * 0.044f * baseScale).coerceIn(dpPx(15f), dpPx(21f))
 
     val dpadC: Offset
     val abBase: Offset
@@ -533,9 +536,10 @@ fun VirtualGamepadOverlay(
         val safeRightPx = safeDrawing.getRight(density, layoutDirection).toFloat()
         val safeBottomPx = safeDrawing.getBottom(density).toFloat()
 
+        val densityPx = density.density
         val rects = remember(
             w, h, system, isLandscape, preset, profile, baseScale, activeControls,
-            safeLeftPx, safeTopPx, safeRightPx, safeBottomPx,
+            safeLeftPx, safeTopPx, safeRightPx, safeBottomPx, densityPx,
         ) {
             computeOverlayControlRects(
                 width = w,
@@ -546,6 +550,7 @@ fun VirtualGamepadOverlay(
                 safeTopPx = safeTopPx,
                 safeRightPx = safeRightPx,
                 safeBottomPx = safeBottomPx,
+                densityPx = densityPx,
             )
         }
 
@@ -939,7 +944,13 @@ fun VirtualGamepadOverlay(
                     pointerButtons.isNotEmpty() || pointerTurboButtons.isNotEmpty() || stickPointerId != -1 || rightStickPointerId != -1 || pointerQuickButtons.isNotEmpty()
                 },
         ) {
-            if (!hideGameplayControls) {
+            val gameplayAlpha by animateFloatAsState(
+                targetValue = if (hideGameplayControls) 0f else 1f,
+                animationSpec = tween(200),
+                label = "gameplayOverlayFade",
+            )
+            if (gameplayAlpha > 0.01f) {
+            Box(modifier = Modifier.fillMaxSize().alpha(gameplayAlpha)) {
                 if (profile.showDpad) {
                     if (profile.useAnalogStick) {
                         ModernAnalogStick(
@@ -1046,6 +1057,7 @@ fun VirtualGamepadOverlay(
                     ShoulderButton("L", true, rects.shoulderLCenter, rects.shoulderLW, rects.shoulderLH, style.shoulderTop, style.shoulderBottom, style.glow, style.labelColor, NativeCore.KEY_L, touchMaskProvider)
                     ShoulderButton("R", false, rects.shoulderRCenter, rects.shoulderRW, rects.shoulderRH, style.shoulderTop, style.shoulderBottom, style.glow, style.labelColor, NativeCore.KEY_R, touchMaskProvider)
                 }
+            }
             }
         }
 

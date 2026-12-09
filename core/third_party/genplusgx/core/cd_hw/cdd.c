@@ -398,6 +398,52 @@ int cdd_context_load(uint8 *state, char *version)
   return bufferptr;
 }
 
+#if defined(USE_LIBCHDR)
+static uint64_t cdd_cdstream_fsize(void *file)
+{
+  cdStream *fp = (cdStream *)file;
+  int64_t p, rv;
+  if (!fp) return (uint64_t)-1;
+  p = (int64_t)cdStreamTell(fp);
+  cdStreamSeek(fp, 0, SEEK_END);
+  rv = (int64_t)cdStreamTell(fp);
+  cdStreamSeek(fp, p, SEEK_SET);
+  return (rv < 0) ? (uint64_t)-1 : (uint64_t)rv;
+}
+
+static size_t cdd_cdstream_fread(void *ptr, size_t size, size_t nmemb, void *file)
+{
+  cdStream *fp = (cdStream *)file;
+  if (!fp || size == 0 || nmemb == 0) return 0;
+#ifdef USE_LIBRETRO_VFS
+  int64_t n = cdStreamRead(ptr, size, nmemb, fp);
+  return (n > 0) ? ((size_t)n / size) : 0;
+#else
+  return cdStreamRead(ptr, size, nmemb, fp);
+#endif
+}
+
+static int cdd_cdstream_fclose_nonowner(void *file)
+{
+  (void)file;
+  return 0;
+}
+
+static int cdd_cdstream_fseek(void *file, int64_t offset, int whence)
+{
+  cdStream *fp = (cdStream *)file;
+  if (!fp) return -1;
+  return (cdStreamSeek(fp, offset, whence) < 0) ? -1 : 0;
+}
+
+static const core_file_callbacks cdd_cdstream_callbacks = {
+  cdd_cdstream_fsize,
+  cdd_cdstream_fread,
+  cdd_cdstream_fclose_nonowner,
+  cdd_cdstream_fseek
+};
+#endif
+
 int cdd_load(char *filename, char *header)
 {
   char fname[256+10];
@@ -434,8 +480,8 @@ int cdd_load(char *filename, char *header)
       "TRACK:%d TYPE:%15s SUBTYPE:%15s FRAMES:%d PREGAP:%d "
       "PGTYPE:%15s PGSUB:%15s POSTGAP:%d";
 
-    /* open CHD file */
-    if (chd_open_file(fd, CHD_OPEN_READ, NULL, &cdd.chd.file) != CHDERR_NONE)
+    /* open CHD file through cdStream/VFS callbacks so RFILE* matches storm_libchdr */
+    if (chd_open_core_file_callbacks(&cdd_cdstream_callbacks, fd, CHD_OPEN_READ, NULL, &cdd.chd.file) != CHDERR_NONE)
     {
       chd_close(cdd.chd.file);
       cdStreamClose(fd);

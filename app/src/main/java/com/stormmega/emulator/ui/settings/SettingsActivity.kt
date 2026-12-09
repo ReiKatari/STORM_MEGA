@@ -201,11 +201,14 @@ class SettingsActivity : AppCompatActivity() {
         pendingBiosTarget = null
         if (uri != null) {
             lifecycleScope.launch {
-                val f = RomRepository.materializeUriToCache(this@SettingsActivity, uri, "bios")
-                if (f != null) {
-                    val dir = f.parentFile?.absolutePath ?: ""
+                val cached = RomRepository.materializeUriToCache(this@SettingsActivity, uri, "bios")
+                if (cached != null) {
+                    val persistentDir = java.io.File(filesDir, "bios").apply { mkdirs() }
+                    val destFile = java.io.File(persistentDir, cached.name)
+                    runCatching { cached.copyTo(destFile, overwrite = true) }
+                    val dir = persistentDir.absolutePath
                     GbcaPrefs.updateCoreConfig { cfg -> cfg.copy(biosDir = dir) }
-                    Toast.makeText(this@SettingsActivity, "BIOS: ${f.name}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SettingsActivity, "BIOS: ${destFile.name}", Toast.LENGTH_SHORT).show()
                 }
             }
         }

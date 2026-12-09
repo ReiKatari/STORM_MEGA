@@ -629,7 +629,7 @@ int load_rom(char *filename)
       /* Game Gear hardware (GG mode) */
       system_hw = SYSTEM_GG;
     }
-    else if (!memcmp("SG", &extension[1], 2))
+    else if (!memcmp("SG", &extension[1], 2) || !memcmp("SC", &extension[1], 2))
     {
       /* SG-1000 hardware */
       system_hw = SYSTEM_SG;

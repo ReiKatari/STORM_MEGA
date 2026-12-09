@@ -188,12 +188,16 @@ class MainActivity : AppCompatActivity() {
             ShaderRepository.ensureExtracted(this@MainActivity)
         }
 
-        filterState.value = GbcaPrefs.getRomFilter()
+        GbcaPrefs.ensureBundledBiosExtracted(this)
+        val savedFilter = GbcaPrefs.getRomFilter()
+        filterState.value = if (savedFilter == RomFilter.MARK_III) RomFilter.MASTER_SYSTEM else savedFilter
         val initialSort = GbcaPrefs.getRomSortMode()
         sortModeState.value = initialSort
         sortAscendingState.value = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM
         viewModeState.value = GbcaPrefs.getRomViewMode()
-        romsState.value = GbcaPrefs.getCachedRoms()
+        romsState.value = GbcaPrefs.getCachedRoms().map { r ->
+            if (r.platform == NativeCore.PLATFORM_MARK_III) r.copy(platform = NativeCore.PLATFORM_MASTER_SYSTEM) else r
+        }
         installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
 
         setContent {
@@ -249,8 +253,8 @@ class MainActivity : AppCompatActivity() {
                                 RomFilter.MEGA_DRIVE -> rom.platform == NativeCore.PLATFORM_MEGA_DRIVE
                                 RomFilter.SEGA_CD -> rom.platform == NativeCore.PLATFORM_SEGA_CD
                                 RomFilter.SEGA_32X -> rom.platform == NativeCore.PLATFORM_SEGA_32X
-                                RomFilter.MASTER_SYSTEM -> rom.platform == NativeCore.PLATFORM_MASTER_SYSTEM
-                                RomFilter.MARK_III -> rom.platform == NativeCore.PLATFORM_MARK_III
+                                RomFilter.MASTER_SYSTEM, RomFilter.MARK_III ->
+                                    rom.platform == NativeCore.PLATFORM_MASTER_SYSTEM || rom.platform == NativeCore.PLATFORM_MARK_III
                                 RomFilter.GAME_GEAR -> rom.platform == NativeCore.PLATFORM_GAME_GEAR
                                 RomFilter.SG_1000 -> rom.platform == NativeCore.PLATFORM_SG_1000
                                 RomFilter.SC_3000 -> rom.platform == NativeCore.PLATFORM_SC_3000
