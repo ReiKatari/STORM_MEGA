@@ -104,7 +104,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-MEGA/1.0.2 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-MEGA/1.1.1 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -733,9 +733,11 @@ public sealed partial class GbcaRomLibrary
         {
             var systemsToTry = rom.Platform switch
             {
-                StormPlatform.SegaCd or StormPlatform.MegaCd => new[] { "mcd" },
+                StormPlatform.SegaCd or StormPlatform.MegaCd => new[] { "scd" },
                 StormPlatform.Sega32X => new[] { "32x", "md" },
-                StormPlatform.MasterSystem or StormPlatform.MarkIII or StormPlatform.SystemE => new[] { "sms" },
+                StormPlatform.MasterSystem or StormPlatform.MarkIII => new[] { "sms" },
+                StormPlatform.SystemE => new[] { "sms", "mame", "fbneo" },
+                StormPlatform.SystemC or StormPlatform.SystemC2 or StormPlatform.MegaTech or StormPlatform.MegaPlay or StormPlatform.SegaArcade => new[] { "md", "mame", "fbneo" },
                 StormPlatform.GameGear => new[] { "gg" },
                 StormPlatform.Sg1000 or StormPlatform.Sg1000II or StormPlatform.Sc3000 => new[] { "sg1000" },
                 StormPlatform.Pico or StormPlatform.Beena => new[] { "pico" },
@@ -780,8 +782,7 @@ public sealed partial class GbcaRomLibrary
                 }
             }
 
-            // Direct fallback probing prioritized by ROM's region
-            string primarySys = systemsToTry[0];
+            // Direct fallback probing prioritized by ROM's region across all fallback systems (incl. MAME/FBNeo)
             var candidates = new List<string>();
             if (!string.IsNullOrWhiteSpace(rawName)) candidates.Add(rawName);
             if (!string.IsNullOrWhiteSpace(baseClean))
@@ -792,20 +793,27 @@ public sealed partial class GbcaRomLibrary
                     GetJapanRomajiAliases(titleCandidates, preferredRegions),
                     preferredRegions,
                     includeAustraliaFallback: true);
+                candidates.Add(baseClean);
             }
 
-            foreach (string nameCandidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (string probeSys in systemsToTry)
             {
-                if (ct.IsCancellationRequested) break;
-                string sanitized = SanitizeLibretroFileName(nameCandidate) + ".png";
-                foreach (string url in BuildLibretroImageUrls(primarySys, sanitized))
+                foreach (string nameCandidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    if (await TryDownloadCoverAsync(url, localPath, ct).ConfigureAwait(false))
+                    if (ct.IsCancellationRequested) break;
+                    string sanitized = SanitizeLibretroFileName(nameCandidate) + ".png";
+                    foreach (string folder in new[] { "Named_Boxarts", "Named_Titles" })
                     {
-                        rom.CoverLocalPath = localPath;
-                        SaveCache();
-                        CoverArtUpdated?.Invoke(rom);
-                        return localPath;
+                        foreach (string url in BuildLibretroImageUrls(probeSys, sanitized, folder))
+                        {
+                            if (await TryDownloadCoverAsync(url, localPath, ct).ConfigureAwait(false))
+                            {
+                                rom.CoverLocalPath = localPath;
+                                SaveCache();
+                                CoverArtUpdated?.Invoke(rom);
+                                return localPath;
+                            }
+                        }
                     }
                 }
             }
@@ -929,12 +937,14 @@ public sealed partial class GbcaRomLibrary
 
     private static string RepoNameForKey(string sysKey) => sysKey switch
     {
-        "mcd" => "Sega_-_Mega-CD_-_Sega_CD",
+        "scd" or "mcd" => "Sega_-_Mega-CD_-_Sega_CD",
         "32x" => "Sega_-_32X",
         "sms" => "Sega_-_Master_System_-_Mark_III",
         "gg" => "Sega_-_Game_Gear",
         "sg1000" => "Sega_-_SG-1000",
         "pico" => "Sega_-_PICO",
+        "mame" => "MAME",
+        "fbneo" => "FBNeo_-_Arcade_Games",
         _ => "Sega_-_Mega_Drive_-_Genesis",
     };
 
@@ -944,9 +954,9 @@ public sealed partial class GbcaRomLibrary
         string encoded = Uri.EscapeDataString(fileName);
         return
         [
-            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
             $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{encoded}",
+            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
+            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}"
         ];
     }
 
@@ -990,9 +1000,11 @@ public sealed partial class GbcaRomLibrary
     {
         var systemsToTry = platform switch
         {
-            StormPlatform.SegaCd or StormPlatform.MegaCd => new[] { "mcd" },
+            StormPlatform.SegaCd or StormPlatform.MegaCd => new[] { "scd" },
             StormPlatform.Sega32X => new[] { "32x", "md" },
-            StormPlatform.MasterSystem or StormPlatform.MarkIII or StormPlatform.SystemE => new[] { "sms" },
+            StormPlatform.MasterSystem or StormPlatform.MarkIII => new[] { "sms" },
+            StormPlatform.SystemE => new[] { "sms", "mame", "fbneo" },
+            StormPlatform.SystemC or StormPlatform.SystemC2 or StormPlatform.MegaTech or StormPlatform.MegaPlay or StormPlatform.SegaArcade => new[] { "md", "mame", "fbneo" },
             StormPlatform.GameGear => new[] { "gg" },
             StormPlatform.Sg1000 or StormPlatform.Sg1000II or StormPlatform.Sc3000 => new[] { "sg1000" },
             StormPlatform.Pico or StormPlatform.Beena => new[] { "pico" },
@@ -1023,7 +1035,6 @@ public sealed partial class GbcaRomLibrary
 
         if (urls.Count == 0)
         {
-            string primarySys = systemsToTry[0];
             string baseClean = s_parensTagRegex.Replace(cleanCandidates[0], string.Empty).Replace('_', ' ').Trim();
             if (!string.IsNullOrWhiteSpace(baseClean))
             {
@@ -1034,10 +1045,14 @@ public sealed partial class GbcaRomLibrary
                     GetJapanRomajiAliases(cleanCandidates, normPreferred),
                     normPreferred,
                     includeAustraliaFallback: false);
-                foreach (string probe in probes.Distinct(StringComparer.OrdinalIgnoreCase))
+                probes.Add(baseClean);
+                foreach (string probeSys in systemsToTry)
                 {
-                    string sanitized = SanitizeLibretroFileName(probe) + ".png";
-                    urls.AddRange(BuildLibretroImageUrls(primarySys, sanitized, "Named_Boxarts"));
+                    foreach (string probe in probes.Distinct(StringComparer.OrdinalIgnoreCase))
+                    {
+                        string sanitized = SanitizeLibretroFileName(probe) + ".png";
+                        urls.AddRange(BuildLibretroImageUrls(probeSys, sanitized, "Named_Boxarts"));
+                    }
                 }
             }
         }
@@ -1163,7 +1178,7 @@ public sealed partial class GbcaRomLibrary
             if (_regionalIndexCache.TryGetValue(sysKey, out var regCached)) return regCached;
 
             List<string>? lines = _indexCache.TryGetValue(sysKey, out var cached) ? cached : null;
-            if (lines == null)
+            if (lines == null && sysKey is not ("mame" or "fbneo"))
             {
                 string[] bundledCandidates =
                 [
@@ -1189,7 +1204,7 @@ public sealed partial class GbcaRomLibrary
                 }
             }
 
-            if (lines == null)
+            if (lines == null && sysKey is not ("mame" or "fbneo"))
             {
                 string repo = RepoNameForKey(sysKey);
                 string apiUrl = $"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master?recursive=1";

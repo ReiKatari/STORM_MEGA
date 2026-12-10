@@ -41,7 +41,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-MEGA/1.0.2 (Android)"
+    private const val USER_AGENT = "STORM-MEGA/1.1.1 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_MD = "Sega_-_Mega_Drive_-_Genesis"
@@ -51,6 +51,8 @@ object BoxArtRepository {
     private const val REPO_GG = "Sega_-_Game_Gear"
     private const val REPO_SG1000 = "Sega_-_SG-1000"
     private const val REPO_PICO = "Sega_-_PICO"
+    private const val REPO_MAME = "MAME"
+    private const val REPO_FBNEO = "FBNeo_-_Arcade_Games"
 
     private data class IndexEntry(
         val fileName: String,
@@ -79,6 +81,8 @@ object BoxArtRepository {
     private val exactIndexMultiMap = ConcurrentHashMap<ConsoleSystem, Map<String, MutableList<IndexEntry>>>()
     private val failedLibretro = ConcurrentHashMap<String, Long>()
     private val failedRa = ConcurrentHashMap<String, Long>()
+    private val sgwFallbackMutexes = com.stormmega.emulator.sgw.SgwPlatform.entries.associateWith { Mutex() }
+    private val sgwFallbackCache = ConcurrentHashMap<com.stormmega.emulator.sgw.SgwPlatform, List<com.stormmega.emulator.sgw.SgwGameEntry>>()
 
     private fun libretroCacheDir(context: Context): File =
         File(context.filesDir, "boxart").apply { mkdirs() }
@@ -123,20 +127,44 @@ object BoxArtRepository {
         ConsoleSystem.BEENA -> REPO_PICO
     }
 
-    private fun assetNameFor(system: ConsoleSystem): String =
-        "boxart_index/${repoNameFor(system).lowercase()}.txt"
+    private fun reposFor(system: ConsoleSystem): List<String> = when (system) {
+        ConsoleSystem.SYSTEM_E -> listOf(REPO_MAME, REPO_FBNEO, REPO_SMS)
+        ConsoleSystem.SYSTEM_C,
+        ConsoleSystem.SYSTEM_C2,
+        ConsoleSystem.MEGA_TECH,
+        ConsoleSystem.MEGA_PLAY -> listOf(REPO_MAME, REPO_FBNEO, REPO_MD)
+        else -> listOf(repoNameFor(system))
+    }
 
-    private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> {
-        val repo = repoNameFor(system)
+    private fun assetNameFor(system: ConsoleSystem): String = when (system) {
+        ConsoleSystem.SEGA_CD,
+        ConsoleSystem.MEGA_CD -> "boxart_index/scd.txt"
+        ConsoleSystem.SEGA_32X -> "boxart_index/32x.txt"
+        ConsoleSystem.MASTER_SYSTEM,
+        ConsoleSystem.MARK_III,
+        ConsoleSystem.SYSTEM_E -> "boxart_index/sms.txt"
+        ConsoleSystem.GAME_GEAR -> "boxart_index/gg.txt"
+        ConsoleSystem.SG_1000,
+        ConsoleSystem.SG_1000_II,
+        ConsoleSystem.SC_3000 -> "boxart_index/sg1000.txt"
+        ConsoleSystem.PICO,
+        ConsoleSystem.BEENA -> "boxart_index/pico.txt"
+        else -> "boxart_index/md.txt"
+    }
+
+    private fun buildImageUrlsForRepo(repo: String, fileName: String, folder: String = "Named_Boxarts"): List<String> {
         val libretroDir = encodePathSegment(repo.replace('_', ' '))
         val encoded = encodePathSegment(fileName)
         return listOf(
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
+            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
-            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
+
+    private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> =
+        buildImageUrlsForRepo(repoNameFor(system), fileName, folder)
 
     private fun encodePathSegment(segment: String): String {
         return URLEncoder.encode(segment, "UTF-8")
@@ -260,10 +288,15 @@ object BoxArtRepository {
                 add("$cleanBase (Japan).png")
             }.distinct()
             for (sys in systemsWithFallback(platform)) {
+                val repos = reposFor(sys)
                 for (name in probeNames) {
-                    for (url in buildImageUrls(sys, name, "Named_Boxarts")) {
-                        if (downloadImageToFile(url, outFile) != null) {
-                            return@withPermit outFile
+                    for (repo in repos) {
+                        for (folder in folders) {
+                            for (url in buildImageUrlsForRepo(repo, name, folder)) {
+                                if (downloadImageToFile(url, outFile) != null) {
+                                    return@withPermit outFile
+                                }
+                            }
                         }
                     }
                 }
@@ -286,6 +319,11 @@ object BoxArtRepository {
         ConsoleSystem.SC_3000 -> listOf(ConsoleSystem.SC_3000, ConsoleSystem.SG_1000)
         ConsoleSystem.PICO -> listOf(ConsoleSystem.PICO, ConsoleSystem.BEENA)
         ConsoleSystem.BEENA -> listOf(ConsoleSystem.BEENA, ConsoleSystem.PICO)
+        ConsoleSystem.SYSTEM_E -> listOf(ConsoleSystem.SYSTEM_E, ConsoleSystem.MASTER_SYSTEM, ConsoleSystem.MARK_III)
+        ConsoleSystem.SYSTEM_C -> listOf(ConsoleSystem.SYSTEM_C, ConsoleSystem.SYSTEM_C2, ConsoleSystem.MEGA_DRIVE, ConsoleSystem.GENESIS)
+        ConsoleSystem.SYSTEM_C2 -> listOf(ConsoleSystem.SYSTEM_C2, ConsoleSystem.SYSTEM_C, ConsoleSystem.MEGA_DRIVE, ConsoleSystem.GENESIS)
+        ConsoleSystem.MEGA_TECH -> listOf(ConsoleSystem.MEGA_TECH, ConsoleSystem.MEGA_DRIVE, ConsoleSystem.GENESIS)
+        ConsoleSystem.MEGA_PLAY -> listOf(ConsoleSystem.MEGA_PLAY, ConsoleSystem.MEGA_DRIVE, ConsoleSystem.GENESIS)
         else -> listOf(platform)
     }
 
@@ -392,7 +430,84 @@ object BoxArtRepository {
             fetchRaBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
             fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
         }
+        if (useLibretro) {
+            fetchSgwFallbackCover(context, rom, key)?.let { return@withContext it }
+        }
         null
+    }
+
+    private suspend fun fetchSgwFallbackCover(
+        context: Context,
+        rom: RomEntry,
+        key: String,
+    ): String? {
+        val outFile = File(libretroCacheDir(context), "$key.png")
+        val targetSgwPlat = com.stormmega.emulator.sgw.SgwPlatform.fromConsoleSystem(rom.consoleSystem)
+        val snapshot = com.stormmega.emulator.sgw.SgwCatalogRepository.snapshot.value
+        val snapshotPool = (snapshot.allMainGames + snapshot.translations)
+            .filter { !it.coverUrl.isNullOrBlank() && targetSgwPlat.matchesPlatform(it.platform) }
+
+        val entries = if (snapshotPool.isNotEmpty()) {
+            snapshotPool
+        } else {
+            val cached = sgwFallbackCache[targetSgwPlat]
+            if (cached != null) {
+                cached
+            } else {
+                val mutex = sgwFallbackMutexes[targetSgwPlat]
+                if (mutex != null) {
+                    mutex.withLock {
+                        sgwFallbackCache[targetSgwPlat] ?: run {
+                            val fetched = SgwApiClient.fetchGames(targetSgwPlat).getOrDefault(emptyList())
+                                .filter { !it.coverUrl.isNullOrBlank() }
+                            sgwFallbackCache[targetSgwPlat] = fetched
+                            fetched
+                        }
+                    }
+                } else emptyList()
+            }
+        }
+        if (entries.isEmpty()) return null
+
+        val romMd5 = rom.md5.trim().lowercase(Locale.ROOT)
+        val romCrc = if (rom.crc32 != 0L) "%08x".format(rom.crc32) else ""
+        val byHash = entries.firstOrNull { e ->
+            (romMd5.length == 32 && e.md5?.trim()?.equals(romMd5, ignoreCase = true) == true) ||
+                (romCrc.isNotEmpty() && e.crc?.trim()?.equals(romCrc, ignoreCase = true) == true)
+        }
+        val matched = byHash ?: run {
+            val preferredRegions = extractPreferredRegionsForRom(rom)
+            val normCandidates = buildCandidates(rom, preferredRegions).map { normalize(it) }.filter { it.length >= 2 }.distinct()
+            var bestEntry: com.stormmega.emulator.sgw.SgwGameEntry? = null
+            var bestScore = 0.0
+            for (e in entries) {
+                val eNorm = normalize(e.title).ifBlank { e.normalizedTitle }
+                if (eNorm.isEmpty()) continue
+                val eTokens = eNorm.split(' ').filter { it.isNotEmpty() }.toSet()
+                for (candNorm in normCandidates) {
+                    if (candNorm == eNorm) {
+                        bestEntry = e
+                        bestScore = 1.0
+                        break
+                    }
+                    val cTokens = candNorm.split(' ').filter { it.isNotEmpty() }.toSet()
+                    if (cTokens.isEmpty() || eTokens.isEmpty()) continue
+                    val inter = cTokens.intersect(eTokens).size.toDouble()
+                    if (inter == 0.0) continue
+                    val score = (inter / cTokens.union(eTokens).size.toDouble()) * 0.72 +
+                        (inter / minOf(cTokens.size, eTokens.size).toDouble()) * 0.28
+                    if (score >= 0.72 && score > bestScore) {
+                        bestScore = score
+                        bestEntry = e
+                    }
+                }
+                if (bestScore >= 1.0) break
+            }
+            bestEntry
+        }
+
+        val coverUrl = matched?.coverUrl?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        return downloadImageToFile(coverUrl, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
     }
 
     private fun extractPreferredRegionsForRom(rom: RomEntry): List<String> {
@@ -438,13 +553,19 @@ object BoxArtRepository {
             }
         }
 
+        // Online Libretro thumbnails fallback (including MAME / FBNeo for arcade systems & bare titles)
+        val probeVariants = (directProbeNames(rom, preferredRegions) + candidates).distinct()
         for (sys in systemsToTry) {
-            for (folder in listOf("Named_Boxarts", "Named_Titles")) {
-                for (name in directProbeNames(rom, preferredRegions)) {
-                    val sanitized = sanitizeLibretroFileName(name)
-                    for (url in buildImageUrls(sys, "$sanitized.png", folder)) {
-                        val saved = downloadImageToFile(url, outFile)
-                        if (saved != null) return saved
+            val repos = reposFor(sys).distinct()
+            for (repo in repos) {
+                for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
+                    for (name in probeVariants) {
+                        val sanitized = sanitizeLibretroFileName(name)
+                        if (sanitized.isBlank()) continue
+                        for (url in buildImageUrlsForRepo(repo, "$sanitized.png", folder)) {
+                            val saved = downloadImageToFile(url, outFile)
+                            if (saved != null) return saved
+                        }
                     }
                 }
             }
@@ -903,6 +1024,7 @@ object BoxArtRepository {
         out.add("$clean (Europe)")
         out.add("$clean (World)")
         out.add("$clean (Japan)")
+        if (clean.isNotBlank()) out.add(clean)
         return out.filter { it.isNotBlank() }
     }
 

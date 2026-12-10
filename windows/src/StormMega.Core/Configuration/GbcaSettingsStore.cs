@@ -341,7 +341,7 @@ public sealed class GbcaAppSettings
     public bool Show3DBootSplash { get; set; } = false;
     public bool AutoFetchCovers { get; set; } = false;
 
-    public bool ShowLibretroCovers { get; set; } = false;
+    public bool ShowLibretroCovers { get; set; } = true;
     public bool ShowRaCovers { get; set; } = false;
     public bool ShowPlatformBadge { get; set; } = true;
     public bool ShowRegionBadge { get; set; } = true;
@@ -705,6 +705,10 @@ public static class GbcaSettingsStore
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];
+        if (string.IsNullOrWhiteSpace(s.BiosDir) || !Directory.Exists(s.BiosDir))
+        {
+            s.BiosDir = StormMegaPaths.BiosDirectory;
+        }
         s.DefaultUpdateSource = string.Equals(s.DefaultUpdateSource, "github", StringComparison.OrdinalIgnoreCase)
             ? "github"
             : (string.Equals(s.DefaultUpdateSource, "ask", StringComparison.OrdinalIgnoreCase) ? "ask" : "storm");

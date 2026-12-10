@@ -47,10 +47,36 @@ public static class StormMegaPaths
             Directory.CreateDirectory(CoversDirectory);
             Directory.CreateDirectory(ScreenshotsDirectory);
             Directory.CreateDirectory(LogsDirectory);
+            EnsureBundledBiosCopied();
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[StormMegaPaths] Warning: Failed to create directories: {ex.Message}");
+        }
+    }
+
+    public static void EnsureBundledBiosCopied()
+    {
+        try
+        {
+            Directory.CreateDirectory(BiosDirectory);
+            string bundledDir = Path.Combine(AppContext.BaseDirectory, "assets", "bios");
+            if (!Directory.Exists(bundledDir)) return;
+            foreach (string srcFile in Directory.EnumerateFiles(bundledDir, "*", SearchOption.AllDirectories))
+            {
+                string relPath = Path.GetRelativePath(bundledDir, srcFile);
+                string dstFile = Path.Combine(BiosDirectory, relPath);
+                string? dstParent = Path.GetDirectoryName(dstFile);
+                if (!string.IsNullOrWhiteSpace(dstParent)) Directory.CreateDirectory(dstParent);
+                if (!File.Exists(dstFile) || new FileInfo(dstFile).Length == 0)
+                {
+                    File.Copy(srcFile, dstFile, overwrite: true);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[StormMegaPaths] Warning: Failed copying bundled BIOS files: {ex.Message}");
         }
     }
 

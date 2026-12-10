@@ -245,6 +245,7 @@ fun StormGamesWorldScreen(
                     else -> null
                 }
                 val list = when (selectedTab) {
+                    SgwStoreTab.ALL -> snapshot.allMainGames
                     SgwStoreTab.TRANSLATIONS -> snapshot.translations
                     SgwStoreTab.UPDATES -> emptyList()
                     else -> if (targetPlat != null) {
@@ -511,6 +512,7 @@ fun StormGamesWorldScreen(
             fun linkedCount(p: SgwPlatform): Int = snapshot.gamesFor(p).size.takeIf { it > 0 }
                 ?: snapshot.allMainGames.count { p.matchesLinkedGroup(it.platform) }
             val tabs = listOf(
+                SgwStoreTab.ALL to "${stringResource(R.string.sgw_filter_all)} (${snapshot.allMainGames.size})",
                 SgwStoreTab.GENESIS to "${SgwPlatform.GENESIS.label} (${linkedCount(SgwPlatform.GENESIS)})",
                 SgwStoreTab.MEGA_DRIVE to "${SgwPlatform.MEGA_DRIVE.label} (${linkedCount(SgwPlatform.MEGA_DRIVE)})",
                 SgwStoreTab.SEGA_CD to "${SgwPlatform.SEGA_CD.label} (${linkedCount(SgwPlatform.SEGA_CD)})",

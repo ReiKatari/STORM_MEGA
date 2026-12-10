@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-MEGA/1.0.2 (Windows)";
+    public const string UserAgentHeader = "STORM-MEGA/1.1.1 (Windows)";
     public const int FallbackGenesisPlatformId = 229;
     public const int FallbackMegaDrivePlatformId = 608;
     public const int FallbackSegaCdPlatformId = 235;
@@ -1931,6 +1931,14 @@ public sealed class SgwCatalogService
         {
             if (ct.IsCancellationRequested) break;
             if (await TryDownloadCatalogCoverAsync(url, localPath, ct).ConfigureAwait(false))
+            {
+                return localPath;
+            }
+        }
+
+        if (coverConflicts && !string.IsNullOrWhiteSpace(game.CoverUrl))
+        {
+            if (await TryDownloadCatalogCoverAsync(game.CoverUrl, localPath, ct).ConfigureAwait(false))
             {
                 return localPath;
             }

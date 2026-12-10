@@ -192,15 +192,25 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         cfg.dynamic_rate_control = settings.DynamicRateControl ? 1 : 0;
         cfg.drc_max_skew = Math.Clamp(settings.DrcMaxSkew, 0.001f, 0.05f);
 
+        StormMegaPaths.EnsureBundledBiosCopied();
         string effectiveBiosDir = Directory.Exists(settings.BiosDir)
             ? settings.BiosDir
-            : Path.Combine(AppContext.BaseDirectory, "assets", "bios");
+            : (Directory.Exists(StormMegaPaths.BiosDirectory)
+                ? StormMegaPaths.BiosDirectory
+                : Path.Combine(AppContext.BaseDirectory, "assets", "bios"));
         if (Directory.Exists(effectiveBiosDir)) cfg.SetBiosDir(effectiveBiosDir);
-        if (File.Exists(settings.BiosScdUsPath)) cfg.SetBiosScdUsPath(settings.BiosScdUsPath);
-        if (File.Exists(settings.BiosScdEuPath)) cfg.SetBiosScdEuPath(settings.BiosScdEuPath);
-        if (File.Exists(settings.BiosScdJpPath)) cfg.SetBiosScdJpPath(settings.BiosScdJpPath);
-        if (File.Exists(settings.BiosSmsPath)) cfg.SetBiosSmsPath(settings.BiosSmsPath);
-        if (File.Exists(settings.BiosGgPath)) cfg.SetBiosGgPath(settings.BiosGgPath);
+        string ResolveBiosPath(string configured, string fileName) =>
+            File.Exists(configured) ? configured : Path.Combine(effectiveBiosDir, fileName);
+        string scdUs = ResolveBiosPath(settings.BiosScdUsPath, "bios_CD_U.bin");
+        string scdEu = ResolveBiosPath(settings.BiosScdEuPath, "bios_CD_E.bin");
+        string scdJp = ResolveBiosPath(settings.BiosScdJpPath, "bios_CD_J.bin");
+        string sms = ResolveBiosPath(settings.BiosSmsPath, "bios_U.sms");
+        string gg = ResolveBiosPath(settings.BiosGgPath, "bios.gg");
+        if (File.Exists(scdUs)) cfg.SetBiosScdUsPath(scdUs);
+        if (File.Exists(scdEu)) cfg.SetBiosScdEuPath(scdEu);
+        if (File.Exists(scdJp)) cfg.SetBiosScdJpPath(scdJp);
+        if (File.Exists(sms)) cfg.SetBiosSmsPath(sms);
+        if (File.Exists(gg)) cfg.SetBiosGgPath(gg);
 
         lock (_coreLock)
         {

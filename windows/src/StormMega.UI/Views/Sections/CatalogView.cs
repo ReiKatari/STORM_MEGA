@@ -27,6 +27,7 @@ public sealed class CatalogView : Grid
 {
     private enum CatalogFilterKind
     {
+        All = 100,
         Genesis = 0,
         MegaDrive = 1,
         Nomad = 11,
@@ -77,7 +78,7 @@ public sealed class CatalogView : Grid
     private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
-    private CatalogFilterKind _activeFilter = CatalogFilterKind.Genesis;
+    private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -193,8 +194,9 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (All Sega Platforms + Translations + Updates)
+        // 2. Platform & Section Tabs Row (All + All Sega Platforms + Translations + Updates)
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.LibraryGrid, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
         AddFilterChip(CatalogFilterKind.Genesis, AuroraIconKind.RomCartridge, "Sega Genesis", Color.Parse("#DC2626"));
         AddFilterChip(CatalogFilterKind.MegaDrive, AuroraIconKind.GamepadController, "Sega Mega Drive", Color.Parse("#2563EB"));
         AddFilterChip(CatalogFilterKind.Nomad, AuroraIconKind.GamepadController, "Sega Nomad", Color.Parse("#6366F1"));
@@ -483,6 +485,7 @@ public sealed class CatalogView : Grid
                 ? $"{tp.GetDisplayName()} ({allGames.Count(g => tp.MatchesLinkedGroup(g.Platform))})"
                 : kind switch
                 {
+                    CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allGames.Count})",
                     CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
                     CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                     _ => label.Text
@@ -519,6 +522,7 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
+            CatalogFilterKind.All => allGames,
             CatalogFilterKind.Genesis => allGames.Where(g => StormPlatform.Genesis.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.MegaDrive => allGames.Where(g => StormPlatform.MegaDrive.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Nomad => allGames.Where(g => StormPlatform.Nomad.MatchesLinkedGroup(g.Platform)),
@@ -663,7 +667,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 
