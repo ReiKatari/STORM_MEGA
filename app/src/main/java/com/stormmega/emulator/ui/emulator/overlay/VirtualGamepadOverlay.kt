@@ -487,7 +487,7 @@ fun VirtualGamepadOverlay(
 ) {
     val context = LocalContext.current
     val vibrator = remember(context) { resolveVibrator(context) }
-    val style = remember(profile.buttonStyle) { ButtonThemeManager.resolve(profile.buttonStyle) }
+    val style = remember(profile.buttonStyle, profile.customAccentColorHex) { OverlayCustomizationKit.applyAccentTint(ButtonThemeManager.resolve(profile.buttonStyle), profile.customAccentColorHex) }
     val alpha = (profile.opacityPercent.coerceIn(20, 100) / 100f)
     val baseScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
     val preset = OverlayLayoutPreset.fromKey(profile.layoutPreset)
@@ -739,7 +739,7 @@ fun VirtualGamepadOverlay(
                     return NativeCore.KEY_MODE
                 }
                 if (insideRect(rects.startCenter, rects.startW, rects.startH)) {
-                    return if (isTwoBtn && system != ConsoleSystem.GAME_GEAR) NativeCore.KEY_PAUSE else NativeCore.KEY_START
+                    return if (isTwoBtn && system != ConsoleSystem.GAME_GEAR && system != ConsoleSystem.SG_1000 && system != ConsoleSystem.SG_1000_II) NativeCore.KEY_PAUSE else NativeCore.KEY_START
                 }
             }
 
@@ -960,6 +960,7 @@ fun VirtualGamepadOverlay(
                             stickDyProvider = stickDyProvider,
                             style = style,
                             touchMaskProvider = touchMaskProvider,
+                        stickStyle = profile.stickStyle,
                         )
                     } else {
                         Modern3DDpad(
@@ -985,6 +986,7 @@ fun VirtualGamepadOverlay(
                         stickDyProvider = rightStickDyProvider,
                         style = style,
                         touchMaskProvider = touchMaskProvider,
+                        stickStyle = profile.stickStyle,
                         centerBadge = rBadge,
                     )
                 }
@@ -1018,8 +1020,9 @@ fun VirtualGamepadOverlay(
                         PillButton("< PAGE", rects.pagePrevCenter, rects.pagePrevW, rects.pagePrevH, style.pillBg, style.dpadBorder, style.glow, style.labelColor, NativeCore.KEY_PAGE_PREV, touchMaskProvider)
                         PillButton("PAGE >", rects.pageNextCenter, rects.pageNextW, rects.pageNextH, style.pillBg, style.dpadBorder, style.glow, style.labelColor, NativeCore.KEY_PAGE_NEXT, touchMaskProvider)
                     } else if (isTwoBtn) {
-                        val lbl = if (system == ConsoleSystem.GAME_GEAR) "START" else "PAUSE"
-                        val bit = if (system == ConsoleSystem.GAME_GEAR) NativeCore.KEY_START else NativeCore.KEY_PAUSE
+                        val isSg = system == ConsoleSystem.SG_1000 || system == ConsoleSystem.SG_1000_II
+                        val lbl = if (system == ConsoleSystem.GAME_GEAR || isSg) "START" else "PAUSE"
+                        val bit = if (system == ConsoleSystem.GAME_GEAR || isSg) NativeCore.KEY_START else NativeCore.KEY_PAUSE
                         PillButton(lbl, rects.startCenter, rects.startW, rects.startH, style.pillBg, style.dpadBorder, style.glow, style.labelColor, bit, touchMaskProvider)
                     } else if (isSc3k) {
                         PillButton("PAUSE", rects.startCenter, rects.startW, rects.startH, style.pillBg, style.dpadBorder, style.glow, style.labelColor, NativeCore.KEY_PAUSE, touchMaskProvider)
@@ -1032,7 +1035,7 @@ fun VirtualGamepadOverlay(
                     }
                 }
 
-                if (isSc3k) {
+                if (isSc3k || system == ConsoleSystem.TERADRIVE) {
                     val cb = { triggerHapticTick(vibrator, profile.hapticsEnabled); onToggleKeyboard() }
                     quickCallbacks[QuickActionId.SC_KEYBOARD] = cb
                     Box(
@@ -1173,6 +1176,7 @@ private fun Modern3DDpad(
     radius: Float,
     style: GbcaButtonStyle,
     touchMaskProvider: () -> Int,
+    overrideIcon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
     val upPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_UP) != 0 } }
@@ -1495,6 +1499,7 @@ private fun ModernAnalogStick(
     style: GbcaButtonStyle,
     touchMaskProvider: () -> Int,
     centerBadge: String? = null,
+    stickStyle: String = "classic",
 ) {
     val targetDx = stickDxProvider()
     val targetDy = stickDyProvider()
@@ -1504,8 +1509,7 @@ private fun ModernAnalogStick(
 
     val isDeflected by remember(radius, centerBadge) {
         derivedStateOf {
-            hypot(stickDxProvider(), stickDyProvider()) > radius * 0.06f ||
-                (centerBadge == null && (touchMaskProvider() and DPAD_DIRECTION_MASK) != 0)
+            hypot(stickDxProvider(), stickDyProvider()) > radius * 0.06f
         }
     }
     val activeGlowAnim by animateFloatAsState(
@@ -1530,8 +1534,32 @@ private fun ModernAnalogStick(
     }
 
     Canvas(modifier = Modifier.fillMaxSize()) {
-        // 1. Recessed circular socket ring + metallic rim + 4 cardinal alignment ticks (N, S, E, W)
-        drawCircle(brush = socketWellBrush, radius = socketR, center = center)
+        // 1. Socket ring (supports classic, neon_ring, arcade_octo, tactile_concave, minimal_dot)
+        val isMinimalStick = stickStyle == "minimal_dot"
+        val isNeonStick = stickStyle == "neon_ring"
+        val isOctoStick = stickStyle == "arcade_octo"
+        if (!isMinimalStick) {
+            drawCircle(brush = socketWellBrush, radius = socketR, center = center)
+        }
+        if (isOctoStick) {
+            val octo = Path().apply {
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0 + 22.5)
+                    val px = center.x + (kotlin.math.cos(a) * socketR).toFloat()
+                    val py = center.y + (kotlin.math.sin(a) * socketR).toFloat()
+                    if (i == 0) moveTo(px, py) else lineTo(px, py)
+                }
+                close()
+            }
+            drawPath(octo, color = lerp(style.dpadBorder, style.glow, 0.35f + 0.65f * activeGlowAnim), style = Stroke(width = 3.2f))
+        } else if (isNeonStick) {
+            drawCircle(
+                color = style.glow.copy(alpha = 0.72f + 0.28f * activeGlowAnim),
+                radius = socketR,
+                center = center,
+                style = Stroke(width = 3.6f),
+            )
+        }
         drawCircle(
             color = lerp(style.dpadBorder.copy(alpha = 0.52f), style.glow.copy(alpha = 0.85f), activeGlowAnim * 0.55f),
             radius = socketR,
@@ -1680,6 +1708,7 @@ private fun FloatingQuickActionButton(
     alpha: Float,
     onBoundsChanged: (Rect) -> Unit,
     onClick: () -> Unit,
+    hotkeyStyle: String = "circle",
 ) {
     val density = LocalDensity.current
     val diameterDp = with(density) { (radiusPx * 2f).toDp() }
@@ -1700,6 +1729,8 @@ private fun FloatingQuickActionButton(
             },
         )
     }
+    val hkShape = remember(hotkeyStyle) { OverlayCustomizationKit.resolveHotkeyShape(hotkeyStyle) }
+    val isMinimalHk = hotkeyStyle == "minimal"
     Box(
         modifier = Modifier
             .offset { IntOffset((center.x - radiusPx).roundToInt(), (center.y - radiusPx).roundToInt()) }
@@ -1724,13 +1755,14 @@ private fun FloatingQuickActionButton(
                 }
             }
             .alpha(if (active) 1f else alpha.coerceIn(0.45f, 0.96f))
-            .shadow(if (active) 10.dp else 4.dp, CircleShape, spotColor = if (active) accent else borderGlow)
-            .clip(CircleShape)
-            .background(bgBrush)
+            .shadow(if (isMinimalHk) 0.dp else if (active) 10.dp else 4.dp, hkShape, spotColor = if (active) accent else borderGlow)
+            .clip(hkShape)
+            .background(if (isMinimalHk && !active) Color(0x550A0E1A) else Color.Transparent)
+            .then(if (isMinimalHk && !active) Modifier else Modifier.background(bgBrush))
             .border(
                 width = if (active || isPressed) 1.8.dp else 1.1.dp,
                 color = if (active || isPressed) accent else borderGlow.copy(alpha = 0.55f),
-                shape = CircleShape,
+                shape = hkShape,
             )
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -1755,6 +1787,7 @@ private fun ConcaveCircleButton(
     textColor: Color,
     keyBit: Int,
     touchMaskProvider: () -> Int,
+    overrideIcon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
     val diameterDp = with(density) { (radius * 2f).toDp() }
@@ -1813,7 +1846,14 @@ private fun ConcaveCircleButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (overrideIcon != null) {
+            Icon(
+                imageVector = overrideIcon,
+                contentDescription = label,
+                tint = textColor,
+                modifier = Modifier.size(with(density) { (radius * 0.92f).toDp() }),
+            )
+        } else Text(
             text = label,
             color = textColor,
             fontFamily = SpaceGrotesk,
@@ -1836,6 +1876,7 @@ private fun PillButton(
     textColor: Color,
     keyBit: Int,
     touchMaskProvider: () -> Int,
+    overrideIcon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
     val wDp = with(density) { widthPx.toDp() }
@@ -1884,7 +1925,14 @@ private fun PillButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (overrideIcon != null) {
+            Icon(
+                imageVector = overrideIcon,
+                contentDescription = label,
+                tint = textColor,
+                modifier = Modifier.size(with(density) { (minOf(widthPx, heightPx) * 0.65f).toDp() }),
+            )
+        } else Text(
             text = label,
             color = textColor,
             fontFamily = WatermelonMono,
@@ -1909,6 +1957,7 @@ private fun ShoulderButton(
     textColor: Color,
     keyBit: Int,
     touchMaskProvider: () -> Int,
+    overrideIcon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
     val wDp = with(density) { widthPx.toDp() }
@@ -1990,7 +2039,14 @@ private fun ShoulderButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (overrideIcon != null) {
+            Icon(
+                imageVector = overrideIcon,
+                contentDescription = label,
+                tint = textColor,
+                modifier = Modifier.size(with(density) { (minOf(widthPx, heightPx) * 0.65f).toDp() }),
+            )
+        } else Text(
             text = label,
             color = textColor,
             fontFamily = SpaceGrotesk,

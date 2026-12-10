@@ -98,7 +98,9 @@ object GbcaPrefs {
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = SystemOverlayProfile(
         layoutVersion = 10,
         buttonStyle = when (system) {
-            ConsoleSystem.GENESIS, ConsoleSystem.MEGA_DRIVE, ConsoleSystem.TERADRIVE -> "storm_neon"
+            ConsoleSystem.GENESIS -> "storm_neon"
+            ConsoleSystem.MEGA_DRIVE -> "crimson_arcade"
+            ConsoleSystem.TERADRIVE -> "cyber_cyan"
             ConsoleSystem.SEGA_CD, ConsoleSystem.MEGA_CD -> "cyber_cyan"
             ConsoleSystem.SEGA_32X -> "crimson_arcade"
             ConsoleSystem.MASTER_SYSTEM, ConsoleSystem.MARK_III -> "retro_crimson"

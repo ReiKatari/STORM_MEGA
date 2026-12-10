@@ -955,7 +955,13 @@ static int16_t RETRO_CALLCONV lr_input_state_cb(unsigned port, unsigned device, 
             // SMS/GG/SG: Button 1 -> JOYPAD_B, Button 2 -> JOYPAD_A, Pause/Start -> JOYPAD_START
             if (mask & STORM_KEY_A) ret |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
             if (mask & STORM_KEY_B) ret |= (1u << RETRO_DEVICE_ID_JOYPAD_A);
-            if (mask & (STORM_KEY_START | STORM_KEY_PAUSE)) ret |= (1u << RETRO_DEVICE_ID_JOYPAD_START);
+            if (mask & (STORM_KEY_START | STORM_KEY_PAUSE)) {
+                ret |= (1u << RETRO_DEVICE_ID_JOYPAD_START);
+                if (ctx->rom_info.platform == STORM_PLATFORM_SG_1000 || ctx->rom_info.platform == STORM_PLATFORM_SG_1000_II) {
+                    // Many SG-1000 titles use Button 1 to start from title screen while also checking PAUSE
+                    ret |= (1u << RETRO_DEVICE_ID_JOYPAD_B);
+                }
+            }
             if (mask & STORM_KEY_SELECT) ret |= (1u << RETRO_DEVICE_ID_JOYPAD_SELECT);
         } else {
             // Mega Drive / Genesis / CD / 32X / Nomad / Arcade / Pico:

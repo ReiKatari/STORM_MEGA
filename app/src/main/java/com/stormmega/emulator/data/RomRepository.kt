@@ -49,10 +49,19 @@ object RomRepository {
         "CONSOLES/Sega Mark III",
         "CONSOLES/Sega SG-1000",
         "CONSOLES/Sega SC-3000",
+        "CONSOLES/Sega Mega-CD",
+        "CONSOLES/Sega SG-1000 II",
         "CONSOLES/Sega Pico",
+        "CONSOLES/Sega Beena",
+        "CONSOLES/Sega TeraDrive",
         "HANDHELDS/Sega Game Gear",
         "HANDHELDS/Sega Nomad",
         "ARCADES/Sega Arcade",
+        "ARCADES/Sega System E",
+        "ARCADES/Sega System C",
+        "ARCADES/Sega System C2",
+        "ARCADES/Sega Mega-Tech",
+        "ARCADES/Sega Mega Play",
     )
     private val VALID_PLATFORMS = setOf(
         NativeCore.PLATFORM_GENESIS,
@@ -432,6 +441,28 @@ object RomRepository {
                         }
                     }
                 }
+            }
+            // Fallback for Sega arcade MAME archives (Mega-Tech .ic1, Mega Play, System E/C/C2)
+            var bestBytes: ByteArray? = null
+            var bestName: String? = null
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                ZipInputStream(stream).use { zis ->
+                    while (true) {
+                        val entry = zis.nextEntry ?: break
+                        if (entry.isDirectory) continue
+                        val base = entry.name.substringAfterLast('/')
+                        val low = base.lowercase()
+                        if (low.endsWith(".prm") || low.endsWith(".txt") || low.endsWith(".nv")) continue
+                        val data = zis.readBytes()
+                        if (data.size >= 16384 && (bestBytes == null || data.size > bestBytes!!.size)) {
+                            bestBytes = data
+                            bestName = "$name/$base"
+                        }
+                    }
+                }
+            }
+            if (bestBytes != null && bestName != null) {
+                return bestBytes!! to bestName!!
             }
             return null
         }
