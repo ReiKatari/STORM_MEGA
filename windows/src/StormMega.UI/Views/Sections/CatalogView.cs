@@ -29,15 +29,24 @@ public sealed class CatalogView : Grid
     {
         Genesis = 0,
         MegaDrive = 1,
+        Nomad = 11,
+        TeraDrive = 16,
         SegaCd = 2,
+        MegaCd = 13,
         Sega32X = 3,
         MasterSystem = 4,
+        MarkIII = 22,
         GameGear = 5,
         Sg1000 = 8,
+        Sg1000II = 14,
         Sc3000 = 9,
         Pico = 10,
-        Nomad = 11,
-        SegaArcade = 12,
+        Beena = 15,
+        SystemE = 17,
+        SystemC = 18,
+        SystemC2 = 19,
+        MegaTech = 20,
+        MegaPlay = 21,
         Translations = 6,
         Updates = 7,
     }
@@ -184,17 +193,28 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (12 Sega Platforms + Translations + Updates)
+        // 2. Platform & Section Tabs Row (All Sega Platforms + Translations + Updates)
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
         AddFilterChip(CatalogFilterKind.Genesis, AuroraIconKind.RomCartridge, "Sega Genesis", Color.Parse("#DC2626"));
         AddFilterChip(CatalogFilterKind.MegaDrive, AuroraIconKind.GamepadController, "Sega Mega Drive", Color.Parse("#2563EB"));
+        AddFilterChip(CatalogFilterKind.Nomad, AuroraIconKind.GamepadController, "Sega Nomad", Color.Parse("#6366F1"));
+        AddFilterChip(CatalogFilterKind.TeraDrive, AuroraIconKind.RomCartridge, "Sega TeraDrive", Color.Parse("#38BDF8"));
         AddFilterChip(CatalogFilterKind.SegaCd, AuroraIconKind.ShaderPrism, "Sega CD", Color.Parse("#06B6D4"));
+        AddFilterChip(CatalogFilterKind.MegaCd, AuroraIconKind.ShaderPrism, "Sega Mega-CD", Color.Parse("#0891B2"));
         AddFilterChip(CatalogFilterKind.Sega32X, AuroraIconKind.FastForwardBolt, "Sega 32X", Color.Parse("#F97316"));
         AddFilterChip(CatalogFilterKind.MasterSystem, AuroraIconKind.RomCartridge, "Sega Master System", Color.Parse("#EF4444"));
+        AddFilterChip(CatalogFilterKind.MarkIII, AuroraIconKind.RomCartridge, "Sega Mark III", Color.Parse("#B91C1C"));
         AddFilterChip(CatalogFilterKind.GameGear, AuroraIconKind.BatteryPower, "Sega Game Gear", Color.Parse("#38BDF8"));
         AddFilterChip(CatalogFilterKind.Sg1000, AuroraIconKind.ThemePalette, "Sega SG-1000", Color.Parse("#D97706"));
+        AddFilterChip(CatalogFilterKind.Sg1000II, AuroraIconKind.ThemePalette, "Sega SG-1000 II", Color.Parse("#B45309"));
+        AddFilterChip(CatalogFilterKind.Sc3000, AuroraIconKind.ThemePalette, "Sega SC-3000", Color.Parse("#10B981"));
         AddFilterChip(CatalogFilterKind.Pico, AuroraIconKind.GamepadController, "Sega Pico", Color.Parse("#EC4899"));
-        AddFilterChip(CatalogFilterKind.SegaArcade, AuroraIconKind.SpeedGauge, "Sega Mega-Tech", Color.Parse("#FACC15"));
+        AddFilterChip(CatalogFilterKind.Beena, AuroraIconKind.GamepadController, "Sega Beena", Color.Parse("#DB2777"));
+        AddFilterChip(CatalogFilterKind.SystemE, AuroraIconKind.SpeedGauge, "Sega System E", Color.Parse("#F59E0B"));
+        AddFilterChip(CatalogFilterKind.SystemC, AuroraIconKind.SpeedGauge, "Sega System C", Color.Parse("#EAB308"));
+        AddFilterChip(CatalogFilterKind.SystemC2, AuroraIconKind.SpeedGauge, "Sega System C2", Color.Parse("#CA8A04"));
+        AddFilterChip(CatalogFilterKind.MegaTech, AuroraIconKind.SpeedGauge, "Sega Mega-Tech", Color.Parse("#FACC15"));
+        AddFilterChip(CatalogFilterKind.MegaPlay, AuroraIconKind.SpeedGauge, "Sega Mega Play", Color.Parse("#EA580C"));
         AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
@@ -426,15 +446,30 @@ public sealed class CatalogView : Grid
     private void UpdateChipLabelsAndStyles()
     {
         var allGames = StormMegaUiState.Instance.CatalogGames;
-        int genCount = allGames.Count(g => g.Platform is StormPlatform.Genesis or StormPlatform.Nomad);
-        int mdCount = allGames.Count(g => g.Platform == StormPlatform.MegaDrive);
-        int cdCount = allGames.Count(g => g.Platform == StormPlatform.SegaCd);
-        int s32Count = allGames.Count(g => g.Platform == StormPlatform.Sega32X);
-        int smsCount = allGames.Count(g => g.Platform is StormPlatform.MasterSystem or StormPlatform.MarkIII);
-        int ggCount = allGames.Count(g => g.Platform == StormPlatform.GameGear);
-        int sgCount = allGames.Count(g => g.Platform is StormPlatform.Sg1000 or StormPlatform.Sc3000);
-        int picoCount = allGames.Count(g => g.Platform == StormPlatform.Pico);
-        int arcCount = allGames.Count(g => g.Platform == StormPlatform.SegaArcade);
+        static StormPlatform? FilterTargetPlatform(CatalogFilterKind k) => k switch
+        {
+            CatalogFilterKind.Genesis => StormPlatform.Genesis,
+            CatalogFilterKind.MegaDrive => StormPlatform.MegaDrive,
+            CatalogFilterKind.Nomad => StormPlatform.Nomad,
+            CatalogFilterKind.TeraDrive => StormPlatform.TeraDrive,
+            CatalogFilterKind.SegaCd => StormPlatform.SegaCd,
+            CatalogFilterKind.MegaCd => StormPlatform.MegaCd,
+            CatalogFilterKind.Sega32X => StormPlatform.Sega32X,
+            CatalogFilterKind.MasterSystem => StormPlatform.MasterSystem,
+            CatalogFilterKind.MarkIII => StormPlatform.MarkIII,
+            CatalogFilterKind.GameGear => StormPlatform.GameGear,
+            CatalogFilterKind.Sg1000 => StormPlatform.Sg1000,
+            CatalogFilterKind.Sg1000II => StormPlatform.Sg1000II,
+            CatalogFilterKind.Sc3000 => StormPlatform.Sc3000,
+            CatalogFilterKind.Pico => StormPlatform.Pico,
+            CatalogFilterKind.Beena => StormPlatform.Beena,
+            CatalogFilterKind.SystemE => StormPlatform.SystemE,
+            CatalogFilterKind.SystemC => StormPlatform.SystemC,
+            CatalogFilterKind.SystemC2 => StormPlatform.SystemC2,
+            CatalogFilterKind.MegaTech => StormPlatform.MegaTech,
+            CatalogFilterKind.MegaPlay => StormPlatform.MegaPlay,
+            _ => null,
+        };
         int transCount = allGames.Count(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation);
         int updateCount = StormMegaUiState.Instance.AvailableRomUpdates.Count;
         _headerUpdatesBadge.IsVisible = updateCount > 0;
@@ -443,21 +478,15 @@ public sealed class CatalogView : Grid
         foreach (var (kind, accent, chip, label) in _chips)
         {
             chip.IsVisible = true;
-            label.Text = kind switch
-            {
-                CatalogFilterKind.Genesis => $"Sega Genesis ({genCount})",
-                CatalogFilterKind.MegaDrive => $"Sega Mega Drive ({mdCount})",
-                CatalogFilterKind.SegaCd => $"Sega CD ({cdCount})",
-                CatalogFilterKind.Sega32X => $"Sega 32X ({s32Count})",
-                CatalogFilterKind.MasterSystem => $"Sega Master System ({smsCount})",
-                CatalogFilterKind.GameGear => $"Sega Game Gear ({ggCount})",
-                CatalogFilterKind.Sg1000 => $"Sega SG-1000 ({sgCount})",
-                CatalogFilterKind.Pico => $"Sega Pico ({picoCount})",
-                CatalogFilterKind.SegaArcade => $"Sega Mega-Tech ({arcCount})",
-                CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
-                CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
-                _ => label.Text
-            };
+            var targetPlat = FilterTargetPlatform(kind);
+            label.Text = targetPlat is StormPlatform tp
+                ? $"{tp.GetDisplayName()} ({allGames.Count(g => tp.MatchesLinkedGroup(g.Platform))})"
+                : kind switch
+                {
+                    CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
+                    CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
+                    _ => label.Text
+                };
 
             bool sel = kind == _activeFilter;
             chip.Background = sel
@@ -490,17 +519,28 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
-            CatalogFilterKind.Genesis => allGames.Where(g => g.Platform is StormPlatform.Genesis or StormPlatform.Nomad),
-            CatalogFilterKind.MegaDrive => allGames.Where(g => g.Platform == StormPlatform.MegaDrive),
-            CatalogFilterKind.SegaCd => allGames.Where(g => g.Platform == StormPlatform.SegaCd),
+            CatalogFilterKind.Genesis => allGames.Where(g => StormPlatform.Genesis.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.MegaDrive => allGames.Where(g => StormPlatform.MegaDrive.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.Nomad => allGames.Where(g => StormPlatform.Nomad.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.TeraDrive => allGames.Where(g => StormPlatform.TeraDrive.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.SegaCd => allGames.Where(g => StormPlatform.SegaCd.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.MegaCd => allGames.Where(g => StormPlatform.MegaCd.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Sega32X => allGames.Where(g => g.Platform == StormPlatform.Sega32X),
-            CatalogFilterKind.MasterSystem => allGames.Where(g => g.Platform is StormPlatform.MasterSystem or StormPlatform.MarkIII),
+            CatalogFilterKind.MasterSystem => allGames.Where(g => StormPlatform.MasterSystem.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.MarkIII => allGames.Where(g => StormPlatform.MarkIII.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.GameGear => allGames.Where(g => g.Platform == StormPlatform.GameGear),
-            CatalogFilterKind.Sg1000 => allGames.Where(g => g.Platform is StormPlatform.Sg1000 or StormPlatform.Sc3000),
-            CatalogFilterKind.Pico => allGames.Where(g => g.Platform == StormPlatform.Pico),
-            CatalogFilterKind.SegaArcade => allGames.Where(g => g.Platform == StormPlatform.SegaArcade),
+            CatalogFilterKind.Sg1000 => allGames.Where(g => StormPlatform.Sg1000.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.Sg1000II => allGames.Where(g => StormPlatform.Sg1000II.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.Sc3000 => allGames.Where(g => g.Platform == StormPlatform.Sc3000),
+            CatalogFilterKind.Pico => allGames.Where(g => StormPlatform.Pico.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.Beena => allGames.Where(g => StormPlatform.Beena.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.SystemE => allGames.Where(g => g.Platform == StormPlatform.SystemE),
+            CatalogFilterKind.SystemC => allGames.Where(g => g.Platform == StormPlatform.SystemC),
+            CatalogFilterKind.SystemC2 => allGames.Where(g => g.Platform == StormPlatform.SystemC2),
+            CatalogFilterKind.MegaTech => allGames.Where(g => g.Platform == StormPlatform.MegaTech),
+            CatalogFilterKind.MegaPlay => allGames.Where(g => g.Platform == StormPlatform.MegaPlay),
             CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
-            CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
+            CatalogFilterKind.Updates => updatesList.GroupBy(u => $"{u.RemoteGame.Platform}|{u.RemoteGame.GameId}|{u.RemoteGame.IsTranslationRelease}|{u.RemoteGame.TranslationReleaseId}").Select(g => g.First().RemoteGame),
             _ => allGames
         };
 
@@ -623,7 +663,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

@@ -112,6 +112,7 @@ public sealed class StormMegaUiState
                 {
                     SelectRom(Library.AllRoms[0]);
                 }
+                RecomputeLibraryUpdates();
                 StateChanged?.Invoke();
             }
             if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
@@ -512,7 +513,11 @@ public sealed class StormMegaUiState
         StormPlatform.Sc3000 => Color.Parse("#10B981"),
         StormPlatform.Pico => Color.Parse("#EC4899"),
         StormPlatform.Nomad => Color.Parse("#6366F1"),
-        StormPlatform.SegaArcade => Color.Parse("#FACC15"),
+        StormPlatform.MegaCd => Color.Parse("#06B6D4"),
+        StormPlatform.Sg1000II => Color.Parse("#D97706"),
+        StormPlatform.Beena => Color.Parse("#EC4899"),
+        StormPlatform.TeraDrive => Color.Parse("#6366F1"),
+        StormPlatform.SystemE or StormPlatform.SystemC or StormPlatform.SystemC2 or StormPlatform.MegaTech or StormPlatform.MegaPlay or StormPlatform.SegaArcade => Color.Parse("#FACC15"),
         _ => Color.Parse("#64748B"),
     };
 }

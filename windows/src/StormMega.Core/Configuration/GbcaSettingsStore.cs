@@ -17,16 +17,24 @@ public static class StormMegaSkinCatalog
     [
         StormPlatform.Genesis,
         StormPlatform.MegaDrive,
+        StormPlatform.Nomad,
+        StormPlatform.TeraDrive,
         StormPlatform.SegaCd,
+        StormPlatform.MegaCd,
         StormPlatform.Sega32X,
         StormPlatform.MasterSystem,
         StormPlatform.MarkIII,
         StormPlatform.GameGear,
         StormPlatform.Sg1000,
+        StormPlatform.Sg1000II,
         StormPlatform.Sc3000,
         StormPlatform.Pico,
-        StormPlatform.Nomad,
-        StormPlatform.SegaArcade,
+        StormPlatform.Beena,
+        StormPlatform.SystemE,
+        StormPlatform.SystemC,
+        StormPlatform.SystemC2,
+        StormPlatform.MegaTech,
+        StormPlatform.MegaPlay,
     ];
 
     public static readonly IReadOnlyList<StormMegaSkinDef> AllSkins =
@@ -58,8 +66,8 @@ public static class StormMegaSkinCatalog
         // 3. Sega CD / Mega-CD (10)
         new("scd_model1", StormPlatform.SegaCd, "Sega CD Model 1 Front-Loader"),
         new("scd_model2", StormPlatform.SegaCd, "Sega CD Model 2 Sidecar"),
-        new("mcd_model1_jp", StormPlatform.SegaCd, "Mega-CD Model 1 JP"),
-        new("mcd_model2_pal", StormPlatform.SegaCd, "Mega-CD 2 PAL"),
+        new("mcd_model1_jp", StormPlatform.MegaCd, "Mega-CD Model 1 JP"),
+        new("mcd_model2_pal", StormPlatform.MegaCd, "Mega-CD 2 PAL"),
         new("scd_cdx", StormPlatform.SegaCd, "Sega CDX / Multi-Mega"),
         new("scd_wondermega_m1", StormPlatform.SegaCd, "WonderMega RG-M1"),
         new("scd_wondermega_m2", StormPlatform.SegaCd, "WonderMega RG-M2"),
@@ -117,8 +125,8 @@ public static class StormMegaSkinCatalog
 
         // 8. Sega SG-1000 / II (10)
         new("sg1000_i", StormPlatform.Sg1000, "SG-1000 Model I Cream & Maroon"),
-        new("sg1000_ii", StormPlatform.Sg1000, "SG-1000 II Black & Red"),
-        new("sg1000_ii_white", StormPlatform.Sg1000, "SG-1000 II Pearl Ivory"),
+        new("sg1000_ii", StormPlatform.Sg1000II, "SG-1000 II Black & Red"),
+        new("sg1000_ii_white", StormPlatform.Sg1000II, "SG-1000 II Pearl Ivory"),
         new("sg1000_multivision", StormPlatform.Sg1000, "Othello Multivision FG-1000"),
         new("sg1000_fg2000", StormPlatform.Sg1000, "Othello Multivision FG-2000"),
         new("sg1000_card", StormPlatform.Sg1000, "SG-1000 Card Catcher Steel"),
@@ -144,8 +152,8 @@ public static class StormMegaSkinCatalog
         new("pico_pink", StormPlatform.Pico, "Sega Pico Pastel Pink"),
         new("pico_red_jp", StormPlatform.Pico, "Kids Computer Pico Red"),
         new("pico_teal", StormPlatform.Pico, "Sega Pico Sonic Teal"),
-        new("pico_beena_white", StormPlatform.Pico, "Advanced Pico Beena White"),
-        new("pico_beena_blue", StormPlatform.Pico, "Advanced Pico Beena Sky Blue"),
+        new("pico_beena_white", StormPlatform.Beena, "Advanced Pico Beena White"),
+        new("pico_beena_blue", StormPlatform.Beena, "Advanced Pico Beena Sky Blue"),
         new("pico_amber", StormPlatform.Pico, "Pico Sunny Orange"),
         new("pico_storm_aurora", StormPlatform.Pico, "STORM Pico Aurora"),
         new("pico_storm_candy", StormPlatform.Pico, "STORM Pico Bubblegum"),
@@ -155,8 +163,8 @@ public static class StormMegaSkinCatalog
         new("nomad_black", StormPlatform.Nomad, "Sega Nomad Classic Black"),
         new("nomad_smoke", StormPlatform.Nomad, "Sega Nomad Translucent Smoke"),
         new("nomad_blue", StormPlatform.Nomad, "Sega Nomad Genesis Blue"),
-        new("nomad_teradrive_blk", StormPlatform.Nomad, "Sega TeraDrive Charcoal"),
-        new("nomad_teradrive_wht", StormPlatform.Nomad, "Sega TeraDrive Ivory"),
+        new("nomad_teradrive_blk", StormPlatform.TeraDrive, "Sega TeraDrive Charcoal"),
+        new("nomad_teradrive_wht", StormPlatform.TeraDrive, "Sega TeraDrive Ivory"),
         new("nomad_megajet", StormPlatform.Nomad, "Sega Mega Jet"),
         new("nomad_clear_purple", StormPlatform.Nomad, "Sega Nomad Clear Violet"),
         new("nomad_storm_aurora", StormPlatform.Nomad, "STORM Nomad Aurora"),
@@ -164,16 +172,16 @@ public static class StormMegaSkinCatalog
         new("nomad_storm_neon", StormPlatform.Nomad, "STORM Nomad Neon Pulse"),
 
         // 12. Sega Arcade (10)
-        new("arc_megatech", StormPlatform.SegaArcade, "Mega-Tech Arcade Cabinet"),
-        new("arc_megaplay", StormPlatform.SegaArcade, "Mega Play Arcade"),
-        new("arc_system_c2", StormPlatform.SegaArcade, "Sega System C / C2"),
-        new("arc_system_e", StormPlatform.SegaArcade, "Sega System E Candy"),
-        new("arc_astro_city", StormPlatform.SegaArcade, "Astro City White & Green"),
-        new("arc_new_astro", StormPlatform.SegaArcade, "New Astro City Pink"),
-        new("arc_blast_city", StormPlatform.SegaArcade, "Blast City Cobalt"),
-        new("arc_storm_aurora", StormPlatform.SegaArcade, "STORM Arcade Aurora"),
-        new("arc_storm_amber", StormPlatform.SegaArcade, "STORM Arcade Amber CRT"),
-        new("arc_storm_crimson", StormPlatform.SegaArcade, "STORM Arcade Crimson"),
+        new("arc_megatech", StormPlatform.MegaTech, "Mega-Tech Arcade Cabinet"),
+        new("arc_megaplay", StormPlatform.MegaPlay, "Mega Play Arcade"),
+        new("arc_system_c2", StormPlatform.SystemC2, "Sega System C / C2"),
+        new("arc_system_e", StormPlatform.SystemE, "Sega System E Candy"),
+        new("arc_astro_city", StormPlatform.SystemC, "Astro City White & Green"),
+        new("arc_new_astro", StormPlatform.SystemC, "New Astro City Pink"),
+        new("arc_blast_city", StormPlatform.MegaTech, "Blast City Cobalt"),
+        new("arc_storm_aurora", StormPlatform.MegaTech, "STORM Arcade Aurora"),
+        new("arc_storm_amber", StormPlatform.MegaPlay, "STORM Arcade Amber CRT"),
+        new("arc_storm_crimson", StormPlatform.SystemC2, "STORM Arcade Crimson"),
     ];
 
     public static IReadOnlyList<StormMegaSkinDef> ForPlatform(StormPlatform platform) =>
@@ -183,16 +191,24 @@ public static class StormMegaSkinCatalog
     {
         StormPlatform.Genesis => "gen_model1_hd",
         StormPlatform.MegaDrive => "md_jp_model1",
+        StormPlatform.Nomad => "nomad_black",
+        StormPlatform.TeraDrive => "nomad_teradrive_blk",
         StormPlatform.SegaCd => "scd_model1",
+        StormPlatform.MegaCd => "mcd_model1_jp",
         StormPlatform.Sega32X => "s32x_mushroom",
         StormPlatform.MasterSystem => "sms_model1",
         StormPlatform.MarkIII => "mk3_white",
         StormPlatform.GameGear => "gg_black",
-        StormPlatform.Sg1000 => "sg1000_ii",
+        StormPlatform.Sg1000 => "sg1000_i",
+        StormPlatform.Sg1000II => "sg1000_ii",
         StormPlatform.Sc3000 => "sc3000_black",
         StormPlatform.Pico => "pico_classic",
-        StormPlatform.Nomad => "nomad_black",
-        StormPlatform.SegaArcade => "arc_megatech",
+        StormPlatform.Beena => "pico_beena_white",
+        StormPlatform.SystemE => "arc_system_e",
+        StormPlatform.SystemC => "arc_astro_city",
+        StormPlatform.SystemC2 => "arc_system_c2",
+        StormPlatform.MegaTech or StormPlatform.SegaArcade => "arc_megatech",
+        StormPlatform.MegaPlay => "arc_megaplay",
         _ => "md_jp_model1",
     };
 
@@ -206,22 +222,7 @@ public static class StormMegaSkinCatalog
     public static string GetDisplayName(string? key) =>
         FindByKey(key)?.DisplayName ?? "Off (No 3D Shell)";
 
-    public static string PlatformTitle(StormPlatform platform) => platform switch
-    {
-        StormPlatform.Genesis => "Sega Genesis",
-        StormPlatform.MegaDrive => "Sega Mega Drive",
-        StormPlatform.SegaCd => "Sega CD / Mega-CD",
-        StormPlatform.Sega32X => "Sega 32X",
-        StormPlatform.MasterSystem => "Sega Master System",
-        StormPlatform.MarkIII => "Sega Mark III",
-        StormPlatform.GameGear => "Sega Game Gear",
-        StormPlatform.Sg1000 => "Sega SG-1000 / II",
-        StormPlatform.Sc3000 => "Sega SC-3000",
-        StormPlatform.Pico => "Sega Pico / Beena",
-        StormPlatform.Nomad => "Sega Nomad / TeraDrive",
-        StormPlatform.SegaArcade => "Sega Arcade",
-        _ => "Sega Mega Drive",
-    };
+    public static string PlatformTitle(StormPlatform platform) => platform.GetDisplayName();
 }
 
 public enum OverlayBezelStyle
@@ -385,7 +386,7 @@ public sealed class GbcaAppSettings
     public int LcdGhosting { get; set; } = 0;
     public StormVideoFilter VideoFilter { get; set; } = StormVideoFilter.CrtScanlines;
     public int FsrSharpness { get; set; } = 65;
-    public int FsrQualityMode { get; set; } = 0;
+    public int FsrQualityMode { get; set; } = 1;
     public bool FrameGeneration { get; set; } = false;
     public int Depth3dMode { get; set; } = 0;
     public int Depth3dStrength { get; set; } = 50;
@@ -491,7 +492,7 @@ public sealed class GbcaAppSettings
             prof = new SystemOverlayProfile
             {
                 ShowTranslateButton = false,
-                ShowSixButtons = platform is StormPlatform.Genesis or StormPlatform.MegaDrive or StormPlatform.SegaCd or StormPlatform.Sega32X or StormPlatform.Nomad or StormPlatform.SegaArcade,
+                ShowSixButtons = platform is StormPlatform.Genesis or StormPlatform.MegaDrive or StormPlatform.SegaCd or StormPlatform.MegaCd or StormPlatform.Sega32X or StormPlatform.Nomad or StormPlatform.TeraDrive or StormPlatform.SystemC or StormPlatform.SystemC2 or StormPlatform.MegaTech or StormPlatform.MegaPlay or StormPlatform.SegaArcade,
                 LcdFilter = platform is StormPlatform.GameGear or StormPlatform.Nomad ? StormVideoFilter.LcdGrid : StormVideoFilter.CrtScanlines,
             };
             PlatformOverlays[pKey] = prof;
@@ -529,22 +530,7 @@ public sealed class GbcaRomRecord
     [JsonIgnore]
     public string PlatformShortName => ShortCodeFor(Platform);
 
-    public static string ShortCodeFor(StormPlatform platform) => platform switch
-    {
-        StormPlatform.Genesis => "GEN",
-        StormPlatform.MegaDrive => "MD",
-        StormPlatform.SegaCd => "SCD",
-        StormPlatform.Sega32X => "32X",
-        StormPlatform.MasterSystem => "SMS",
-        StormPlatform.MarkIII => "MK3",
-        StormPlatform.GameGear => "GG",
-        StormPlatform.Sg1000 => "SG",
-        StormPlatform.Sc3000 => "SC",
-        StormPlatform.Pico => "PICO",
-        StormPlatform.Nomad => "NMD",
-        StormPlatform.SegaArcade => "ARC",
-        _ => "MD",
-    };
+    public static string ShortCodeFor(StormPlatform platform) => platform.GetDisplayName();
 
     [JsonIgnore]
     public string RegionBadgeCode => (Region ?? string.Empty).Trim().ToUpperInvariant() switch

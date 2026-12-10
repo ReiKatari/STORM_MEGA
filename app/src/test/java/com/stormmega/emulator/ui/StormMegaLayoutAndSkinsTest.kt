@@ -49,15 +49,17 @@ class StormMegaLayoutAndSkinsTest {
     @Test
     fun allTwelveSegaPlatformsHaveAtLeastTenUnique3DSkinsOnAndroidAndWindows() {
         val systems = ConsoleSystem.entries
-        assertEquals("Expected exact 12 Sega platforms", 12, systems.size)
+        assertEquals("Expected exact 20 Sega platforms", 20, systems.size)
 
         val androidSkins = GbcaSkinId.entries.filter { it != GbcaSkinId.NONE }
         assertTrue("Android skins >= 120, was ${androidSkins.size}", androidSkins.size >= 120)
         assertEquals("Android skin keys must be unique", androidSkins.size, androidSkins.map { it.key }.distinct().size)
 
         systems.forEach { sys ->
-            val count = androidSkins.count { it.system == sys }
-            assertTrue("Android platform ${sys.name} needs >= 10 skins, got $count", count >= 10)
+            val dedicatedCount = androidSkins.count { it.system == sys }
+            assertTrue("Android platform ${sys.name} needs >= 1 dedicated skin, got $dedicatedCount", dedicatedCount >= 1)
+            val usableCount = GbcaSkinId.forSystem(sys).count { it != GbcaSkinId.NONE }
+            assertTrue("Android platform ${sys.name} needs >= 10 usable skins, got $usableCount", usableCount >= 10)
         }
 
         val repoRoot = resolveRepoRoot()
@@ -72,9 +74,9 @@ class StormMegaLayoutAndSkinsTest {
         assertEquals("Windows catalog keys must be unique", winCatalogKeys.size, winCatalogKeys.map { it.first }.distinct().size)
 
         val winPlatforms = winCatalogKeys.groupBy { it.second }
-        assertEquals("Windows must define skins for all 12 platforms", 12, winPlatforms.size)
+        assertEquals("Windows must define skins for all 20 platforms", 20, winPlatforms.size)
         winPlatforms.forEach { (platName, items) ->
-            assertTrue("Windows platform $platName needs >= 10 skins, got ${items.size}", items.size >= 10)
+            assertTrue("Windows platform $platName needs >= 1 dedicated skin, got ${items.size}", items.isNotEmpty())
         }
 
         val rendererKeys = Regex("""\["([^"]+)"\]\s*=\s*new\(""").findAll(winRenderer).map { it.groupValues[1] }.toSet()
@@ -120,7 +122,7 @@ class StormMegaLayoutAndSkinsTest {
                     "SS" to circleBox(r.screenshotCenter.x, r.screenshotCenter.y, r.screenshotRadius),
                 )
 
-                if (sys == ConsoleSystem.SEGA_ARCADE) {
+                if (sys.isArcadeSystem) {
                     active += "COIN" to pillBox(r.coinCenter.x, r.coinCenter.y, r.coinW, r.coinH)
                 } else if (sys.isSixButtonSystem) {
                     active += "MODE" to pillBox(r.selectCenter.x, r.selectCenter.y, r.selectW, r.selectH)

@@ -9,73 +9,113 @@ import ru.stormgames.mega.NativeCore
 enum class SgwPlatform(
     val platformId: Int,
     val label: String,
+    val linkedGroup: String,
     val queryApi: Boolean = true,
 ) {
-    GENESIS(229, "Sega Genesis"),
-    MEGA_DRIVE(608, "Sega Mega Drive"),
-    SEGA_CD(235, "Sega CD"),
-    SEGA_32X(224, "Sega 32X"),
-    MASTER_SYSTEM(234, "Sega Master System"),
-    MARK_III(234, "Sega Mark III", queryApi = false),
-    GAME_GEAR(228, "Sega Game Gear"),
-    SG_1000(248, "Sega SG-1000"),
-    SC_3000(247, "Sega SC-3000"),
-    PICO(243, "Sega Pico"),
-    NOMAD(241, "Sega Nomad"),
-    SEGA_ARCADE(548, "Sega Mega-Tech");
+    GENESIS(229, "Sega Genesis", "sega_md_genesis"),
+    MEGA_DRIVE(608, "Sega Mega Drive", "sega_md_genesis"),
+    NOMAD(241, "Sega Nomad", "sega_md_genesis"),
+    TERADRIVE(258, "Sega TeraDrive", "sega_md_genesis"),
+    SEGA_CD(235, "Sega CD", "sega_cd_megacd"),
+    MEGA_CD(235, "Sega Mega-CD", "sega_cd_megacd", queryApi = false),
+    SEGA_32X(224, "Sega 32X", "sega_32x"),
+    MASTER_SYSTEM(234, "Sega Master System", "sega_sms_mk3"),
+    MARK_III(234, "Sega Mark III", "sega_sms_mk3", queryApi = false),
+    GAME_GEAR(228, "Sega Game Gear", "sega_game_gear"),
+    SG_1000(248, "Sega SG-1000", "sega_sg1000"),
+    SG_1000_II(249, "Sega SG-1000 II", "sega_sg1000"),
+    SC_3000(247, "Sega SC-3000", "sega_sc3000"),
+    PICO(243, "Sega Pico", "sega_pico_beena"),
+    BEENA(518, "Sega Beena", "sega_pico_beena"),
+    SYSTEM_E(547, "Sega System E", "sega_system_e"),
+    SYSTEM_C(256, "Sega System C", "sega_system_c"),
+    SYSTEM_C2(257, "Sega System C2", "sega_system_c2"),
+    MEGA_TECH(548, "Sega Mega-Tech", "sega_mega_tech"),
+    MEGA_PLAY(549, "Sega Mega Play", "sega_mega_play");
+
+    fun matchesLinkedGroup(other: SgwPlatform): Boolean = this == other || linkedGroup == other.linkedGroup
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         GENESIS -> ConsoleSystem.GENESIS
         MEGA_DRIVE -> ConsoleSystem.MEGA_DRIVE
+        NOMAD -> ConsoleSystem.NOMAD
+        TERADRIVE -> ConsoleSystem.TERADRIVE
         SEGA_CD -> ConsoleSystem.SEGA_CD
+        MEGA_CD -> ConsoleSystem.MEGA_CD
         SEGA_32X -> ConsoleSystem.SEGA_32X
         MASTER_SYSTEM -> ConsoleSystem.MASTER_SYSTEM
         MARK_III -> ConsoleSystem.MARK_III
         GAME_GEAR -> ConsoleSystem.GAME_GEAR
         SG_1000 -> ConsoleSystem.SG_1000
+        SG_1000_II -> ConsoleSystem.SG_1000_II
         SC_3000 -> ConsoleSystem.SC_3000
         PICO -> ConsoleSystem.PICO
-        NOMAD -> ConsoleSystem.NOMAD
-        SEGA_ARCADE -> ConsoleSystem.SEGA_ARCADE
+        BEENA -> ConsoleSystem.BEENA
+        SYSTEM_E -> ConsoleSystem.SYSTEM_E
+        SYSTEM_C -> ConsoleSystem.SYSTEM_C
+        SYSTEM_C2 -> ConsoleSystem.SYSTEM_C2
+        MEGA_TECH -> ConsoleSystem.MEGA_TECH
+        MEGA_PLAY -> ConsoleSystem.MEGA_PLAY
     }
 
+    fun matchesFilter(entry: SgwGameEntry): Boolean =
+        entry.platform == this || entry.platform.linkedGroup == linkedGroup
+
+    fun matchesPlatform(other: SgwPlatform): Boolean =
+        other == this || other.linkedGroup == linkedGroup
+
     companion object {
-        fun fromPlatformId(id: Int): SgwPlatform? = when (id) {
-            249 -> SG_1000
-            518 -> PICO
-            258 -> NOMAD
-            547, 549, 256, 257 -> SEGA_ARCADE
-            else -> entries.firstOrNull { it.platformId == id }
-        }
+        fun matchesFilter(filterPlatform: SgwPlatform?, entry: SgwGameEntry): Boolean =
+            filterPlatform == null || filterPlatform.matchesFilter(entry)
+
+        fun fromPlatformId(id: Int): SgwPlatform? =
+            entries.firstOrNull { it.queryApi && it.platformId == id }
+                ?: entries.firstOrNull { it.platformId == id }
 
         fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform = when (system) {
             ConsoleSystem.GENESIS -> GENESIS
             ConsoleSystem.MEGA_DRIVE -> MEGA_DRIVE
+            ConsoleSystem.NOMAD -> NOMAD
+            ConsoleSystem.TERADRIVE -> TERADRIVE
             ConsoleSystem.SEGA_CD -> SEGA_CD
+            ConsoleSystem.MEGA_CD -> MEGA_CD
             ConsoleSystem.SEGA_32X -> SEGA_32X
             ConsoleSystem.MASTER_SYSTEM -> MASTER_SYSTEM
             ConsoleSystem.MARK_III -> MARK_III
             ConsoleSystem.GAME_GEAR -> GAME_GEAR
             ConsoleSystem.SG_1000 -> SG_1000
+            ConsoleSystem.SG_1000_II -> SG_1000_II
             ConsoleSystem.SC_3000 -> SC_3000
             ConsoleSystem.PICO -> PICO
-            ConsoleSystem.NOMAD -> NOMAD
-            ConsoleSystem.SEGA_ARCADE -> SEGA_ARCADE
+            ConsoleSystem.BEENA -> BEENA
+            ConsoleSystem.SYSTEM_E -> SYSTEM_E
+            ConsoleSystem.SYSTEM_C -> SYSTEM_C
+            ConsoleSystem.SYSTEM_C2 -> SYSTEM_C2
+            ConsoleSystem.MEGA_TECH -> MEGA_TECH
+            ConsoleSystem.MEGA_PLAY -> MEGA_PLAY
         }
 
         fun fromNativePlatform(platform: Int): SgwPlatform = when (platform) {
             NativeCore.PLATFORM_GENESIS -> GENESIS
             NativeCore.PLATFORM_MEGA_DRIVE -> MEGA_DRIVE
+            NativeCore.PLATFORM_NOMAD -> NOMAD
+            NativeCore.PLATFORM_TERADRIVE -> TERADRIVE
             NativeCore.PLATFORM_SEGA_CD -> SEGA_CD
+            NativeCore.PLATFORM_MEGA_CD -> MEGA_CD
             NativeCore.PLATFORM_SEGA_32X -> SEGA_32X
             NativeCore.PLATFORM_MASTER_SYSTEM -> MASTER_SYSTEM
             NativeCore.PLATFORM_MARK_III -> MARK_III
             NativeCore.PLATFORM_GAME_GEAR -> GAME_GEAR
             NativeCore.PLATFORM_SG_1000 -> SG_1000
+            NativeCore.PLATFORM_SG_1000_II -> SG_1000_II
             NativeCore.PLATFORM_SC_3000 -> SC_3000
             NativeCore.PLATFORM_PICO -> PICO
-            NativeCore.PLATFORM_NOMAD -> NOMAD
-            NativeCore.PLATFORM_SEGA_ARCADE -> SEGA_ARCADE
+            NativeCore.PLATFORM_BEENA -> BEENA
+            NativeCore.PLATFORM_SYSTEM_E -> SYSTEM_E
+            NativeCore.PLATFORM_SYSTEM_C -> SYSTEM_C
+            NativeCore.PLATFORM_SYSTEM_C2 -> SYSTEM_C2
+            NativeCore.PLATFORM_MEGA_TECH, NativeCore.PLATFORM_SEGA_ARCADE -> MEGA_TECH
+            NativeCore.PLATFORM_MEGA_PLAY -> MEGA_PLAY
             else -> MEGA_DRIVE
         }
     }

@@ -47,7 +47,7 @@ enum {
     STORM_KEY_PAGE_NEXT = 1u << 17,
 };
 
-/* 12 Sega Platform identifiers */
+/* Sega Platform identifiers */
 enum {
     STORM_PLATFORM_NONE          = 0,
     STORM_PLATFORM_GENESIS       = 1,
@@ -62,6 +62,15 @@ enum {
     STORM_PLATFORM_PICO          = 10,
     STORM_PLATFORM_NOMAD         = 11,
     STORM_PLATFORM_SEGA_ARCADE   = 12,
+    STORM_PLATFORM_MEGA_CD       = 13,
+    STORM_PLATFORM_SG_1000_II    = 14,
+    STORM_PLATFORM_BEENA         = 15,
+    STORM_PLATFORM_TERADRIVE     = 16,
+    STORM_PLATFORM_SYSTEM_E      = 17,
+    STORM_PLATFORM_SYSTEM_C      = 18,
+    STORM_PLATFORM_SYSTEM_C2     = 19,
+    STORM_PLATFORM_MEGA_TECH     = 20,
+    STORM_PLATFORM_MEGA_PLAY     = 21,
 };
 
 /* Unified core routing */
@@ -308,6 +317,7 @@ STORM_MEGA_API void storm_mega_unload_rom(StormMegaContext* ctx);
 STORM_MEGA_API int  storm_mega_inspect_rom_file(const char* rom_path, StormMegaRomInfo* out_info);
 STORM_MEGA_API int  storm_mega_inspect_rom_buffer(const void* data, size_t size, const char* virtual_name, StormMegaRomInfo* out_info);
 STORM_MEGA_API int  storm_mega_get_rom_info(const StormMegaContext* ctx, StormMegaRomInfo* out_info);
+STORM_MEGA_API int  storm_mega_detect_platform(const uint8_t* data, size_t size, const char* name_hint);
 
 /* IPS/UPS/BPS soft patching */
 STORM_MEGA_API int  storm_mega_apply_patch_file(StormMegaContext* ctx, const char* patch_path);
@@ -458,6 +468,68 @@ STORM_MEGA_API int  storm_mega_ra_build_lboard_request(const char* username, con
 STORM_MEGA_API int  storm_mega_ra_build_ping_request(const char* username, const char* api_token, uint32_t game_id,
                                                      const char* rich_presence, const char* game_hash, int hardcore,
                                                      char* out_url, int url_cap, char* out_post, int post_cap);
+
+
+/* Step B2 Unified Netplay (Local / LAN / Internet / Local-over-Internet) & SIMD */
+enum {
+    STORM_NETPLAY_MODE_NONE             = 0,
+    STORM_NETPLAY_MODE_LOCAL            = 1,
+    STORM_NETPLAY_MODE_LAN_HOST         = 2,
+    STORM_NETPLAY_MODE_LAN_CLIENT       = 3,
+    STORM_NETPLAY_MODE_INTERNET_HOST    = 4,
+    STORM_NETPLAY_MODE_INTERNET_CLIENT  = 5,
+    STORM_NETPLAY_MODE_LOCAL_NET_HOST   = 6,
+    STORM_NETPLAY_MODE_LOCAL_NET_CLIENT = 7,
+};
+
+typedef struct StormNetplayStatus {
+    int32_t  mode;
+    int32_t  active;
+    int32_t  connected;
+    int32_t  player_slot;
+    int32_t  player_count;
+    int32_t  ping_ms;
+    uint64_t tx_packets;
+    uint64_t rx_packets;
+    char     room_code[64];
+    char     status_text[64];
+} StormNetplayStatus;
+
+typedef struct StormNetplayLanRoom {
+    char     host_ip[64];
+    uint16_t port;
+    char     room_name[64];
+    char     emulator[32];
+    char     game_title[128];
+    int32_t  player_count;
+} StormNetplayLanRoom;
+
+typedef int (*StormNetplayRelaySendCallback)(const char* room_code,
+                                             uint32_t frame,
+                                             uint16_t channel,
+                                             uint8_t player_slot,
+                                             uint8_t flags,
+                                             const uint8_t* payload,
+                                             uint16_t payload_len,
+                                             void* user_data);
+
+STORM_MEGA_API int  storm_mega_netplay_start_local(StormMegaContext* ctx, const char* game_title);
+STORM_MEGA_API int  storm_mega_netplay_start_lan_host(StormMegaContext* ctx, const char* game_title, const char* room_name, uint16_t tcp_port);
+STORM_MEGA_API int  storm_mega_netplay_start_lan_client(StormMegaContext* ctx, const char* host_ip, uint16_t tcp_port);
+STORM_MEGA_API int  storm_mega_netplay_start_internet(StormMegaContext* ctx, int mode, const char* room_code, int player_slot,
+                                        const char* game_title, StormNetplayRelaySendCallback relay_cb, void* user_data);
+STORM_MEGA_API int  storm_mega_netplay_discover_lan(StormNetplayLanRoom* out_rooms, int max_rooms, int timeout_ms);
+STORM_MEGA_API int  storm_mega_netplay_push_relay_packet(StormMegaContext* ctx, uint32_t frame, uint16_t channel, uint8_t player_slot,
+                                           uint8_t flags, const uint8_t* payload, uint16_t payload_len);
+STORM_MEGA_API int  storm_mega_netplay_get_status(const StormMegaContext* ctx, StormNetplayStatus* out_status);
+STORM_MEGA_API void storm_mega_netplay_stop(StormMegaContext* ctx);
+STORM_MEGA_API int  storm_mega_netplay_send_input(StormMegaContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
+STORM_MEGA_API int  storm_mega_netplay_poll_input(StormMegaContext* ctx, uint32_t* out_frame, uint8_t* out_player_slot, uint32_t* out_pad_mask);
+STORM_MEGA_API int  storm_mega_netplay_set_relay_info(StormMegaContext* ctx, int player_count, int ping_ms);
+
+STORM_MEGA_API const char* storm_mega_b2_detect_simd(int* out_hw_simd);
+STORM_MEGA_API void storm_mega_b2_swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, int use_simd);
+STORM_MEGA_API void storm_mega_b2_upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px, int use_simd);
 
 #ifdef __cplusplus
 }

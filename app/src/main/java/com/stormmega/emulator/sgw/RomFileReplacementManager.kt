@@ -416,15 +416,16 @@ object RomFileReplacementManager {
 
     private fun defaultExtFor(platform: SgwPlatform): String = when (platform) {
         SgwPlatform.GENESIS -> "gen"
-        SgwPlatform.MEGA_DRIVE, SgwPlatform.NOMAD -> "md"
-        SgwPlatform.SEGA_CD -> "chd"
+        SgwPlatform.MEGA_DRIVE, SgwPlatform.NOMAD, SgwPlatform.TERADRIVE -> "md"
+        SgwPlatform.SEGA_CD, SgwPlatform.MEGA_CD -> "chd"
         SgwPlatform.SEGA_32X -> "32x"
         SgwPlatform.MASTER_SYSTEM, SgwPlatform.MARK_III -> "sms"
         SgwPlatform.GAME_GEAR -> "gg"
-        SgwPlatform.SG_1000 -> "sg"
+        SgwPlatform.SG_1000, SgwPlatform.SG_1000_II -> "sg"
         SgwPlatform.SC_3000 -> "sc"
         SgwPlatform.PICO -> "pico"
-        SgwPlatform.SEGA_ARCADE -> "zip"
+        SgwPlatform.BEENA -> "bna"
+        SgwPlatform.SYSTEM_E, SgwPlatform.SYSTEM_C, SgwPlatform.SYSTEM_C2, SgwPlatform.MEGA_TECH, SgwPlatform.MEGA_PLAY -> "zip"
     }
 
     private fun sanitizeArchiveRomEntryName(rawEntryName: String): String? {

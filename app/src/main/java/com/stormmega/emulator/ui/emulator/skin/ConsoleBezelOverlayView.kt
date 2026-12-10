@@ -3,6 +3,7 @@ package com.stormmega.emulator.ui.emulator.skin
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
@@ -112,6 +113,49 @@ enum class SystemBezelStyle(
 object BezelRepository {
     fun bezelsDir(context: Context): File = File(context.filesDir, "bezels").apply { mkdirs() }
 
+    private val studioCache = object : LruCache<String, ImageBitmap>(14 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4).coerceAtLeast(1)
+    }
+
+    fun loadStudioBezelBitmap(
+        context: Context,
+        styleKey: String,
+        isPortrait: Boolean,
+        maxW: Int,
+        maxH: Int,
+    ): ImageBitmap? {
+        if (styleKey.isBlank() || styleKey == "none" || styleKey == "custom") return null
+        val suffix = if (isPortrait) "_portrait.webp" else ".webp"
+        val cacheKey = "${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
+        studioCache.get(cacheKey)?.let { return it }
+
+        val candidates = if (isPortrait) listOf("bezels/${styleKey}_portrait.webp", "bezels/${styleKey}.webp") else listOf("bezels/${styleKey}.webp")
+        for (rel in candidates) {
+            val bmp = runCatching {
+                context.assets.open(rel).use { stream ->
+                    val bytes = stream.readBytes()
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    val targetMax = maxOf(maxW, maxH).coerceIn(256, 2400)
+                    var sample = 1
+                    while ((bounds.outWidth / sample) > targetMax || (bounds.outHeight / sample) > targetMax) {
+                        sample *= 2
+                    }
+                    val opts = BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+                }
+            }.getOrNull()
+            if (bmp != null) {
+                studioCache.put(cacheKey, bmp)
+                return bmp
+            }
+        }
+        return null
+    }
+
     suspend fun importCustomBezel(
         context: Context,
         uri: Uri,
@@ -175,7 +219,13 @@ private fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when 
         chipCodeRes = R.string.bezel_chip_68k,
     )
     ConsoleSystem.SEGA_CD -> BezelSystemThemeColors(
-        title = "SEGA CD / MEGA-CD", subtitleRes = R.string.bezel_sub_cd,
+        title = "SEGA CD", subtitleRes = R.string.bezel_sub_cd,
+        primary = Color(0xFF1C2029), secondary = Color(0xFF0C0E14), accent = Color(0xFF22C55E),
+        shellTint = Color(0xFF141820), stripeA = Color(0xFF22C55E), stripeB = Color(0xFF38BDF8),
+        chipCodeRes = R.string.bezel_chip_cd,
+    )
+    ConsoleSystem.MEGA_CD -> BezelSystemThemeColors(
+        title = "SEGA MEGA-CD", subtitleRes = R.string.bezel_sub_cd,
         primary = Color(0xFF1C2029), secondary = Color(0xFF0C0E14), accent = Color(0xFF22C55E),
         shellTint = Color(0xFF141820), stripeA = Color(0xFF22C55E), stripeB = Color(0xFF38BDF8),
         chipCodeRes = R.string.bezel_chip_cd,
@@ -210,6 +260,12 @@ private fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when 
         shellTint = Color(0xFF201D1A), stripeA = Color(0xFFEF4444), stripeB = Color(0xFFF59E0B),
         chipCodeRes = R.string.bezel_chip_z80,
     )
+    ConsoleSystem.SG_1000_II -> BezelSystemThemeColors(
+        title = "SEGA SG-1000 II", subtitleRes = R.string.bezel_sub_8bit,
+        primary = Color(0xFF2A2622), secondary = Color(0xFF141210), accent = Color(0xFF991B1B),
+        shellTint = Color(0xFF201D1A), stripeA = Color(0xFFEF4444), stripeB = Color(0xFFF59E0B),
+        chipCodeRes = R.string.bezel_chip_z80,
+    )
     ConsoleSystem.SC_3000 -> BezelSystemThemeColors(
         title = "SEGA SC-3000", subtitleRes = R.string.bezel_sub_sc3k,
         primary = Color(0xFF1F232E), secondary = Color(0xFF0E1016), accent = Color(0xFF2DD4BF),
@@ -222,14 +278,50 @@ private fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when 
         shellTint = Color(0xFF173EA8), stripeA = Color(0xFFEF4444), stripeB = Color(0xFFFACC15),
         chipCodeRes = R.string.bezel_chip_68k,
     )
+    ConsoleSystem.BEENA -> BezelSystemThemeColors(
+        title = "SEGA BEENA", subtitleRes = R.string.bezel_sub_pico,
+        primary = Color(0xFF1D4ED8), secondary = Color(0xFF102460), accent = Color(0xFFFACC15),
+        shellTint = Color(0xFF173EA8), stripeA = Color(0xFFEF4444), stripeB = Color(0xFFFACC15),
+        chipCodeRes = R.string.bezel_chip_68k,
+    )
     ConsoleSystem.NOMAD -> BezelSystemThemeColors(
         title = "SEGA NOMAD", subtitleRes = R.string.bezel_sub_16bit,
         primary = Color(0xFF22242C), secondary = Color(0xFF101116), accent = Color(0xFF60A5FA),
         shellTint = Color(0xFF181A22), stripeA = Color(0xFF3B82F6), stripeB = Color(0xFF06B6D4),
         chipCodeRes = R.string.bezel_chip_68k,
     )
-    ConsoleSystem.SEGA_ARCADE -> BezelSystemThemeColors(
-        title = "SEGA ARCADE", subtitleRes = R.string.bezel_sub_arcade,
+    ConsoleSystem.TERADRIVE -> BezelSystemThemeColors(
+        title = "SEGA TERADRIVE", subtitleRes = R.string.bezel_sub_16bit,
+        primary = Color(0xFF1E222B), secondary = Color(0xFF0F1117), accent = Color(0xFF38BDF8),
+        shellTint = Color(0xFF161922), stripeA = Color(0xFF38BDF8), stripeB = Color(0xFF3B82F6),
+        chipCodeRes = R.string.bezel_chip_68k,
+    )
+    ConsoleSystem.SYSTEM_E -> BezelSystemThemeColors(
+        title = "SEGA SYSTEM E", subtitleRes = R.string.bezel_sub_arcade,
+        primary = Color(0xFF1F2430), secondary = Color(0xFF0D1017), accent = Color(0xFFEA580C),
+        shellTint = Color(0xFF161A24), stripeA = Color(0xFFEA580C), stripeB = Color(0xFFFACC15),
+        chipCodeRes = R.string.bezel_chip_z80,
+    )
+    ConsoleSystem.SYSTEM_C -> BezelSystemThemeColors(
+        title = "SEGA SYSTEM C", subtitleRes = R.string.bezel_sub_arcade,
+        primary = Color(0xFF1F2430), secondary = Color(0xFF0D1017), accent = Color(0xFFEA580C),
+        shellTint = Color(0xFF161A24), stripeA = Color(0xFFEA580C), stripeB = Color(0xFFFACC15),
+        chipCodeRes = R.string.bezel_chip_68k,
+    )
+    ConsoleSystem.SYSTEM_C2 -> BezelSystemThemeColors(
+        title = "SEGA SYSTEM C2", subtitleRes = R.string.bezel_sub_arcade,
+        primary = Color(0xFF1F2430), secondary = Color(0xFF0D1017), accent = Color(0xFFEA580C),
+        shellTint = Color(0xFF161A24), stripeA = Color(0xFFEA580C), stripeB = Color(0xFFFACC15),
+        chipCodeRes = R.string.bezel_chip_68k,
+    )
+    ConsoleSystem.MEGA_TECH -> BezelSystemThemeColors(
+        title = "SEGA MEGA-TECH", subtitleRes = R.string.bezel_sub_arcade,
+        primary = Color(0xFF1F2430), secondary = Color(0xFF0D1017), accent = Color(0xFFEA580C),
+        shellTint = Color(0xFF161A24), stripeA = Color(0xFFEA580C), stripeB = Color(0xFFFACC15),
+        chipCodeRes = R.string.bezel_chip_68k,
+    )
+    ConsoleSystem.MEGA_PLAY -> BezelSystemThemeColors(
+        title = "SEGA MEGA PLAY", subtitleRes = R.string.bezel_sub_arcade,
         primary = Color(0xFF1F2430), secondary = Color(0xFF0D1017), accent = Color(0xFFEA580C),
         shellTint = Color(0xFF161A24), stripeA = Color(0xFFEA580C), stripeB = Color(0xFFFACC15),
         chipCodeRes = R.string.bezel_chip_68k,
@@ -255,11 +347,13 @@ fun ConsoleBezelOverlayView(
         val hInt = constraints.maxHeight
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
-        val customBmp = remember(style, profile.customBezelPath, wInt, hInt) {
+        val isPortraitLayout = hInt > wInt
+        val studioBmp = remember(style, isPortraitLayout, profile.customBezelPath, wInt, hInt) {
             if (style == SystemBezelStyle.CUSTOM) {
                 BezelRepository.loadScaledBitmap(profile.customBezelPath, wInt, hInt)
+                    ?: BezelRepository.loadStudioBezelBitmap(context, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt)
             } else {
-                null
+                BezelRepository.loadStudioBezelBitmap(context, style.key, isPortraitLayout, wInt, hInt)
             }
         }
 
@@ -267,7 +361,7 @@ fun ConsoleBezelOverlayView(
         var renderedW by remember { mutableIntStateOf(0) }
         var renderedH by remember { mutableIntStateOf(0) }
 
-        LaunchedEffect(wInt, hInt, system, style, customBmp, screenRect, dimFactor) {
+        LaunchedEffect(wInt, hInt, system, style, studioBmp, screenRect, dimFactor) {
             if (renderedW != 0 && (renderedW != wInt || renderedH != hInt)) {
                 kotlinx.coroutines.delay(45L)
             }
@@ -285,8 +379,8 @@ fun ConsoleBezelOverlayView(
                         addRoundRect(RoundRect(rect = screenRect, cornerRadius = CornerRadius(6f, 6f)))
                     }
                     clipPath(holePath, clipOp = ClipOp.Difference) {
-                        if (style == SystemBezelStyle.CUSTOM && customBmp != null) {
-                            drawAdaptiveCustomPngBezel(customBmp, wInt, hInt, screenRect, dimFactor)
+                        if (studioBmp != null) {
+                            drawStudioImageBezelFrame(studioBmp, wInt, hInt, screenRect, dimFactor)
                         } else {
                             val effectiveStyle = if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style
                             drawProceduralBezelArtwork(size.width, size.height, screenRect, system, effectiveStyle, dimFactor)
@@ -314,6 +408,91 @@ fun ConsoleBezelOverlayView(
                 }
             }
         }
+    }
+}
+
+
+private fun DrawScope.drawStudioImageBezelFrame(
+    bmp: ImageBitmap,
+    cw: Int,
+    ch: Int,
+    screenRect: Rect,
+    dim: Float,
+) {
+    val bw = bmp.width.coerceAtLeast(4)
+    val bh = bmp.height.coerceAtLeast(4)
+    val isLandscape = cw >= ch
+    if (isLandscape && bw >= bh) {
+        // Align 1920x1080 studio bezel cleanly so its left/right wings frame the centered viewport
+        drawRect(color = Color(0xFF06080E).copy(alpha = dim), size = Size(cw.toFloat(), ch.toFloat()))
+        // Standard studio cutout is centered (~0.19..0.81 X, ~0.045..0.955 Y)
+        val srcCutLeft = (bw * 0.19f).roundToInt().coerceIn(8, bw / 2 - 4)
+        val srcCutRight = (bw * 0.81f).roundToInt().coerceIn(bw / 2 + 4, bw - 8)
+        val leftPillarDstW = screenRect.left.roundToInt().coerceAtLeast(0)
+        val rightPillarDstX = screenRect.right.roundToInt().coerceAtMost(cw)
+        val rightPillarDstW = (cw - rightPillarDstX).coerceAtLeast(0)
+        // Draw full background cover first so top/bottom & center rims align nicely, then sharp side wings
+        drawImage(
+            image = bmp,
+            dstOffset = IntOffset.Zero,
+            dstSize = IntSize(cw, ch),
+            alpha = dim,
+        )
+        if (leftPillarDstW > 8) {
+            drawImage(
+                image = bmp,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(srcCutLeft, bh),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(leftPillarDstW, ch),
+                alpha = dim,
+            )
+        }
+        if (rightPillarDstW > 8) {
+            drawImage(
+                image = bmp,
+                srcOffset = IntOffset(srcCutRight, 0),
+                srcSize = IntSize((bw - srcCutRight).coerceAtLeast(1), bh),
+                dstOffset = IntOffset(rightPillarDstX, 0),
+                dstSize = IntSize(rightPillarDstW, ch),
+                alpha = dim,
+            )
+        }
+    } else if (!isLandscape && bh >= bw) {
+        // Dedicated 1080x2400 portrait studio bezel: marquee top + deck bottom aligned tightly to screenRect
+        drawImage(
+            image = bmp,
+            dstOffset = IntOffset.Zero,
+            dstSize = IntSize(cw, ch),
+            alpha = dim,
+        )
+        val srcCutTop = (bh * 0.17f).roundToInt().coerceIn(8, bh / 2)
+        val srcCutBot = (bh * 0.54f).roundToInt().coerceIn(bh / 2, bh - 8)
+        val dstTopH = screenRect.top.roundToInt().coerceAtLeast(0)
+        val dstBotY = screenRect.bottom.roundToInt().coerceIn(dstTopH, ch)
+        val dstBotH = (ch - dstBotY).coerceAtLeast(0)
+        if (dstTopH > 4) {
+            drawImage(
+                image = bmp,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(bw, srcCutTop),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(cw, dstTopH),
+                alpha = dim,
+            )
+        }
+        if (dstBotH > 4) {
+            drawImage(
+                image = bmp,
+                srcOffset = IntOffset(0, srcCutBot),
+                srcSize = IntSize(bw, (bh - srcCutBot).coerceAtLeast(1)),
+                dstOffset = IntOffset(0, dstBotY),
+                dstSize = IntSize(cw, dstBotH),
+                alpha = dim,
+            )
+        }
+    } else {
+        drawAdaptiveCustomPngBezel(bmp, cw, ch, screenRect, dim)
     }
 }
 
@@ -711,6 +890,7 @@ fun BezelMiniPreview(
 ) {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
+    val ctx = LocalContext.current
     val theme = bezelThemeFor(system)
 
     BoxWithConstraints(
@@ -730,11 +910,16 @@ fun BezelMiniPreview(
                 if (style == SystemBezelStyle.NONE) {
                     drawRect(Color(0xFF0A0D16), size = size)
                 } else {
-                    val custom = if (style == SystemBezelStyle.CUSTOM) BezelRepository.loadScaledBitmap(customPath, wPx, hPx) else null
+                    val previewBmp = if (style == SystemBezelStyle.CUSTOM) {
+                        BezelRepository.loadScaledBitmap(customPath, wPx, hPx)
+                            ?: BezelRepository.loadStudioBezelBitmap(ctx, SystemBezelStyle.HARDWARE_ART.key, false, wPx, hPx)
+                    } else {
+                        BezelRepository.loadStudioBezelBitmap(ctx, style.key, false, wPx, hPx)
+                    }
                     val hole = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(4f, 4f))) }
                     clipPath(hole, ClipOp.Difference) {
-                        if (custom != null) {
-                            drawAdaptiveCustomPngBezel(custom, wPx, hPx, rect, 1f)
+                        if (previewBmp != null) {
+                            drawStudioImageBezelFrame(previewBmp, wPx, hPx, rect, 1f)
                         } else {
                             drawProceduralBezelArtwork(size.width, size.height, rect, system, if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style, 1f)
                         }
@@ -908,6 +1093,9 @@ fun BezelPickerDialog(
                                         shape = RoundedCornerShape(12.dp),
                                     )
                                     .clickable {
+                                        if (style != SystemBezelStyle.NONE) {
+                                            GbcaPrefs.setConsoleSkinEnabled(false)
+                                        }
                                         GbcaPrefs.updateOverlayProfile(activeTab) {
                                             it.copy(bezelStyle = style.key)
                                         }

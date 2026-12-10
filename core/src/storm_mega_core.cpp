@@ -285,35 +285,107 @@ static int detect_platform_from_buffer(const uint8_t* data, size_t size, const c
     std::string lower_hint = name_hint ? name_hint : "";
     for (char& c : lower_hint) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 
-    if (lower_hint.find("sega nomad") != std::string::npos) return STORM_PLATFORM_NOMAD;
-    if (lower_hint.find("sega arcade") != std::string::npos ||
-        lower_hint.find("megatech") != std::string::npos ||
-        lower_hint.find("mega-tech") != std::string::npos ||
-        lower_hint.find("megaplay") != std::string::npos) {
-        return STORM_PLATFORM_SEGA_ARCADE;
+    if (lower_hint.find("sega nomad") != std::string::npos ||
+        lower_hint.find("/nomad") != std::string::npos ||
+        lower_hint.find("\\nomad") != std::string::npos) {
+        return STORM_PLATFORM_NOMAD;
     }
-    if (lower_hint.find("mark iii") != std::string::npos || lower_hint.find("master system") != std::string::npos) {
+    if (lower_hint.find("teradrive") != std::string::npos ||
+        lower_hint.find("tera drive") != std::string::npos ||
+        lower_hint.find("tera-drive") != std::string::npos) {
+        return STORM_PLATFORM_TERADRIVE;
+    }
+    if (lower_hint.find("mega play") != std::string::npos ||
+        lower_hint.find("megaplay") != std::string::npos ||
+        lower_hint.find("mega-play") != std::string::npos ||
+        lower_hint.find("mega_play") != std::string::npos) {
+        return STORM_PLATFORM_MEGA_PLAY;
+    }
+    if (lower_hint.find("mega-tech") != std::string::npos ||
+        lower_hint.find("megatech") != std::string::npos ||
+        lower_hint.find("mega tech") != std::string::npos ||
+        lower_hint.find("mega_tech") != std::string::npos) {
+        return STORM_PLATFORM_MEGA_TECH;
+    }
+    if (lower_hint.find("system c2") != std::string::npos ||
+        lower_hint.find("system-c2") != std::string::npos ||
+        lower_hint.find("system_c2") != std::string::npos ||
+        lower_hint.find("system c-2") != std::string::npos) {
+        return STORM_PLATFORM_SYSTEM_C2;
+    }
+    if (lower_hint.find("system c") != std::string::npos ||
+        lower_hint.find("system-c") != std::string::npos ||
+        lower_hint.find("system_c") != std::string::npos) {
+        return STORM_PLATFORM_SYSTEM_C;
+    }
+    if (lower_hint.find("system e") != std::string::npos ||
+        lower_hint.find("system-e") != std::string::npos ||
+        lower_hint.find("system_e") != std::string::npos) {
+        return STORM_PLATFORM_SYSTEM_E;
+    }
+    if (lower_hint.find("sega arcade") != std::string::npos) {
+        return STORM_PLATFORM_MEGA_TECH;
+    }
+    if (lower_hint.find("beena") != std::string::npos) {
+        return STORM_PLATFORM_BEENA;
+    }
+    if (lower_hint.find("sega pico") != std::string::npos ||
+        lower_hint.find("/pico") != std::string::npos ||
+        lower_hint.find("\\pico") != std::string::npos) {
+        return STORM_PLATFORM_PICO;
+    }
+    if (lower_hint.find("sg-1000 ii") != std::string::npos ||
+        lower_hint.find("sg1000 ii") != std::string::npos ||
+        lower_hint.find("sg-1000_ii") != std::string::npos ||
+        lower_hint.find("sg1000_ii") != std::string::npos ||
+        lower_hint.find("sg-1000 2") != std::string::npos) {
+        return STORM_PLATFORM_SG_1000_II;
+    }
+    if (lower_hint.find("sg-1000") != std::string::npos ||
+        lower_hint.find("sg1000") != std::string::npos) {
+        return STORM_PLATFORM_SG_1000;
+    }
+    if (lower_hint.find("sc-3000") != std::string::npos ||
+        lower_hint.find("sc3000") != std::string::npos) {
+        return STORM_PLATFORM_SC_3000;
+    }
+    if (lower_hint.find("mega-cd") != std::string::npos ||
+        lower_hint.find("mega_cd") != std::string::npos ||
+        lower_hint.find("mega cd") != std::string::npos ||
+        lower_hint.find("megacd") != std::string::npos) {
+        return STORM_PLATFORM_MEGA_CD;
+    }
+    if (lower_hint.find("sega cd") != std::string::npos ||
+        lower_hint.find("sega-cd") != std::string::npos ||
+        lower_hint.find("sega_cd") != std::string::npos ||
+        lower_hint.find("segacd") != std::string::npos) {
+        return STORM_PLATFORM_SEGA_CD;
+    }
+    if (lower_hint.find("mark iii") != std::string::npos ||
+        lower_hint.find("mark_iii") != std::string::npos ||
+        lower_hint.find("mark-iii") != std::string::npos) {
+        return STORM_PLATFORM_MARK_III;
+    }
+    if (lower_hint.find("master system") != std::string::npos ||
+        lower_hint.find("master_system") != std::string::npos ||
+        lower_hint.find("master-system") != std::string::npos) {
         return STORM_PLATFORM_MASTER_SYSTEM;
     }
 
     if (ext == ".32x") return STORM_PLATFORM_SEGA_32X;
     if (ext == ".chd" || ext == ".cue" || ext == ".iso" || ext == ".m3u") return STORM_PLATFORM_SEGA_CD;
-    if (ext == ".pico" || ext == ".bna") return STORM_PLATFORM_PICO;
+    if (ext == ".bna") return STORM_PLATFORM_BEENA;
+    if (ext == ".pico") return STORM_PLATFORM_PICO;
     if (ext == ".gg") return STORM_PLATFORM_GAME_GEAR;
     if (ext == ".sg") return STORM_PLATFORM_SG_1000;
     if (ext == ".sc") return STORM_PLATFORM_SC_3000;
-    if (ext == ".sms") {
-        // Sega Mark III uses identical SMS hardware and is unified with Sega Master System
-        return STORM_PLATFORM_MASTER_SYSTEM;
-    }
+    if (ext == ".sms") return STORM_PLATFORM_MASTER_SYSTEM;
 
     // Header-based detection for .md, .gen, .smd, .bin, etc.
     if (data && size >= 0x200) {
         if (contains_ascii_ci(data, size, 0x100, "SEGA 32X")) return STORM_PLATFORM_SEGA_32X;
-        if (contains_ascii_ci(data, size, 0x100, "SEGA PICO") ||
-            contains_ascii_ci(data, size, 0x100, "SEGA BEENA")) {
-            return STORM_PLATFORM_PICO;
-        }
+        if (contains_ascii_ci(data, size, 0x100, "SEGA BEENA")) return STORM_PLATFORM_BEENA;
+        if (contains_ascii_ci(data, size, 0x100, "SEGA PICO")) return STORM_PLATFORM_PICO;
         if (contains_ascii_ci(data, size, 0x000, "SEGADISCSYSTEM") ||
             contains_ascii_ci(data, size, 0x010, "SEGADISCSYSTEM")) {
             return STORM_PLATFORM_SEGA_CD;
@@ -346,7 +418,7 @@ static int detect_platform_from_buffer(const uint8_t* data, size_t size, const c
 
     if (ext == ".gen") return STORM_PLATFORM_GENESIS;
     if (ext == ".md" || ext == ".smd" || ext == ".bin") return STORM_PLATFORM_MEGA_DRIVE;
-    if (ext == ".zip" || ext == ".rom") return STORM_PLATFORM_SEGA_ARCADE;
+    if (ext == ".zip" || ext == ".rom") return STORM_PLATFORM_MEGA_TECH;
     return STORM_PLATFORM_NONE;
 }
 
@@ -401,8 +473,12 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
     if (data && size >= 0x200 &&
         (plat == STORM_PLATFORM_GENESIS || plat == STORM_PLATFORM_MEGA_DRIVE ||
          plat == STORM_PLATFORM_SEGA_32X || plat == STORM_PLATFORM_PICO ||
-         plat == STORM_PLATFORM_NOMAD || plat == STORM_PLATFORM_SEGA_CD)) {
-        size_t hdr_base = (plat == STORM_PLATFORM_SEGA_CD && size >= 0x210 &&
+         plat == STORM_PLATFORM_BEENA || plat == STORM_PLATFORM_NOMAD ||
+         plat == STORM_PLATFORM_TERADRIVE || plat == STORM_PLATFORM_SEGA_CD ||
+         plat == STORM_PLATFORM_MEGA_CD || plat == STORM_PLATFORM_SYSTEM_C ||
+         plat == STORM_PLATFORM_SYSTEM_C2 || plat == STORM_PLATFORM_MEGA_TECH ||
+         plat == STORM_PLATFORM_MEGA_PLAY)) {
+        size_t hdr_base = ((plat == STORM_PLATFORM_SEGA_CD || plat == STORM_PLATFORM_MEGA_CD) && size >= 0x210 &&
                            contains_ascii_ci(data, size, 0x000, "SEGADISCSYSTEM")) ? 0x100 : 0x100;
         if (hdr_base + 0x100 <= size) {
             std::string title = clean_header_str(data + hdr_base + 0x20, 48);
@@ -435,7 +511,7 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
                 out->hw_flags |= STORM_HW_SVP;
             }
         }
-    } else if (plat == STORM_PLATFORM_SEGA_CD) {
+    } else if (plat == STORM_PLATFORM_SEGA_CD || plat == STORM_PLATFORM_MEGA_CD) {
         std::snprintf(out->region, sizeof(out->region), "WW");
         out->hw_flags |= STORM_HW_CD | STORM_HW_6BTN;
     } else {
@@ -456,25 +532,34 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
     }
 
     if (plat == STORM_PLATFORM_SEGA_32X) out->hw_flags |= STORM_HW_32X | STORM_HW_6BTN;
-    if (plat == STORM_PLATFORM_SEGA_CD) out->hw_flags |= STORM_HW_CD;
-    if (plat == STORM_PLATFORM_PICO) out->hw_flags |= STORM_HW_PICO_PEN;
+    if (plat == STORM_PLATFORM_SEGA_CD || plat == STORM_PLATFORM_MEGA_CD) out->hw_flags |= STORM_HW_CD;
+    if (plat == STORM_PLATFORM_PICO || plat == STORM_PLATFORM_BEENA) out->hw_flags |= STORM_HW_PICO_PEN;
     if (plat == STORM_PLATFORM_SC_3000) out->hw_flags |= STORM_HW_KEYBOARD;
-    if (plat == STORM_PLATFORM_MARK_III) out->hw_flags |= STORM_HW_YM2413;
+    if (plat == STORM_PLATFORM_MARK_III || plat == STORM_PLATFORM_SYSTEM_C2) out->hw_flags |= STORM_HW_YM2413;
 }
 
 static int platform_to_rc_console(int platform) {
     switch (platform) {
-        case STORM_PLATFORM_SEGA_CD:       return RC_CONSOLE_SEGA_CD;
+        case STORM_PLATFORM_SEGA_CD:
+        case STORM_PLATFORM_MEGA_CD:       return RC_CONSOLE_SEGA_CD;
         case STORM_PLATFORM_SEGA_32X:      return RC_CONSOLE_SEGA_32X;
         case STORM_PLATFORM_MASTER_SYSTEM:
-        case STORM_PLATFORM_MARK_III:      return RC_CONSOLE_MASTER_SYSTEM;
+        case STORM_PLATFORM_MARK_III:
+        case STORM_PLATFORM_SYSTEM_E:      return RC_CONSOLE_MASTER_SYSTEM;
         case STORM_PLATFORM_GAME_GEAR:     return RC_CONSOLE_GAME_GEAR;
         case STORM_PLATFORM_SG_1000:
+        case STORM_PLATFORM_SG_1000_II:
         case STORM_PLATFORM_SC_3000:       return RC_CONSOLE_SG1000;
-        case STORM_PLATFORM_PICO:          return RC_CONSOLE_PICO;
+        case STORM_PLATFORM_PICO:
+        case STORM_PLATFORM_BEENA:         return RC_CONSOLE_PICO;
         case STORM_PLATFORM_GENESIS:
         case STORM_PLATFORM_MEGA_DRIVE:
         case STORM_PLATFORM_NOMAD:
+        case STORM_PLATFORM_TERADRIVE:
+        case STORM_PLATFORM_SYSTEM_C:
+        case STORM_PLATFORM_SYSTEM_C2:
+        case STORM_PLATFORM_MEGA_TECH:
+        case STORM_PLATFORM_MEGA_PLAY:
         case STORM_PLATFORM_SEGA_ARCADE:
         default:                           return RC_CONSOLE_MEGA_DRIVE;
     }
@@ -571,6 +656,8 @@ struct StormMegaContext {
     bool hardcore_mode = false;
     storm::StormRaState* ra_state = nullptr;
     StormMegaLinkStatus link_status{};
+    storm::StormNetplayTransport netplay{};
+    storm::StormTripleBuffer<std::vector<uint32_t>> b2_triple_buf{};
 };
 
 namespace {
@@ -579,13 +666,20 @@ static const char* map_gpgx_system_hw(const StormMegaContext* ctx) {
     if (!ctx) return "auto";
     switch (ctx->rom_info.platform) {
         case STORM_PLATFORM_SG_1000:       return "sg-1000";
-        case STORM_PLATFORM_SC_3000:       return "sg-1000 II + ram";
+        case STORM_PLATFORM_SG_1000_II:    return "sg-1000 II";
+        case STORM_PLATFORM_SC_3000:       return "sg-1000 II + ram ext.";
         case STORM_PLATFORM_MARK_III:      return "mark-III";
-        case STORM_PLATFORM_MASTER_SYSTEM: return "master system II";
+        case STORM_PLATFORM_MASTER_SYSTEM:
+        case STORM_PLATFORM_SYSTEM_E:      return "master system II";
         case STORM_PLATFORM_GAME_GEAR:     return "game gear";
         case STORM_PLATFORM_GENESIS:
         case STORM_PLATFORM_MEGA_DRIVE:
-        case STORM_PLATFORM_NOMAD:         return "mega drive / genesis";
+        case STORM_PLATFORM_NOMAD:
+        case STORM_PLATFORM_TERADRIVE:
+        case STORM_PLATFORM_SYSTEM_C:
+        case STORM_PLATFORM_SYSTEM_C2:
+        case STORM_PLATFORM_MEGA_TECH:
+        case STORM_PLATFORM_MEGA_PLAY:     return "mega drive / genesis";
         default:                           return "auto";
     }
 }
@@ -676,7 +770,7 @@ static bool RETRO_CALLCONV lr_environ_cb(unsigned cmd, void* data) {
             if (k == "genesis_plus_gx_system_hw") { var->value = map_gpgx_system_hw(ctx); return true; }
             if (k == "genesis_plus_gx_region_detect") { var->value = map_gpgx_region(ctx->cfg.region_override); return true; }
             if (k == "genesis_plus_gx_ym2413") {
-                if (ctx->rom_info.platform == STORM_PLATFORM_MARK_III || ctx->cfg.ym2413_fm_mode == 1) var->value = "enabled";
+                if (ctx->rom_info.platform == STORM_PLATFORM_MARK_III || ctx->rom_info.platform == STORM_PLATFORM_SYSTEM_C2 || ctx->cfg.ym2413_fm_mode == 1) var->value = "enabled";
                 else if (ctx->cfg.ym2413_fm_mode == 0) var->value = "disabled";
                 else var->value = "auto";
                 return true;
@@ -697,7 +791,7 @@ static bool RETRO_CALLCONV lr_environ_cb(unsigned cmd, void* data) {
             if (k == "picodrive_region") { var->value = map_pico_region(ctx->cfg.region_override); return true; }
             if (k == "picodrive_smsmapper") {
                 if (ctx->rom_info.platform == STORM_PLATFORM_SC_3000) var->value = "SC-3000";
-                else if (ctx->rom_info.platform == STORM_PLATFORM_SG_1000) var->value = "SG-1000";
+                else if (ctx->rom_info.platform == STORM_PLATFORM_SG_1000 || ctx->rom_info.platform == STORM_PLATFORM_SG_1000_II) var->value = "SG-1000";
                 else var->value = "Auto";
                 return true;
             }
@@ -850,7 +944,9 @@ static int16_t RETRO_CALLCONV lr_input_state_cb(unsigned port, unsigned device, 
                               ctx->rom_info.platform == STORM_PLATFORM_MARK_III ||
                               ctx->rom_info.platform == STORM_PLATFORM_GAME_GEAR ||
                               ctx->rom_info.platform == STORM_PLATFORM_SG_1000 ||
-                              ctx->rom_info.platform == STORM_PLATFORM_SC_3000);
+                              ctx->rom_info.platform == STORM_PLATFORM_SG_1000_II ||
+                              ctx->rom_info.platform == STORM_PLATFORM_SC_3000 ||
+                              ctx->rom_info.platform == STORM_PLATFORM_SYSTEM_E);
         if (mask & STORM_KEY_UP)     ret |= (1u << RETRO_DEVICE_ID_JOYPAD_UP);
         if (mask & STORM_KEY_DOWN)   ret |= (1u << RETRO_DEVICE_ID_JOYPAD_DOWN);
         if (mask & STORM_KEY_LEFT)   ret |= (1u << RETRO_DEVICE_ID_JOYPAD_LEFT);
@@ -918,7 +1014,8 @@ static int choose_backend(const StormMegaContext* ctx, int plat) {
     int eff_comp = storm_mega_resolve_compiler_mode(ctx->compiler.mode());
     if (ctx->compiler.enabled() && eff_comp == STORM_COMPILER_PERFORMANCE &&
         (plat == STORM_PLATFORM_GENESIS || plat == STORM_PLATFORM_MEGA_DRIVE ||
-         plat == STORM_PLATFORM_SEGA_CD || plat == STORM_PLATFORM_NOMAD)) {
+         plat == STORM_PLATFORM_SEGA_CD || plat == STORM_PLATFORM_MEGA_CD ||
+         plat == STORM_PLATFORM_NOMAD || plat == STORM_PLATFORM_TERADRIVE)) {
         return STORM_CORE_PICODRIVE;
     }
     return STORM_CORE_GENPLUSGX;
@@ -1049,8 +1146,11 @@ static int init_core_with_loaded_rom(StormMegaContext* ctx) {
             loaded = pico_retro_load_game(&gi);
             if (loaded) {
                 unsigned dev = (plat == STORM_PLATFORM_GENESIS || plat == STORM_PLATFORM_MEGA_DRIVE ||
-                                plat == STORM_PLATFORM_SEGA_CD || plat == STORM_PLATFORM_SEGA_32X ||
-                                plat == STORM_PLATFORM_NOMAD || plat == STORM_PLATFORM_SEGA_ARCADE)
+                                plat == STORM_PLATFORM_SEGA_CD || plat == STORM_PLATFORM_MEGA_CD ||
+                                plat == STORM_PLATFORM_SEGA_32X || plat == STORM_PLATFORM_NOMAD ||
+                                plat == STORM_PLATFORM_TERADRIVE || plat == STORM_PLATFORM_SYSTEM_C ||
+                                plat == STORM_PLATFORM_SYSTEM_C2 || plat == STORM_PLATFORM_MEGA_TECH ||
+                                plat == STORM_PLATFORM_MEGA_PLAY || plat == STORM_PLATFORM_SEGA_ARCADE)
                                ? (ctx->cfg.six_button_pad ? RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 1) : RETRO_DEVICE_JOYPAD)
                                : RETRO_DEVICE_JOYPAD;
                 pico_retro_set_controller_port_device(0, dev);
@@ -1079,10 +1179,11 @@ static int init_core_with_loaded_rom(StormMegaContext* ctx) {
                 // genplusgx port device: 3-button or 6-button
                 unsigned dev = (plat == STORM_PLATFORM_MASTER_SYSTEM || plat == STORM_PLATFORM_MARK_III ||
                                 plat == STORM_PLATFORM_GAME_GEAR || plat == STORM_PLATFORM_SG_1000 ||
-                                plat == STORM_PLATFORM_SC_3000)
+                                plat == STORM_PLATFORM_SG_1000_II || plat == STORM_PLATFORM_SC_3000 ||
+                                plat == STORM_PLATFORM_SYSTEM_E)
                                ? RETRO_DEVICE_JOYPAD
                                : (ctx->cfg.six_button_pad ? RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 1) : RETRO_DEVICE_JOYPAD);
-                if (plat != STORM_PLATFORM_PICO) {
+                if (plat != STORM_PLATFORM_PICO && plat != STORM_PLATFORM_BEENA) {
                     gpgx_retro_set_controller_port_device(0, dev);
                     gpgx_retro_set_controller_port_device(1, dev);
                 }
@@ -1163,7 +1264,7 @@ static void run_single_core_frame(StormMegaContext* ctx, bool collect_audio) {
         if (ctx->rom_info.platform == STORM_PLATFORM_SC_3000) {
             storm_pico_set_keyboard(ctx->kbd_state);
         }
-        if (ctx->rom_info.platform == STORM_PLATFORM_PICO) {
+        if (ctx->rom_info.platform == STORM_PLATFORM_PICO || ctx->rom_info.platform == STORM_PLATFORM_BEENA) {
             uint32_t k = ctx->player_keys[0].load(std::memory_order_acquire);
             uint32_t newly = k & ~ctx->prev_pico_keys;
             ctx->prev_pico_keys = k;
@@ -1173,7 +1274,7 @@ static void run_single_core_frame(StormMegaContext* ctx, bool collect_audio) {
         }
         pico_retro_run();
     } else {
-        if (ctx->rom_info.platform == STORM_PLATFORM_PICO) {
+        if (ctx->rom_info.platform == STORM_PLATFORM_PICO || ctx->rom_info.platform == STORM_PLATFORM_BEENA) {
             uint32_t k = ctx->player_keys[0].load(std::memory_order_acquire);
             uint32_t newly = k & ~ctx->prev_pico_keys;
             ctx->prev_pico_keys = k;
@@ -1230,6 +1331,7 @@ STORM_MEGA_API StormMegaContext* storm_mega_create(void) {
 
 STORM_MEGA_API void storm_mega_destroy(StormMegaContext* ctx) {
     if (!ctx) return;
+    ctx->netplay.stop();
     std::lock_guard<std::recursive_mutex> lk(ctx->core_mu);
     unload_active_cores(ctx);
     if (ctx->ra_state) {
@@ -1347,7 +1449,7 @@ STORM_MEGA_API int storm_mega_inspect_rom_file(const char* rom_path, StormMegaRo
         std::fclose(f);
         fill_rom_info_from_buffer(head.empty() ? nullptr : head.data(), head.size(), rom_path, STORM_CORE_BRAND_NAME, out_info);
         if (fsz > 0) out_info->rom_size = static_cast<uint32_t>(fsz);
-        out_info->platform = STORM_PLATFORM_SEGA_CD;
+        if (out_info->platform != STORM_PLATFORM_MEGA_CD) out_info->platform = STORM_PLATFORM_SEGA_CD;
         out_info->hw_flags |= STORM_HW_CD;
         return 0;
     }
@@ -1373,6 +1475,10 @@ STORM_MEGA_API int storm_mega_get_rom_info(const StormMegaContext* ctx, StormMeg
     if (!ctx || !out_info || !ctx->rom_loaded) return -1;
     *out_info = ctx->rom_info;
     return 0;
+}
+
+STORM_MEGA_API int storm_mega_detect_platform(const uint8_t* data, size_t size, const char* name_hint) {
+    return detect_platform_from_buffer(data, size, name_hint);
 }
 
 STORM_MEGA_API int storm_mega_apply_patch_file(StormMegaContext* ctx, const char* patch_path) {
@@ -1517,7 +1623,7 @@ STORM_MEGA_API int storm_mega_run_frame(StormMegaContext* ctx) {
     const auto perf_t0 = measure_perf ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 
     int run_ahead = std::clamp(ctx->cfg.run_ahead_frames, 0, 2);
-    if (ctx->hardcore_mode || ctx->rom_info.platform == STORM_PLATFORM_SEGA_CD) run_ahead = 0;
+    if (ctx->hardcore_mode || ctx->rom_info.platform == STORM_PLATFORM_SEGA_CD || ctx->rom_info.platform == STORM_PLATFORM_MEGA_CD) run_ahead = 0;
 
     if (run_ahead <= 0) {
         ctx->has_runahead_fb = false;
@@ -2031,6 +2137,134 @@ STORM_MEGA_API int storm_mega_get_hardcore_mode(const StormMegaContext* ctx) {
     return (ctx && ctx->hardcore_mode) ? 1 : 0;
 }
 
+
+/* ==================== Step B2 Netplay & SIMD C API ==================== */
+
+STORM_MEGA_API int storm_mega_netplay_start_local(StormMegaContext* ctx, const char* game_title) {
+    if (!ctx) return -1;
+    return ctx->netplay.start_local_loopback("STORM MEGA", game_title ? game_title : "") ? 0 : -1;
+}
+
+STORM_MEGA_API int storm_mega_netplay_start_lan_host(StormMegaContext* ctx, const char* game_title, const char* room_name, uint16_t tcp_port) {
+    if (!ctx) return -1;
+    const uint16_t port = (tcp_port == 0) ? 54325 : tcp_port;
+    return ctx->netplay.start_lan_host("STORM MEGA", game_title ? game_title : "", room_name ? room_name : "", port) ? 0 : -1;
+}
+
+STORM_MEGA_API int storm_mega_netplay_start_lan_client(StormMegaContext* ctx, const char* host_ip, uint16_t tcp_port) {
+    if (!ctx) return -1;
+    const uint16_t port = (tcp_port == 0) ? 54325 : tcp_port;
+    return ctx->netplay.start_lan_client(host_ip ? host_ip : "127.0.0.1", port) ? 0 : -1;
+}
+
+STORM_MEGA_API int storm_mega_netplay_start_internet(StormMegaContext* ctx, int mode, const char* room_code, int player_slot,
+                                        const char* game_title, StormNetplayRelaySendCallback relay_cb, void* user_data) {
+    if (!ctx) return -1;
+    storm::StormNetplayTransport::RelaySendFn fn = nullptr;
+    if (relay_cb) {
+        fn = [relay_cb, user_data](const std::string& code, const storm::StormMpPacket& pkt) -> bool {
+            const uint8_t* ptr = pkt.payload.empty() ? nullptr : pkt.payload.data();
+            const uint16_t len = static_cast<uint16_t>(std::min<size_t>(pkt.payload.size(), 60000u));
+            return relay_cb(code.c_str(), pkt.frame, pkt.channel, pkt.player_slot, pkt.flags, ptr, len, user_data) != 0;
+        };
+    }
+    return ctx->netplay.start_internet_room(mode, room_code ? room_code : "", player_slot,
+                                            "STORM MEGA", game_title ? game_title : "", std::move(fn)) ? 0 : -1;
+}
+
+STORM_MEGA_API int storm_mega_netplay_discover_lan(StormNetplayLanRoom* out_rooms, int max_rooms, int timeout_ms) {
+    if (!out_rooms || max_rooms <= 0) return 0;
+    auto rooms = storm::StormNetplayTransport::discover_lan_rooms(timeout_ms);
+    const int n = static_cast<int>(std::min<size_t>(rooms.size(), static_cast<size_t>(max_rooms)));
+    for (int i = 0; i < n; ++i) {
+        std::memset(&out_rooms[i], 0, sizeof(StormNetplayLanRoom));
+        std::snprintf(out_rooms[i].host_ip, sizeof(out_rooms[i].host_ip), "%s", rooms[i].host_ip.c_str());
+        out_rooms[i].port = rooms[i].port;
+        std::snprintf(out_rooms[i].room_name, sizeof(out_rooms[i].room_name), "%s", rooms[i].room_name.c_str());
+        std::snprintf(out_rooms[i].emulator, sizeof(out_rooms[i].emulator), "%s", rooms[i].emulator.c_str());
+        std::snprintf(out_rooms[i].game_title, sizeof(out_rooms[i].game_title), "%s", rooms[i].game_title.c_str());
+        out_rooms[i].player_count = rooms[i].player_count;
+    }
+    return n;
+}
+
+STORM_MEGA_API int storm_mega_netplay_push_relay_packet(StormMegaContext* ctx, uint32_t frame, uint16_t channel, uint8_t player_slot,
+                                           uint8_t flags, const uint8_t* payload, uint16_t payload_len) {
+    if (!ctx) return -1;
+    storm::StormMpPacket pkt{};
+    pkt.frame = frame;
+    pkt.channel = channel;
+    pkt.player_slot = player_slot;
+    pkt.flags = flags;
+    if (payload && payload_len > 0) {
+        pkt.payload.assign(payload, payload + payload_len);
+    }
+    ctx->netplay.push_incoming_relay_packet(pkt);
+    return 0;
+}
+
+STORM_MEGA_API int storm_mega_netplay_get_status(const StormMegaContext* ctx, StormNetplayStatus* out_status) {
+    if (!ctx || !out_status) return -1;
+    storm::StormMpStatus st = ctx->netplay.get_status();
+    std::memset(out_status, 0, sizeof(StormNetplayStatus));
+    out_status->mode = st.mode;
+    out_status->active = st.active ? 1 : 0;
+    out_status->connected = st.connected ? 1 : 0;
+    out_status->player_slot = st.player_slot;
+    out_status->player_count = st.player_count;
+    out_status->ping_ms = st.ping_ms;
+    out_status->tx_packets = st.tx_packets;
+    out_status->rx_packets = st.rx_packets;
+    std::snprintf(out_status->room_code, sizeof(out_status->room_code), "%s", st.room_code.c_str());
+    std::snprintf(out_status->status_text, sizeof(out_status->status_text), "%s", st.status_text.c_str());
+    return 0;
+}
+
+STORM_MEGA_API void storm_mega_netplay_stop(StormMegaContext* ctx) {
+    if (!ctx) return;
+    ctx->netplay.stop();
+}
+
+STORM_MEGA_API int storm_mega_netplay_send_input(StormMegaContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask) {
+    if (!ctx) return -1;
+    return ctx->netplay.send_input_state(frame, player_slot, pad_mask) ? 0 : -1;
+}
+
+STORM_MEGA_API int storm_mega_netplay_poll_input(StormMegaContext* ctx, uint32_t* out_frame, uint8_t* out_player_slot, uint32_t* out_pad_mask) {
+    if (!ctx) return 0;
+    uint32_t f = 0;
+    uint8_t s = 0;
+    uint32_t m = 0;
+    if (!ctx->netplay.poll_remote_input(f, s, m)) return 0;
+    if (out_frame) *out_frame = f;
+    if (out_player_slot) *out_player_slot = s;
+    if (out_pad_mask) *out_pad_mask = m;
+    return 1;
+}
+
+STORM_MEGA_API int storm_mega_netplay_set_relay_info(StormMegaContext* ctx, int player_count, int ping_ms) {
+    if (!ctx) return -1;
+    ctx->netplay.set_relay_player_count(player_count, ping_ms);
+    return 0;
+}
+
+STORM_MEGA_API const char* storm_mega_b2_detect_simd(int* out_hw_simd) {
+    bool hw = false;
+    const char* name = storm::StormCompiler::detect_simd_backend(&hw);
+    if (out_hw_simd) *out_hw_simd = hw ? 1 : 0;
+    return name;
+}
+
+STORM_MEGA_API void storm_mega_b2_swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, int use_simd) {
+    storm::StormCompiler::swizzle_rgba_to_bgra(src, dst, count, use_simd != 0);
+}
+
+STORM_MEGA_API void storm_mega_b2_upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px, int use_simd) {
+    std::vector<uint32_t> scratch;
+    storm::upscale_rgba_frame_to(src, sw, sh, scale, STORM_UPSCALE_NONE, dst, dst_stride_px,
+                                 STORM_PIXEL_FORMAT_RGBA8888, use_simd != 0, scratch);
+}
+
 } // extern "C"
 
 namespace storm {
@@ -2069,7 +2303,7 @@ uint32_t ra_peek_core_memory(const StormMegaContext* ctx, uint32_t address, uint
         if (address < 0x050000u) return read_region(STORM_MEM_32X_SDRAM, address - 0x010000u, num_bytes);
         return 0;
     }
-    if (plat == STORM_PLATFORM_SEGA_CD) {
+    if (plat == STORM_PLATFORM_SEGA_CD || plat == STORM_PLATFORM_MEGA_CD) {
         if (address < 0x010000u) return read_region(STORM_MEM_WRAM, address, num_bytes);
         if (address < 0x090000u) return read_region(STORM_MEM_CD_PRG_RAM, address - 0x010000u, num_bytes);
         if (address < 0x0B0000u) return read_region(STORM_MEM_CD_WORD_RAM, address - 0x090000u, num_bytes);
@@ -2077,7 +2311,8 @@ uint32_t ra_peek_core_memory(const StormMegaContext* ctx, uint32_t address, uint
     }
     if (plat == STORM_PLATFORM_MASTER_SYSTEM || plat == STORM_PLATFORM_MARK_III ||
         plat == STORM_PLATFORM_GAME_GEAR || plat == STORM_PLATFORM_SG_1000 ||
-        plat == STORM_PLATFORM_SC_3000) {
+        plat == STORM_PLATFORM_SG_1000_II || plat == STORM_PLATFORM_SC_3000 ||
+        plat == STORM_PLATFORM_SYSTEM_E) {
         if (address < 0x2000u) return read_region(STORM_MEM_WRAM, address, num_bytes);
         if (address < 0xA000u) return read_region(STORM_MEM_CART_RAM, address - 0x2000u, num_bytes);
         return 0;

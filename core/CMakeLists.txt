@@ -433,6 +433,7 @@ set(STORM_CORE_SRC
     src/storm_upscaler.cpp
     src/storm_mem_search.cpp
     src/storm_ra_runtime.cpp
+    src/storm_netplay_transport.cpp
 )
 
 if(ANDROID)
@@ -484,8 +485,13 @@ endif()
 # ------------------------------------------------------------------------------
 # 7. Native smoke test executable (Desktop)
 # ------------------------------------------------------------------------------
+
+if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64|aarch64")
+    set_source_files_properties("src/storm_compiler.cpp" "src/storm_upscaler.cpp" PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+endif()
+
 if(NOT ANDROID)
     add_executable(core_smoke_test tests/core_smoke_test.cpp)
-    target_include_directories(core_smoke_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_include_directories(core_smoke_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(core_smoke_test PRIVATE storm_mega_core)
 endif()

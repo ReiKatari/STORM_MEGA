@@ -37,7 +37,7 @@ public sealed class SgwCatalogGame
     public int GameId { get; set; }
     public int PlatformId { get; set; }
     public StormPlatform Platform { get; set; } = StormPlatform.MegaDrive;
-    public string PlatformName { get; set; } = "MD";
+    public string PlatformName { get; set; } = "Sega Mega Drive";
     public string Title { get; set; } = string.Empty;
     public string OriginalTitle { get; set; } = string.Empty;
     public string FinalTitle { get; set; } = string.Empty;
@@ -438,15 +438,24 @@ public sealed class SgwCatalogService
     private readonly record struct ResolvedSgwPlatformIds(
         int GenesisId,
         int MegaDriveId,
+        int NomadId,
+        int TeraDriveId,
         int SegaCdId,
+        int MegaCdId,
         int Sega32xId,
         int MasterSystemId,
+        int MarkIIIId,
         int GameGearId,
         int Sg1000Id,
+        int Sg1000IIId,
         int Sc3000Id,
         int PicoId,
-        int NomadId,
-        int ArcadeId);
+        int BeenaId,
+        int SystemEId,
+        int SystemCId,
+        int SystemC2Id,
+        int MegaTechId,
+        int MegaPlayId);
 
     private async Task<List<SgwCatalogGame>> FetchFromHostAsync(string host, CancellationToken ct)
     {
@@ -454,18 +463,27 @@ public sealed class SgwCatalogService
 
         var targets = new (int Id, StormPlatform Platform, string Label)[]
         {
-            (ids.GenesisId, StormPlatform.Genesis, "GEN"),
-            (ids.MegaDriveId, StormPlatform.MegaDrive, "MD"),
-            (ids.SegaCdId, StormPlatform.SegaCd, "SCD"),
-            (ids.Sega32xId, StormPlatform.Sega32X, "32X"),
-            (ids.MasterSystemId, StormPlatform.MasterSystem, "SMS"),
-            (ids.GameGearId, StormPlatform.GameGear, "GG"),
-            (ids.Sg1000Id, StormPlatform.Sg1000, "SG"),
-            (ids.Sc3000Id, StormPlatform.Sc3000, "SC"),
-            (ids.PicoId, StormPlatform.Pico, "PICO"),
-            (ids.NomadId, StormPlatform.Nomad, "NMD"),
-            (ids.ArcadeId, StormPlatform.SegaArcade, "ARC"),
-        };
+            (ids.GenesisId, StormPlatform.Genesis, "Sega Genesis"),
+            (ids.MegaDriveId, StormPlatform.MegaDrive, "Sega Mega Drive"),
+            (ids.NomadId, StormPlatform.Nomad, "Sega Nomad"),
+            (ids.TeraDriveId, StormPlatform.TeraDrive, "Sega TeraDrive"),
+            (ids.SegaCdId, StormPlatform.SegaCd, "Sega CD"),
+            (ids.MegaCdId, StormPlatform.MegaCd, "Sega Mega-CD"),
+            (ids.Sega32xId, StormPlatform.Sega32X, "Sega 32X"),
+            (ids.MasterSystemId, StormPlatform.MasterSystem, "Sega Master System"),
+            (ids.MarkIIIId, StormPlatform.MarkIII, "Sega Mark III"),
+            (ids.GameGearId, StormPlatform.GameGear, "Sega Game Gear"),
+            (ids.Sg1000Id, StormPlatform.Sg1000, "Sega SG-1000"),
+            (ids.Sg1000IIId, StormPlatform.Sg1000II, "Sega SG-1000 II"),
+            (ids.Sc3000Id, StormPlatform.Sc3000, "Sega SC-3000"),
+            (ids.PicoId, StormPlatform.Pico, "Sega Pico"),
+            (ids.BeenaId, StormPlatform.Beena, "Sega Beena"),
+            (ids.SystemEId, StormPlatform.SystemE, "Sega System E"),
+            (ids.SystemCId, StormPlatform.SystemC, "Sega System C"),
+            (ids.SystemC2Id, StormPlatform.SystemC2, "Sega System C2"),
+            (ids.MegaTechId, StormPlatform.MegaTech, "Sega Mega-Tech"),
+            (ids.MegaPlayId, StormPlatform.MegaPlay, "Sega Mega Play"),
+        }.Where(t => t.Id > 0).ToArray();
 
         var mainTasks = targets.Select(t => FetchGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
         var transTasks = targets.Select(t => FetchTranslatedGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
@@ -642,7 +660,9 @@ public sealed class SgwCatalogService
 
     private async Task<ResolvedSgwPlatformIds> ResolvePlatformIdsAsync(string host, CancellationToken ct)
     {
-        int genId = 229, mdId = 608, scdId = 235, s32xId = 224, smsId = 234, ggId = 228, sgId = 248, scId = 247, picoId = 243, nomadId = 241, arcId = 548;
+        int genId = 229, mdId = 608, nomadId = 241, teraId = 258, scdId = 235, mcdId = 0, s32xId = 224;
+        int smsId = 234, mk3Id = 0, ggId = 228, sgId = 248, sg2Id = 249, scId = 247, picoId = 243, beenaId = 518;
+        int sysEId = 547, sysCId = 256, sysC2Id = 257, megaTechId = 548, megaPlayId = 549;
         try
         {
             using var req = CreateJsonRequest($"{host}/api/platforms?all=true");
@@ -661,22 +681,31 @@ public sealed class SgwCatalogService
                         if (id <= 0 || string.IsNullOrWhiteSpace(name)) continue;
                         if (name.Equals("Sega Genesis", StringComparison.OrdinalIgnoreCase)) genId = id;
                         else if (name.Equals("Sega Mega Drive", StringComparison.OrdinalIgnoreCase)) mdId = id;
+                        else if (name.Equals("Sega Nomad", StringComparison.OrdinalIgnoreCase)) nomadId = id;
+                        else if (name.Equals("Sega TeraDrive", StringComparison.OrdinalIgnoreCase)) teraId = id;
                         else if (name.Equals("Sega CD", StringComparison.OrdinalIgnoreCase)) scdId = id;
+                        else if (name.Equals("Sega Mega-CD", StringComparison.OrdinalIgnoreCase)) mcdId = id;
                         else if (name.Equals("Sega 32X", StringComparison.OrdinalIgnoreCase)) s32xId = id;
                         else if (name.Equals("Sega Master System", StringComparison.OrdinalIgnoreCase)) smsId = id;
+                        else if (name.Equals("Sega Mark III", StringComparison.OrdinalIgnoreCase)) mk3Id = id;
                         else if (name.Equals("Sega Game Gear", StringComparison.OrdinalIgnoreCase)) ggId = id;
                         else if (name.Equals("Sega SG-1000", StringComparison.OrdinalIgnoreCase)) sgId = id;
+                        else if (name.Equals("Sega SG-1000 II", StringComparison.OrdinalIgnoreCase)) sg2Id = id;
                         else if (name.Equals("Sega SC-3000", StringComparison.OrdinalIgnoreCase)) scId = id;
                         else if (name.Equals("Sega Pico", StringComparison.OrdinalIgnoreCase)) picoId = id;
-                        else if (name.Equals("Sega Nomad", StringComparison.OrdinalIgnoreCase)) nomadId = id;
-                        else if (name.Equals("Sega Mega-Tech", StringComparison.OrdinalIgnoreCase)) arcId = id;
+                        else if (name.Equals("Sega Beena", StringComparison.OrdinalIgnoreCase)) beenaId = id;
+                        else if (name.Equals("Sega System E", StringComparison.OrdinalIgnoreCase)) sysEId = id;
+                        else if (name.Equals("Sega System C", StringComparison.OrdinalIgnoreCase)) sysCId = id;
+                        else if (name.Equals("Sega System C2", StringComparison.OrdinalIgnoreCase)) sysC2Id = id;
+                        else if (name.Equals("Sega Mega-Tech", StringComparison.OrdinalIgnoreCase)) megaTechId = id;
+                        else if (name.Equals("Sega Mega Play", StringComparison.OrdinalIgnoreCase)) megaPlayId = id;
                     }
                 }
             }
         }
         catch (OperationCanceledException) { throw; }
         catch { }
-        return new(genId, mdId, scdId, s32xId, smsId, ggId, sgId, scId, picoId, nomadId, arcId);
+        return new(genId, mdId, nomadId, teraId, scdId, mcdId, s32xId, smsId, mk3Id, ggId, sgId, sg2Id, scId, picoId, beenaId, sysEId, sysCId, sysC2Id, megaTechId, megaPlayId);
     }
 
     private async Task<List<SgwCatalogGame>> FetchGamesForPlatformAsync(
@@ -786,18 +815,28 @@ public sealed class SgwCatalogService
                 int platId = GetInt(item, "platformId");
                 StormPlatform platform;
                 string platformName;
-                if (platId == ids.GenesisId) { platform = StormPlatform.Genesis; platformName = "GEN"; }
-                else if (platId == ids.MegaDriveId) { platform = StormPlatform.MegaDrive; platformName = "MD"; }
-                else if (platId == ids.SegaCdId) { platform = StormPlatform.SegaCd; platformName = "SCD"; }
-                else if (platId == ids.Sega32xId) { platform = StormPlatform.Sega32X; platformName = "32X"; }
-                else if (platId == ids.MasterSystemId) { platform = StormPlatform.MasterSystem; platformName = "SMS"; }
-                else if (platId == ids.GameGearId) { platform = StormPlatform.GameGear; platformName = "GG"; }
-                else if (platId == ids.Sg1000Id || platId == 249) { platform = StormPlatform.Sg1000; platformName = "SG"; }
-                else if (platId == ids.Sc3000Id) { platform = StormPlatform.Sc3000; platformName = "SC"; }
-                else if (platId == ids.PicoId || platId == 518) { platform = StormPlatform.Pico; platformName = "PICO"; }
-                else if (platId == ids.NomadId || platId == 258) { platform = StormPlatform.Nomad; platformName = "NMD"; }
-                else if (platId == ids.ArcadeId || platId is 547 or 549 or 256 or 257) { platform = StormPlatform.SegaArcade; platformName = "ARC"; }
+                if (platId == ids.GenesisId) { platform = StormPlatform.Genesis; }
+                else if (platId == ids.MegaDriveId) { platform = StormPlatform.MegaDrive; }
+                else if (platId == ids.NomadId) { platform = StormPlatform.Nomad; }
+                else if (platId == ids.TeraDriveId || platId == 258) { platform = StormPlatform.TeraDrive; }
+                else if (platId == ids.SegaCdId) { platform = StormPlatform.SegaCd; }
+                else if (ids.MegaCdId > 0 && platId == ids.MegaCdId) { platform = StormPlatform.MegaCd; }
+                else if (platId == ids.Sega32xId) { platform = StormPlatform.Sega32X; }
+                else if (platId == ids.MasterSystemId) { platform = StormPlatform.MasterSystem; }
+                else if (ids.MarkIIIId > 0 && platId == ids.MarkIIIId) { platform = StormPlatform.MarkIII; }
+                else if (platId == ids.GameGearId) { platform = StormPlatform.GameGear; }
+                else if (platId == ids.Sg1000Id) { platform = StormPlatform.Sg1000; }
+                else if (platId == ids.Sg1000IIId || platId == 249) { platform = StormPlatform.Sg1000II; }
+                else if (platId == ids.Sc3000Id) { platform = StormPlatform.Sc3000; }
+                else if (platId == ids.PicoId) { platform = StormPlatform.Pico; }
+                else if (platId == ids.BeenaId || platId == 518) { platform = StormPlatform.Beena; }
+                else if (platId == ids.SystemEId || platId == 547) { platform = StormPlatform.SystemE; }
+                else if (platId == ids.SystemCId || platId == 256) { platform = StormPlatform.SystemC; }
+                else if (platId == ids.SystemC2Id || platId == 257) { platform = StormPlatform.SystemC2; }
+                else if (platId == ids.MegaTechId || platId == 548) { platform = StormPlatform.MegaTech; }
+                else if (platId == ids.MegaPlayId || platId == 549) { platform = StormPlatform.MegaPlay; }
                 else continue;
+                platformName = platform.GetDisplayName();
 
                 var baseGame = ParseGameObject(item, host, platId, platform, platformName, isTranslationSource: true);
                 if (baseGame == null) continue;
@@ -1319,6 +1358,16 @@ public sealed class SgwCatalogService
         return string.Join("\n", lines);
     }
 
+    private static string BuildRemoteTargetKey(SgwCatalogGame game)
+    {
+        bool isTrans = game.IsTranslationRelease || game.HasTranslation || game.IsRussianTranslation;
+        string idKey = game.GameId > 0
+            ? $"id:{game.GameId}"
+            : $"title:{NormalizeTitle(game.Title)}";
+        int relId = isTrans ? game.TranslationReleaseId : 0;
+        return $"{game.Platform}|{idKey}|{isTrans}|{relId}";
+    }
+
     public IReadOnlyDictionary<string, SgwGameUpdateInfo> FindUpdatesForLibrary(
         IReadOnlyList<GbcaRomRecord> library,
         IReadOnlyList<SgwCatalogGame> catalog)
@@ -1334,6 +1383,9 @@ public sealed class SgwCatalogService
             .Where(g => !g.IsTranslationRelease && !g.HasTranslation && !g.IsRussianTranslation)
             .ToList();
 
+        var upToDateTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pendingByTarget = new Dictionary<string, List<(SgwGameUpdateInfo Info, SgwInstalledMeta? Meta)>>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var rom in library)
         {
             if (string.IsNullOrWhiteSpace(rom.FilePath)) continue;
@@ -1344,25 +1396,27 @@ public sealed class SgwCatalogService
             bool localTranslated = HasRussianTranslationMarker(rom, meta);
             bool localStormTeam = IsRomStormTeam(rom, meta);
 
-            // Strict same-track update rule:
-            // - Original ROMs can ONLY update to newer original ROMs (never cross-update to translations).
-            // - Translated ROMs can ONLY update to newer versions on the same translation track
-            //   (STORM TEAM -> STORM TEAM only; third-party -> same third-party track only).
             if (localTranslated)
             {
                 var compatibleTrans = translationEntries
                     .Where(g => TranslatorsCompatible(rom, meta, localStormTeam, g))
                     .ToList();
                 SgwCatalogGame? transMatch = FindBestEditionMatch(rom, meta, localRegions, compatibleTrans, preferMetaId: meta?.IsTranslated == true);
-                if (transMatch != null && transMatch.FileExists && !string.IsNullOrWhiteSpace(transMatch.DownloadUrl) &&
-                    !IsExactRomHashMatch(rom, transMatch))
+                if (transMatch != null)
                 {
+                    string targetKey = BuildRemoteTargetKey(transMatch);
                     string remoteEffectiveVer = FirstNonEmpty(transMatch.CleanTranslationVersion, transMatch.CleanVersion);
+                    bool exactHash = IsExactRomHashMatch(rom, transMatch);
                     bool metaUpToDate = IsMetaUpToDateForGame(meta, transMatch, remoteEffectiveVer);
-                    if (!metaUpToDate && IsRemoteVersionOrBuildNewer(localVer, remoteEffectiveVer, meta, transMatch))
+                    bool newer = IsRemoteVersionOrBuildNewer(localVer, remoteEffectiveVer, meta, transMatch);
+                    if (exactHash || metaUpToDate || !newer)
+                    {
+                        upToDateTargets.Add(targetKey);
+                    }
+                    else if (transMatch.FileExists && !string.IsNullOrWhiteSpace(transMatch.DownloadUrl))
                     {
                         string curVer = string.IsNullOrWhiteSpace(localVer) ? "1.0" : localVer;
-                        result[rom.FilePath] = new SgwGameUpdateInfo(
+                        var info = new SgwGameUpdateInfo(
                             LocalRom: rom,
                             RemoteGame: transMatch,
                             Kind: SgwUpdateKind.TranslationUpdate,
@@ -1370,21 +1424,33 @@ public sealed class SgwCatalogService
                             RemoteVersion: remoteEffectiveVer,
                             Summary: !string.IsNullOrWhiteSpace(transMatch.Changelog) ? transMatch.Changelog : $"{curVer} -> {remoteEffectiveVer}"
                         );
+                        if (!pendingByTarget.TryGetValue(targetKey, out var list))
+                        {
+                            list = new List<(SgwGameUpdateInfo, SgwInstalledMeta?)>(2);
+                            pendingByTarget[targetKey] = list;
+                        }
+                        list.Add((info, meta));
                     }
                 }
                 continue;
             }
 
             SgwCatalogGame? mainMatch = FindBestEditionMatch(rom, meta, localRegions, mainEntries, preferMetaId: meta != null && !meta.IsTranslated);
-            if (mainMatch != null && mainMatch.FileExists && !string.IsNullOrWhiteSpace(mainMatch.DownloadUrl) &&
-                !IsExactRomHashMatch(rom, mainMatch))
+            if (mainMatch != null)
             {
+                string targetKey = BuildRemoteTargetKey(mainMatch);
                 string remoteEffectiveVer = mainMatch.CleanVersion;
-                if (!IsMetaUpToDateForGame(meta, mainMatch, remoteEffectiveVer) &&
-                    IsRemoteVersionOrBuildNewer(localVer, remoteEffectiveVer, meta, mainMatch))
+                bool exactHash = IsExactRomHashMatch(rom, mainMatch);
+                bool metaUpToDate = IsMetaUpToDateForGame(meta, mainMatch, remoteEffectiveVer);
+                bool newer = IsRemoteVersionOrBuildNewer(localVer, remoteEffectiveVer, meta, mainMatch);
+                if (exactHash || metaUpToDate || !newer)
+                {
+                    upToDateTargets.Add(targetKey);
+                }
+                else if (mainMatch.FileExists && !string.IsNullOrWhiteSpace(mainMatch.DownloadUrl))
                 {
                     string curVer = string.IsNullOrWhiteSpace(localVer) ? "1.0" : localVer;
-                    result[rom.FilePath] = new SgwGameUpdateInfo(
+                    var info = new SgwGameUpdateInfo(
                         LocalRom: rom,
                         RemoteGame: mainMatch,
                         Kind: SgwUpdateKind.VersionUpdate,
@@ -1392,8 +1458,36 @@ public sealed class SgwCatalogService
                         RemoteVersion: remoteEffectiveVer,
                         Summary: !string.IsNullOrWhiteSpace(mainMatch.Changelog) ? mainMatch.Changelog : $"{curVer} -> {remoteEffectiveVer}"
                     );
+                    if (!pendingByTarget.TryGetValue(targetKey, out var list))
+                    {
+                        list = new List<(SgwGameUpdateInfo, SgwInstalledMeta?)>(2);
+                        pendingByTarget[targetKey] = list;
+                    }
+                    list.Add((info, meta));
                 }
             }
+        }
+
+        foreach (var kv in pendingByTarget)
+        {
+            if (upToDateTargets.Contains(kv.Key) || kv.Value.Count == 0) continue;
+            var chosen = kv.Value[0];
+            for (int i = 1; i < kv.Value.Count; i++)
+            {
+                var cand = kv.Value[i];
+                int chosenMetaId = chosen.Meta?.GameId == chosen.Info.RemoteGame.GameId && chosen.Info.RemoteGame.GameId > 0 ? 1 : 0;
+                int candMetaId = cand.Meta?.GameId == cand.Info.RemoteGame.GameId && cand.Info.RemoteGame.GameId > 0 ? 1 : 0;
+                if (candMetaId != chosenMetaId)
+                {
+                    if (candMetaId > chosenMetaId) chosen = cand;
+                    continue;
+                }
+                if (TryCompareVersions(cand.Info.LocalVersion, chosen.Info.LocalVersion, out int verCmp) && verCmp > 0)
+                {
+                    chosen = cand;
+                }
+            }
+            result[chosen.Info.LocalRom.FilePath] = chosen.Info;
         }
 
         return result;
@@ -2864,14 +2958,16 @@ public sealed class SgwCatalogService
 
     private static string DefaultExtensionForPlatform(StormPlatform platform) => platform switch
     {
-        StormPlatform.Genesis or StormPlatform.MegaDrive or StormPlatform.Nomad or StormPlatform.SegaArcade => ".md",
-        StormPlatform.SegaCd => ".chd",
+        StormPlatform.Genesis or StormPlatform.MegaDrive or StormPlatform.Nomad or StormPlatform.TeraDrive => ".md",
+        StormPlatform.SegaCd or StormPlatform.MegaCd => ".chd",
         StormPlatform.Sega32X => ".32x",
         StormPlatform.MasterSystem or StormPlatform.MarkIII => ".sms",
         StormPlatform.GameGear => ".gg",
-        StormPlatform.Sg1000 => ".sg",
+        StormPlatform.Sg1000 or StormPlatform.Sg1000II => ".sg",
         StormPlatform.Sc3000 => ".sc",
         StormPlatform.Pico => ".pico",
+        StormPlatform.Beena => ".bna",
+        StormPlatform.SystemE or StormPlatform.SystemC or StormPlatform.SystemC2 or StormPlatform.MegaTech or StormPlatform.MegaPlay or StormPlatform.SegaArcade => ".zip",
         _ => ".md",
     };
 

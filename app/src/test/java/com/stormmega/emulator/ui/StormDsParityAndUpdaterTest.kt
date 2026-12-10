@@ -93,10 +93,12 @@ class StormDsParityAndUpdaterTest {
         val ruXml = File(resRoot, "values-b+ru/strings.xml").readText(Charsets.UTF_8)
         listOf(
             "Пресет качества FSR",
-            "Ультра качество (3.0x)",
-            "Качество (2.5x)",
-            "Баланс (2.0x)",
-            "Производительность (1.5x)",
+            "Нативное сглаживание (100%)",
+            "Супер качество (80%)",
+            "Качество (67%)",
+            "Баланс (59%)",
+            "Производительность (50%)",
+            "Ультра производительность (33%)",
             "Режим 3D-глубины",
             "Гироскопический 3D-параллакс (окно в глубину)",
             "Стереоскопический 3D-анаглиф (красный / голубой)",
@@ -137,7 +139,7 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun v200ConsolesSkinsButtonStylesAndNativeKeysPresent() {
         val systems = com.stormmega.emulator.model.ConsoleSystem.entries
-        assertEquals(12, systems.size)
+        assertEquals(20, systems.size)
         systems.forEach { sys ->
             val skins = com.stormmega.emulator.ui.emulator.skin.GbcaSkinId.forSystem(sys)
             assertTrue("Expected >= 10 skins for $sys", skins.size >= 10)
@@ -283,7 +285,7 @@ class StormDsParityAndUpdaterTest {
             "%dx Нативное",
             "Графический рендерер",
             "Фильтрация текстур",
-            "Резкость FSR RCAS",
+            "Резкость FSR 3.1 RCAS",
             "Включить звук",
             "Громкость",
             "Задержка звука",
@@ -731,9 +733,9 @@ class StormDsParityAndUpdaterTest {
         }
 
         val sgwScreen = File(repoRoot, "app/src/main/java/com/stormmega/emulator/ui/sgw/StormGamesWorldScreen.kt").readText(Charsets.UTF_8)
-        listOf("plat_mega_drive", "plat_sega_cd", "plat_sega_32x", "plat_game_gear", "sgw_tab_translations", "sgw_tab_updates")
+        listOf("SgwPlatform.MEGA_DRIVE", "SgwPlatform.SEGA_CD", "SgwPlatform.SEGA_32X", "SgwPlatform.GAME_GEAR", "sgw_tab_translations", "sgw_tab_updates")
             .forEach { key ->
-                assertTrue("Missing SGW tab string ref $key", sgwScreen.contains(key))
+                assertTrue("Missing SGW tab ref $key", sgwScreen.contains(key))
             }
 
         val winSgw = File(repoRoot, "windows/src/StormMega.Core/Subsystems/SgwCatalogService.cs").readText(Charsets.UTF_8)

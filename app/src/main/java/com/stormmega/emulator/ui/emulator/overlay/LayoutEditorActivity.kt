@@ -912,7 +912,7 @@ private fun LayoutEditorScreen(
         run {
             if (profile.showStartSelect) {
                 DraggableNode(
-                    label = if (activeSystem == ConsoleSystem.SEGA_ARCADE) "COIN" else "MODE",
+                    label = if (activeSystem.isArcadeSystem) "COIN" else "MODE",
                     pos = currentControls.selectPos,
                     containerW = w,
                     containerH = h,

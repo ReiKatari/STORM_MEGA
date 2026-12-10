@@ -67,6 +67,15 @@ object RomRepository {
         NativeCore.PLATFORM_PICO,
         NativeCore.PLATFORM_NOMAD,
         NativeCore.PLATFORM_SEGA_ARCADE,
+        NativeCore.PLATFORM_MEGA_CD,
+        NativeCore.PLATFORM_SG_1000_II,
+        NativeCore.PLATFORM_BEENA,
+        NativeCore.PLATFORM_TERADRIVE,
+        NativeCore.PLATFORM_SYSTEM_E,
+        NativeCore.PLATFORM_SYSTEM_C,
+        NativeCore.PLATFORM_SYSTEM_C2,
+        NativeCore.PLATFORM_MEGA_TECH,
+        NativeCore.PLATFORM_MEGA_PLAY,
     )
 
     fun getDefaultFallbackRomsDir(context: Context): File =
@@ -81,26 +90,30 @@ object RomRepository {
     }
 
     private fun resolveFolderPlatformOverride(folderHint: String?, detected: Int): Int {
-        val normalizedDetected = if (detected == NativeCore.PLATFORM_MARK_III) {
-            NativeCore.PLATFORM_MASTER_SYSTEM
-        } else {
-            detected
-        }
         val low = folderHint?.lowercase().orEmpty()
-        if (low.isBlank()) return normalizedDetected
+        if (low.isBlank()) return detected
         return when {
             "sega nomad" in low || "/nomad" in low -> NativeCore.PLATFORM_NOMAD
-            "sega arcade" in low || "mega-tech" in low || "megatech" in low || "megaplay" in low -> NativeCore.PLATFORM_SEGA_ARCADE
-            "mark iii" in low || "mark_iii" in low || "master system" in low -> NativeCore.PLATFORM_MASTER_SYSTEM
+            "teradrive" in low || "tera drive" in low -> NativeCore.PLATFORM_TERADRIVE
+            "mega play" in low || "megaplay" in low || "mega-play" in low -> NativeCore.PLATFORM_MEGA_PLAY
+            "mega-tech" in low || "megatech" in low || "mega tech" in low || "sega arcade" in low -> NativeCore.PLATFORM_MEGA_TECH
+            "system c2" in low || "system-c2" in low || "system_c2" in low -> NativeCore.PLATFORM_SYSTEM_C2
+            "system c" in low || "system-c" in low || "system_c" in low -> NativeCore.PLATFORM_SYSTEM_C
+            "system e" in low || "system-e" in low || "system_e" in low -> NativeCore.PLATFORM_SYSTEM_E
+            "mark iii" in low || "mark_iii" in low || "mark-iii" in low -> NativeCore.PLATFORM_MARK_III
+            "master system" in low -> NativeCore.PLATFORM_MASTER_SYSTEM
+            "sg-1000 ii" in low || "sg1000 ii" in low || "sg-1000 2" in low -> NativeCore.PLATFORM_SG_1000_II
             "sg-1000" in low || "sg1000" in low -> NativeCore.PLATFORM_SG_1000
             "sc-3000" in low || "sc3000" in low -> NativeCore.PLATFORM_SC_3000
+            "beena" in low -> NativeCore.PLATFORM_BEENA
             "sega pico" in low || "/pico" in low -> NativeCore.PLATFORM_PICO
             "mega drive" in low || "megadrive" in low -> NativeCore.PLATFORM_MEGA_DRIVE
             "genesis" in low -> NativeCore.PLATFORM_GENESIS
-            "sega cd" in low || "mega-cd" in low || "segacd" in low -> NativeCore.PLATFORM_SEGA_CD
+            "mega-cd" in low || "mega_cd" in low || "mega cd" in low || "megacd" in low -> NativeCore.PLATFORM_MEGA_CD
+            "sega cd" in low || "segacd" in low -> NativeCore.PLATFORM_SEGA_CD
             "32x" in low -> NativeCore.PLATFORM_SEGA_32X
             "game gear" in low || "gamegear" in low -> NativeCore.PLATFORM_GAME_GEAR
-            else -> normalizedDetected
+            else -> detected
         }
     }
 
@@ -342,9 +355,16 @@ object RomRepository {
                 NativeCore.PLATFORM_SC_3000,
                 NativeCore.PLATFORM_PICO,
             ) -> {
-                if ("arcade" in name.lowercase() || "megatech" in name.lowercase() || "megaplay" in name.lowercase() || "system" in name.lowercase()) {
-                    NativeCore.PLATFORM_SEGA_ARCADE
-                } else info.platform
+                val lowName = name.lowercase()
+                when {
+                    "megaplay" in lowName || "mega play" in lowName || "mega-play" in lowName -> NativeCore.PLATFORM_MEGA_PLAY
+                    "megatech" in lowName || "mega-tech" in lowName || "mega tech" in lowName -> NativeCore.PLATFORM_MEGA_TECH
+                    "system c2" in lowName || "system-c2" in lowName || "system_c2" in lowName -> NativeCore.PLATFORM_SYSTEM_C2
+                    "system c" in lowName || "system-c" in lowName || "system_c" in lowName -> NativeCore.PLATFORM_SYSTEM_C
+                    "system e" in lowName || "system-e" in lowName || "system_e" in lowName -> NativeCore.PLATFORM_SYSTEM_E
+                    "arcade" in lowName -> NativeCore.PLATFORM_MEGA_TECH
+                    else -> info.platform
+                }
             }
             else -> info.platform
         }.let { base -> resolveFolderPlatformOverride(effectiveFolderHint, base) }

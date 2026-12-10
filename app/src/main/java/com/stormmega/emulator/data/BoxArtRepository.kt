@@ -104,15 +104,23 @@ object BoxArtRepository {
         ConsoleSystem.GENESIS,
         ConsoleSystem.MEGA_DRIVE,
         ConsoleSystem.NOMAD,
-        ConsoleSystem.SEGA_ARCADE -> REPO_MD
-        ConsoleSystem.SEGA_CD -> REPO_MCD
+        ConsoleSystem.TERADRIVE,
+        ConsoleSystem.SYSTEM_C,
+        ConsoleSystem.SYSTEM_C2,
+        ConsoleSystem.MEGA_TECH,
+        ConsoleSystem.MEGA_PLAY -> REPO_MD
+        ConsoleSystem.SEGA_CD,
+        ConsoleSystem.MEGA_CD -> REPO_MCD
         ConsoleSystem.SEGA_32X -> REPO_32X
         ConsoleSystem.MASTER_SYSTEM,
-        ConsoleSystem.MARK_III -> REPO_SMS
+        ConsoleSystem.MARK_III,
+        ConsoleSystem.SYSTEM_E -> REPO_SMS
         ConsoleSystem.GAME_GEAR -> REPO_GG
         ConsoleSystem.SG_1000,
+        ConsoleSystem.SG_1000_II,
         ConsoleSystem.SC_3000 -> REPO_SG1000
-        ConsoleSystem.PICO -> REPO_PICO
+        ConsoleSystem.PICO,
+        ConsoleSystem.BEENA -> REPO_PICO
     }
 
     private fun assetNameFor(system: ConsoleSystem): String =
@@ -265,13 +273,19 @@ object BoxArtRepository {
     }
 
     private fun systemsWithFallback(platform: ConsoleSystem): List<ConsoleSystem> = when (platform) {
-        ConsoleSystem.GENESIS -> listOf(ConsoleSystem.GENESIS, ConsoleSystem.MEGA_DRIVE, ConsoleSystem.NOMAD)
-        ConsoleSystem.MEGA_DRIVE -> listOf(ConsoleSystem.MEGA_DRIVE, ConsoleSystem.GENESIS, ConsoleSystem.NOMAD)
+        ConsoleSystem.GENESIS -> listOf(ConsoleSystem.GENESIS, ConsoleSystem.MEGA_DRIVE, ConsoleSystem.NOMAD, ConsoleSystem.TERADRIVE)
+        ConsoleSystem.MEGA_DRIVE -> listOf(ConsoleSystem.MEGA_DRIVE, ConsoleSystem.GENESIS, ConsoleSystem.NOMAD, ConsoleSystem.TERADRIVE)
         ConsoleSystem.NOMAD -> listOf(ConsoleSystem.NOMAD, ConsoleSystem.GENESIS, ConsoleSystem.MEGA_DRIVE)
+        ConsoleSystem.TERADRIVE -> listOf(ConsoleSystem.TERADRIVE, ConsoleSystem.MEGA_DRIVE, ConsoleSystem.GENESIS)
+        ConsoleSystem.SEGA_CD -> listOf(ConsoleSystem.SEGA_CD, ConsoleSystem.MEGA_CD)
+        ConsoleSystem.MEGA_CD -> listOf(ConsoleSystem.MEGA_CD, ConsoleSystem.SEGA_CD)
         ConsoleSystem.MASTER_SYSTEM -> listOf(ConsoleSystem.MASTER_SYSTEM, ConsoleSystem.MARK_III)
         ConsoleSystem.MARK_III -> listOf(ConsoleSystem.MARK_III, ConsoleSystem.MASTER_SYSTEM)
-        ConsoleSystem.SG_1000 -> listOf(ConsoleSystem.SG_1000, ConsoleSystem.SC_3000)
+        ConsoleSystem.SG_1000 -> listOf(ConsoleSystem.SG_1000, ConsoleSystem.SG_1000_II, ConsoleSystem.SC_3000)
+        ConsoleSystem.SG_1000_II -> listOf(ConsoleSystem.SG_1000_II, ConsoleSystem.SG_1000, ConsoleSystem.SC_3000)
         ConsoleSystem.SC_3000 -> listOf(ConsoleSystem.SC_3000, ConsoleSystem.SG_1000)
+        ConsoleSystem.PICO -> listOf(ConsoleSystem.PICO, ConsoleSystem.BEENA)
+        ConsoleSystem.BEENA -> listOf(ConsoleSystem.BEENA, ConsoleSystem.PICO)
         else -> listOf(platform)
     }
 
@@ -534,7 +548,7 @@ object BoxArtRepository {
                         names.add(p.removePrefix("Named_Boxarts/"))
                     }
                 }
-                val minCount = if (system == ConsoleSystem.PICO || system == ConsoleSystem.SC_3000) 5 else 25
+                val minCount = if (system.isPicoFamily || system == ConsoleSystem.SC_3000) 5 else 25
                 if (names.size < minCount) null else names.sorted().joinToString("\n")
             }
         }.onFailure { Log.w(TAG, "GitHub tree fetch failed for $system: ${it.message}") }.getOrNull()

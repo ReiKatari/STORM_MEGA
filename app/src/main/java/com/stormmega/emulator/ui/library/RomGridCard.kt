@@ -94,6 +94,15 @@ fun platformBadgeColors(platform: Int): Pair<Color, Color> = when (platform) {
     NativeCore.PLATFORM_SC_3000 -> Color(0xFF6D28D9) to Color.White
     NativeCore.PLATFORM_PICO -> Color(0xFFEC4899) to Color.White
     NativeCore.PLATFORM_NOMAD -> Color(0xFF0F766E) to Color.White
+    NativeCore.PLATFORM_MEGA_CD -> Color(0xFF7C3AED) to Color.White
+    NativeCore.PLATFORM_SG_1000_II -> Color(0xFFB45309) to Color.White
+    NativeCore.PLATFORM_BEENA -> Color(0xFFEC4899) to Color.White
+    NativeCore.PLATFORM_TERADRIVE -> Color(0xFF0284C7) to Color.White
+    NativeCore.PLATFORM_SYSTEM_E,
+    NativeCore.PLATFORM_SYSTEM_C,
+    NativeCore.PLATFORM_SYSTEM_C2,
+    NativeCore.PLATFORM_MEGA_TECH,
+    NativeCore.PLATFORM_MEGA_PLAY,
     NativeCore.PLATFORM_SEGA_ARCADE -> Color(0xFFEA580C) to Color.White
     else -> Color(0xFF059669) to Color.White
 }
@@ -234,7 +243,7 @@ fun RaTrophyBadge(
             )
             Spacer(Modifier.width(2.dp))
             Text(
-                text = "RA",
+                text = "RetroAchievements",
                 color = WatermelonColors.gold,
                 fontSize = fontSize,
                 fontWeight = FontWeight.ExtraBold,

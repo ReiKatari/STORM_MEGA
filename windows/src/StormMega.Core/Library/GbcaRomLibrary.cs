@@ -30,6 +30,15 @@ public enum GbcaPlatformFilter
     Nomad = 11,
     SegaArcade = 12,
     Favorites = 13,
+    MegaCd = 14,
+    Sg1000II = 15,
+    Beena = 16,
+    TeraDrive = 17,
+    SystemE = 18,
+    SystemC = 19,
+    SystemC2 = 20,
+    MegaTech = 21,
+    MegaPlay = 22,
 }
 
 public enum GbcaSortMode
@@ -409,7 +418,8 @@ public sealed partial class GbcaRomLibrary
             ".gg" => StormPlatform.GameGear,
             ".sg" => StormPlatform.Sg1000,
             ".sc" => StormPlatform.Sc3000,
-            ".pico" or ".bna" => StormPlatform.Pico,
+            ".pico" => StormPlatform.Pico,
+            ".bna" => StormPlatform.Beena,
             _ => StormPlatform.None,
         };
 
@@ -528,18 +538,26 @@ public sealed partial class GbcaRomLibrary
 
         q = filter switch
         {
-            GbcaPlatformFilter.Genesis => q.Where(r => r.Platform == StormPlatform.Genesis),
-            GbcaPlatformFilter.MegaDrive => q.Where(r => r.Platform == StormPlatform.MegaDrive),
-            GbcaPlatformFilter.SegaCd => q.Where(r => r.Platform == StormPlatform.SegaCd),
+            GbcaPlatformFilter.Genesis => q.Where(r => StormPlatform.Genesis.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.MegaDrive => q.Where(r => StormPlatform.MegaDrive.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.Nomad => q.Where(r => StormPlatform.Nomad.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.TeraDrive => q.Where(r => StormPlatform.TeraDrive.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.SegaCd => q.Where(r => StormPlatform.SegaCd.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.MegaCd => q.Where(r => StormPlatform.MegaCd.MatchesLinkedGroup(r.Platform)),
             GbcaPlatformFilter.Sega32X => q.Where(r => r.Platform == StormPlatform.Sega32X),
-            GbcaPlatformFilter.MasterSystem => q.Where(r => r.Platform == StormPlatform.MasterSystem),
-            GbcaPlatformFilter.MarkIII => q.Where(r => r.Platform == StormPlatform.MarkIII),
+            GbcaPlatformFilter.MasterSystem => q.Where(r => StormPlatform.MasterSystem.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.MarkIII => q.Where(r => StormPlatform.MarkIII.MatchesLinkedGroup(r.Platform)),
             GbcaPlatformFilter.GameGear => q.Where(r => r.Platform == StormPlatform.GameGear),
-            GbcaPlatformFilter.Sg1000 => q.Where(r => r.Platform == StormPlatform.Sg1000),
+            GbcaPlatformFilter.Sg1000 => q.Where(r => StormPlatform.Sg1000.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.Sg1000II => q.Where(r => StormPlatform.Sg1000II.MatchesLinkedGroup(r.Platform)),
             GbcaPlatformFilter.Sc3000 => q.Where(r => r.Platform == StormPlatform.Sc3000),
-            GbcaPlatformFilter.Pico => q.Where(r => r.Platform == StormPlatform.Pico),
-            GbcaPlatformFilter.Nomad => q.Where(r => r.Platform == StormPlatform.Nomad),
-            GbcaPlatformFilter.SegaArcade => q.Where(r => r.Platform == StormPlatform.SegaArcade),
+            GbcaPlatformFilter.Pico => q.Where(r => StormPlatform.Pico.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.Beena => q.Where(r => StormPlatform.Beena.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.SystemE => q.Where(r => r.Platform == StormPlatform.SystemE),
+            GbcaPlatformFilter.SystemC => q.Where(r => r.Platform == StormPlatform.SystemC),
+            GbcaPlatformFilter.SystemC2 => q.Where(r => r.Platform == StormPlatform.SystemC2),
+            GbcaPlatformFilter.MegaTech or GbcaPlatformFilter.SegaArcade => q.Where(r => r.Platform is StormPlatform.MegaTech or StormPlatform.SegaArcade),
+            GbcaPlatformFilter.MegaPlay => q.Where(r => r.Platform == StormPlatform.MegaPlay),
             GbcaPlatformFilter.Favorites => q.Where(r => r.IsFavorite),
             _ => q,
         };
@@ -715,12 +733,12 @@ public sealed partial class GbcaRomLibrary
         {
             var systemsToTry = rom.Platform switch
             {
-                StormPlatform.SegaCd => new[] { "mcd" },
+                StormPlatform.SegaCd or StormPlatform.MegaCd => new[] { "mcd" },
                 StormPlatform.Sega32X => new[] { "32x", "md" },
-                StormPlatform.MasterSystem or StormPlatform.MarkIII => new[] { "sms" },
+                StormPlatform.MasterSystem or StormPlatform.MarkIII or StormPlatform.SystemE => new[] { "sms" },
                 StormPlatform.GameGear => new[] { "gg" },
-                StormPlatform.Sg1000 or StormPlatform.Sc3000 => new[] { "sg1000" },
-                StormPlatform.Pico => new[] { "pico" },
+                StormPlatform.Sg1000 or StormPlatform.Sg1000II or StormPlatform.Sc3000 => new[] { "sg1000" },
+                StormPlatform.Pico or StormPlatform.Beena => new[] { "pico" },
                 _ => new[] { "md" },
             };
 
@@ -972,12 +990,12 @@ public sealed partial class GbcaRomLibrary
     {
         var systemsToTry = platform switch
         {
-            StormPlatform.SegaCd => new[] { "mcd" },
+            StormPlatform.SegaCd or StormPlatform.MegaCd => new[] { "mcd" },
             StormPlatform.Sega32X => new[] { "32x", "md" },
-            StormPlatform.MasterSystem or StormPlatform.MarkIII => new[] { "sms" },
+            StormPlatform.MasterSystem or StormPlatform.MarkIII or StormPlatform.SystemE => new[] { "sms" },
             StormPlatform.GameGear => new[] { "gg" },
-            StormPlatform.Sg1000 or StormPlatform.Sc3000 => new[] { "sg1000" },
-            StormPlatform.Pico => new[] { "pico" },
+            StormPlatform.Sg1000 or StormPlatform.Sg1000II or StormPlatform.Sc3000 => new[] { "sg1000" },
+            StormPlatform.Pico or StormPlatform.Beena => new[] { "pico" },
             _ => new[] { "md" },
         };
 

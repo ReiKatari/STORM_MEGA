@@ -82,8 +82,8 @@ enum class GbcaSkinId(
     // 3. Sega CD / Mega-CD (10 editions)
     SCD_MODEL1("scd_model1", ConsoleSystem.SEGA_CD, "Sega CD Model 1 Front-Loader"),
     SCD_MODEL2("scd_model2", ConsoleSystem.SEGA_CD, "Sega CD Model 2 Sidecar"),
-    MCD_MODEL1_JP("mcd_model1_jp", ConsoleSystem.SEGA_CD, "Mega-CD Model 1 JP"),
-    MCD_MODEL2_PAL("mcd_model2_pal", ConsoleSystem.SEGA_CD, "Mega-CD 2 PAL"),
+    MCD_MODEL1_JP("mcd_model1_jp", ConsoleSystem.MEGA_CD, "Mega-CD Model 1 JP"),
+    MCD_MODEL2_PAL("mcd_model2_pal", ConsoleSystem.MEGA_CD, "Mega-CD 2 PAL"),
     SCD_CDX("scd_cdx", ConsoleSystem.SEGA_CD, "Sega CDX / Multi-Mega"),
     SCD_WONDERMEGA_M1("scd_wondermega_m1", ConsoleSystem.SEGA_CD, "WonderMega RG-M1"),
     SCD_WONDERMEGA_M2("scd_wondermega_m2", ConsoleSystem.SEGA_CD, "WonderMega RG-M2"),
@@ -141,8 +141,8 @@ enum class GbcaSkinId(
 
     // 8. Sega SG-1000 / II (10 editions)
     SG1000_I("sg1000_i", ConsoleSystem.SG_1000, "SG-1000 Model I Cream & Maroon"),
-    SG1000_II("sg1000_ii", ConsoleSystem.SG_1000, "SG-1000 II Black & Red"),
-    SG1000_II_WHITE("sg1000_ii_white", ConsoleSystem.SG_1000, "SG-1000 II Pearl Ivory"),
+    SG1000_II("sg1000_ii", ConsoleSystem.SG_1000_II, "SG-1000 II Black & Red"),
+    SG1000_II_WHITE("sg1000_ii_white", ConsoleSystem.SG_1000_II, "SG-1000 II Pearl Ivory"),
     OTHELLO_MULTIVISION("sg1000_multivision", ConsoleSystem.SG_1000, "Othello Multivision FG-1000"),
     OTHELLO_FG2000("sg1000_fg2000", ConsoleSystem.SG_1000, "Othello Multivision FG-2000"),
     SG1000_CARD_CATCHER("sg1000_card", ConsoleSystem.SG_1000, "SG-1000 Card Catcher Steel"),
@@ -168,8 +168,8 @@ enum class GbcaSkinId(
     PICO_PINK("pico_pink", ConsoleSystem.PICO, "Sega Pico Pastel Pink"),
     PICO_RED_JP("pico_red_jp", ConsoleSystem.PICO, "Kids Computer Pico Red"),
     PICO_TEAL("pico_teal", ConsoleSystem.PICO, "Sega Pico Sonic Teal"),
-    BEENA_WHITE("pico_beena_white", ConsoleSystem.PICO, "Advanced Pico Beena White"),
-    BEENA_BLUE("pico_beena_blue", ConsoleSystem.PICO, "Advanced Pico Beena Sky Blue"),
+    BEENA_WHITE("pico_beena_white", ConsoleSystem.BEENA, "Advanced Pico Beena White"),
+    BEENA_BLUE("pico_beena_blue", ConsoleSystem.BEENA, "Advanced Pico Beena Sky Blue"),
     PICO_ANPANMAN("pico_amber", ConsoleSystem.PICO, "Pico Sunny Orange"),
     PICO_STORM_AURORA("pico_storm_aurora", ConsoleSystem.PICO, "STORM Pico Aurora"),
     PICO_STORM_CANDY("pico_storm_candy", ConsoleSystem.PICO, "STORM Pico Bubblegum"),
@@ -179,8 +179,8 @@ enum class GbcaSkinId(
     NOMAD_BLACK("nomad_black", ConsoleSystem.NOMAD, "Sega Nomad Classic Black"),
     NOMAD_SMOKE("nomad_smoke", ConsoleSystem.NOMAD, "Sega Nomad Translucent Smoke"),
     NOMAD_BLUE("nomad_blue", ConsoleSystem.NOMAD, "Sega Nomad Genesis Blue"),
-    TERADRIVE_BLK("nomad_teradrive_blk", ConsoleSystem.NOMAD, "Sega TeraDrive Charcoal"),
-    TERADRIVE_WHT("nomad_teradrive_wht", ConsoleSystem.NOMAD, "Sega TeraDrive Ivory"),
+    TERADRIVE_BLK("nomad_teradrive_blk", ConsoleSystem.TERADRIVE, "Sega TeraDrive Charcoal"),
+    TERADRIVE_WHT("nomad_teradrive_wht", ConsoleSystem.TERADRIVE, "Sega TeraDrive Ivory"),
     MEGAJET_BLACK("nomad_megajet", ConsoleSystem.NOMAD, "Sega Mega Jet"),
     NOMAD_CLEAR_PURPLE("nomad_clear_purple", ConsoleSystem.NOMAD, "Sega Nomad Clear Violet"),
     NOMAD_STORM_AURORA("nomad_storm_aurora", ConsoleSystem.NOMAD, "STORM Nomad Aurora"),
@@ -188,16 +188,16 @@ enum class GbcaSkinId(
     NOMAD_STORM_NEON("nomad_storm_neon", ConsoleSystem.NOMAD, "STORM Nomad Neon Pulse"),
 
     // 12. Sega Arcade (10 editions)
-    ARC_MEGATECH("arc_megatech", ConsoleSystem.SEGA_ARCADE, "Mega-Tech Arcade Cabinet"),
-    ARC_MEGAPLAY("arc_megaplay", ConsoleSystem.SEGA_ARCADE, "Mega Play Arcade"),
-    ARC_SYSTEM_C2("arc_system_c2", ConsoleSystem.SEGA_ARCADE, "Sega System C / C2"),
-    ARC_SYSTEM_E("arc_system_e", ConsoleSystem.SEGA_ARCADE, "Sega System E Candy"),
-    ARC_ASTRO_CITY("arc_astro_city", ConsoleSystem.SEGA_ARCADE, "Astro City White & Green"),
-    ARC_NEW_ASTRO("arc_new_astro", ConsoleSystem.SEGA_ARCADE, "New Astro City Pink"),
-    ARC_BLAST_CITY("arc_blast_city", ConsoleSystem.SEGA_ARCADE, "Blast City Cobalt"),
-    ARC_STORM_AURORA("arc_storm_aurora", ConsoleSystem.SEGA_ARCADE, "STORM Arcade Aurora"),
-    ARC_STORM_AMBER("arc_storm_amber", ConsoleSystem.SEGA_ARCADE, "STORM Arcade Amber CRT"),
-    ARC_STORM_CRIMSON("arc_storm_crimson", ConsoleSystem.SEGA_ARCADE, "STORM Arcade Crimson");
+    ARC_MEGATECH("arc_megatech", ConsoleSystem.MEGA_TECH, "Mega-Tech Arcade Cabinet"),
+    ARC_MEGAPLAY("arc_megaplay", ConsoleSystem.MEGA_PLAY, "Mega Play Arcade"),
+    ARC_SYSTEM_C2("arc_system_c2", ConsoleSystem.SYSTEM_C2, "Sega System C / C2"),
+    ARC_SYSTEM_E("arc_system_e", ConsoleSystem.SYSTEM_E, "Sega System E Candy"),
+    ARC_ASTRO_CITY("arc_astro_city", ConsoleSystem.SYSTEM_C, "Astro City White & Green"),
+    ARC_NEW_ASTRO("arc_new_astro", ConsoleSystem.SYSTEM_C, "New Astro City Pink"),
+    ARC_BLAST_CITY("arc_blast_city", ConsoleSystem.MEGA_TECH, "Blast City Cobalt"),
+    ARC_STORM_AURORA("arc_storm_aurora", ConsoleSystem.MEGA_TECH, "STORM Arcade Aurora"),
+    ARC_STORM_AMBER("arc_storm_amber", ConsoleSystem.MEGA_PLAY, "STORM Arcade Amber CRT"),
+    ARC_STORM_CRIMSON("arc_storm_crimson", ConsoleSystem.SYSTEM_C2, "STORM Arcade Crimson");
 
     fun localizedLabel(context: Context): String {
         if (labelRes != 0) return context.getString(labelRes)
@@ -216,8 +216,11 @@ enum class GbcaSkinId(
                 ?: NONE
         }
 
-        fun forSystem(system: ConsoleSystem): List<GbcaSkinId> =
-            listOf(NONE) + entries.filter { it.system == system }
+        fun forSystem(system: ConsoleSystem): List<GbcaSkinId> {
+            val direct = entries.filter { it.system == system }
+            val linked = entries.filter { it.system != null && it.system != system && (it.system.matchesLinkedGroup(system) || (system.isArcadeSystem && it.system.isArcadeSystem)) }
+            return listOf(NONE) + direct + linked
+        }
     }
 }
 
@@ -458,8 +461,8 @@ fun computeGameViewportRect(
     }
 
     if (preset == 1) {
-        val maxFitW = cw * (if (isLandscape) 0.62f else 0.96f)
-        val maxFitH = ch * (if (isLandscape) 0.90f else 0.44f)
+        val maxFitW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.96f
+        val maxFitH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.44f
         var targetW: Float
         var targetH: Float
         if (maxFitW / maxFitH > srcAspect) {
@@ -474,14 +477,14 @@ fun computeGameViewportRect(
             targetW = srcW * intScale
             targetH = srcH * intScale
         }
-        val left = originX + (cw - targetW) / 2f
-        val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
+        val left = if (isLandscape) (containerW.toFloat() - targetW) / 2f else originX + (cw - targetW) / 2f
+        val top = if (isLandscape) (containerH.toFloat() - targetH) / 2f else originY + (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 
     if (skinId == GbcaSkinId.NONE) {
-        val availW = cw * (if (isLandscape) 0.62f else 0.94f)
-        val availH = ch * (if (isLandscape) 0.86f else 0.43f)
+        val availW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.94f
+        val availH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.43f
         var targetW: Float
         var targetH: Float
         if (availW / availH > srcAspect) {
@@ -496,8 +499,8 @@ fun computeGameViewportRect(
             targetW = srcW * intScale
             targetH = srcH * intScale
         }
-        val left = originX + (cw - targetW) / 2f
-        val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.095f).coerceAtLeast(24f)
+        val left = if (isLandscape) (containerW.toFloat() - targetW) / 2f else originX + (cw - targetW) / 2f
+        val top = if (isLandscape) (containerH.toFloat() - targetH) / 2f else originY + (ch * 0.095f).coerceAtLeast(24f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 

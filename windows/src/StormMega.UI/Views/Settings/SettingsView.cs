@@ -930,15 +930,19 @@ public class SettingsView : Grid
             GbcaLoc.T("FsrQuality0"),
             GbcaLoc.T("FsrQuality1"),
             GbcaLoc.T("FsrQuality2"),
-            GbcaLoc.T("FsrQuality3")
+            GbcaLoc.T("FsrQuality3"),
+            GbcaLoc.T("FsrQuality4"),
+            GbcaLoc.T("FsrQuality5")
         ],
         [
             GbcaLoc.T("FsrQuality0Desc"),
             GbcaLoc.T("FsrQuality1Desc"),
             GbcaLoc.T("FsrQuality2Desc"),
-            GbcaLoc.T("FsrQuality3Desc")
+            GbcaLoc.T("FsrQuality3Desc"),
+            GbcaLoc.T("FsrQuality4Desc"),
+            GbcaLoc.T("FsrQuality5Desc")
         ],
-        Math.Clamp(s.FsrQualityMode, 0, 3), i =>
+        Math.Clamp(s.FsrQualityMode, 0, 5), i =>
         {
             s.FsrQualityMode = i;
             if (canTuneFsr && interlockBannerText != null)
@@ -1292,7 +1296,7 @@ public class SettingsView : Grid
         string baseText = s.VideoFilter == StormVideoFilter.Fsr3
             ? GbcaLoc.T("FsrInterlockActiveFsr3")
             : GbcaLoc.T("FsrInterlockActiveFsr1");
-        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
+        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
         string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
         return s.FrameGeneration
             ? $"{summary} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
@@ -1652,7 +1656,7 @@ public class SettingsView : Grid
     {
         var s = StormMegaUiState.Instance.Settings;
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecSkins")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; StormMegaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; if (v) { s.GetOverlayProfileForPlatform(StormPlatform.None).BezelTheme = SystemBezelTheme.None; } StormMegaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         foreach (var plat in StormMegaSkinCatalog.AllPlatforms)
         {
             var pSkins = StormMegaSkinCatalog.ForPlatform(plat);

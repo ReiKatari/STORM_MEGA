@@ -143,6 +143,15 @@ fun platformCoverPillColor(platform: Int): Color = when (platform) {
     ru.stormgames.mega.NativeCore.PLATFORM_SC_3000 -> Color(0xD96D28D9)
     ru.stormgames.mega.NativeCore.PLATFORM_PICO -> Color(0xD9EC4899)
     ru.stormgames.mega.NativeCore.PLATFORM_NOMAD -> Color(0xD90F766E)
+    ru.stormgames.mega.NativeCore.PLATFORM_MEGA_CD -> Color(0xD97C3AED)
+    ru.stormgames.mega.NativeCore.PLATFORM_SG_1000_II -> Color(0xD9B45309)
+    ru.stormgames.mega.NativeCore.PLATFORM_BEENA -> Color(0xD9EC4899)
+    ru.stormgames.mega.NativeCore.PLATFORM_TERADRIVE -> Color(0xD90284C7)
+    ru.stormgames.mega.NativeCore.PLATFORM_SYSTEM_E,
+    ru.stormgames.mega.NativeCore.PLATFORM_SYSTEM_C,
+    ru.stormgames.mega.NativeCore.PLATFORM_SYSTEM_C2,
+    ru.stormgames.mega.NativeCore.PLATFORM_MEGA_TECH,
+    ru.stormgames.mega.NativeCore.PLATFORM_MEGA_PLAY,
     ru.stormgames.mega.NativeCore.PLATFORM_SEGA_ARCADE -> Color(0xD9EA580C)
     else -> Color(0xD92563EB)
 }

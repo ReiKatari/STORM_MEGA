@@ -207,6 +207,7 @@ fun ConsoleSkinPickerDialog(
                             } else {
                                 GbcaPrefs.setSkinKey(activeTab, skin.key)
                                 GbcaPrefs.setConsoleSkinEnabled(true)
+                                GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
                             }
                         }
                         .padding(8.dp),
@@ -273,12 +274,12 @@ private fun SkinMiniPreview(
         val hPx = with(density) { maxHeight.toPx() }.toInt().coerceAtLeast(1)
         val natW = when (system) {
             ConsoleSystem.GAME_GEAR -> 160
-            ConsoleSystem.MASTER_SYSTEM, ConsoleSystem.MARK_III, ConsoleSystem.SG_1000, ConsoleSystem.SC_3000 -> 256
+            ConsoleSystem.MASTER_SYSTEM, ConsoleSystem.MARK_III, ConsoleSystem.SG_1000, ConsoleSystem.SG_1000_II, ConsoleSystem.SC_3000, ConsoleSystem.SYSTEM_E -> 256
             else -> 320
         }
         val natH = when (system) {
             ConsoleSystem.GAME_GEAR -> 144
-            ConsoleSystem.MASTER_SYSTEM, ConsoleSystem.MARK_III, ConsoleSystem.SG_1000, ConsoleSystem.SC_3000 -> 192
+            ConsoleSystem.MASTER_SYSTEM, ConsoleSystem.MARK_III, ConsoleSystem.SG_1000, ConsoleSystem.SG_1000_II, ConsoleSystem.SC_3000, ConsoleSystem.SYSTEM_E -> 192
             else -> 224
         }
         val rect = remember(wPx, hPx, system, skinId) {

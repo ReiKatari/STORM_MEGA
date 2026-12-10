@@ -495,7 +495,7 @@ fun VirtualGamepadOverlay(
     val isTwoBtn = system.isTwoButtonSystem
     val isPico = system == ConsoleSystem.PICO
     val isSc3k = system == ConsoleSystem.SC_3000
-    val isArcade = system == ConsoleSystem.SEGA_ARCADE
+    val isArcade = system.isArcadeSystem
     val showShoulders = !isSixBtn && !isTwoBtn && !isPico && !isSc3k && profile.showShoulders
     val rightStickMapping = remember(profile.rightStickMapping) { RightStickMapping.fromKey(profile.rightStickMapping) }
 

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_MEGA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_MEGA/releases/tag/1.0.0">Релиз STORM MEGA 1.0.0</a> -
+  <a href="https://github.com/ReiKatari/STORM_MEGA/releases/tag/1.1.0">Релиз STORM MEGA 1.0.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_MEGA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>

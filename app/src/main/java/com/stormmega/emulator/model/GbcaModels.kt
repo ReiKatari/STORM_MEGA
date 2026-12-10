@@ -3,55 +3,91 @@ package com.stormmega.emulator.model
 import kotlinx.serialization.Serializable
 import ru.stormgames.mega.NativeCore
 
-enum class ConsoleSystem(val label: String, val shortLabel: String, val platformId: Int) {
-    GENESIS("Sega Genesis", "GEN", NativeCore.PLATFORM_GENESIS),
-    MEGA_DRIVE("Sega Mega Drive", "MD", NativeCore.PLATFORM_MEGA_DRIVE),
-    SEGA_CD("Sega CD / Mega-CD", "CD", NativeCore.PLATFORM_SEGA_CD),
-    SEGA_32X("Sega 32X", "32X", NativeCore.PLATFORM_SEGA_32X),
-    MASTER_SYSTEM("Sega Master System", "SMS", NativeCore.PLATFORM_MASTER_SYSTEM),
-    MARK_III("Sega Mark III", "MK3", NativeCore.PLATFORM_MARK_III),
-    GAME_GEAR("Sega Game Gear", "GG", NativeCore.PLATFORM_GAME_GEAR),
-    SG_1000("Sega SG-1000 / II", "SG", NativeCore.PLATFORM_SG_1000),
-    SC_3000("Sega SC-3000", "SC", NativeCore.PLATFORM_SC_3000),
-    PICO("Sega Pico / Beena", "PICO", NativeCore.PLATFORM_PICO),
-    NOMAD("Sega Nomad / TeraDrive", "NMD", NativeCore.PLATFORM_NOMAD),
-    SEGA_ARCADE("Sega Arcade", "ARC", NativeCore.PLATFORM_SEGA_ARCADE);
+enum class ConsoleSystem(
+    val label: String,
+    val shortLabel: String,
+    val platformId: Int,
+    val linkedGroup: String,
+) {
+    GENESIS("Sega Genesis", "Sega Genesis", NativeCore.PLATFORM_GENESIS, "sega_md_genesis"),
+    MEGA_DRIVE("Sega Mega Drive", "Sega Mega Drive", NativeCore.PLATFORM_MEGA_DRIVE, "sega_md_genesis"),
+    NOMAD("Sega Nomad", "Sega Nomad", NativeCore.PLATFORM_NOMAD, "sega_md_genesis"),
+    TERADRIVE("Sega TeraDrive", "Sega TeraDrive", NativeCore.PLATFORM_TERADRIVE, "sega_md_genesis"),
+    SEGA_CD("Sega CD", "Sega CD", NativeCore.PLATFORM_SEGA_CD, "sega_cd_megacd"),
+    MEGA_CD("Sega Mega-CD", "Sega Mega-CD", NativeCore.PLATFORM_MEGA_CD, "sega_cd_megacd"),
+    SEGA_32X("Sega 32X", "Sega 32X", NativeCore.PLATFORM_SEGA_32X, "sega_32x"),
+    MASTER_SYSTEM("Sega Master System", "Sega Master System", NativeCore.PLATFORM_MASTER_SYSTEM, "sega_sms_mk3"),
+    MARK_III("Sega Mark III", "Sega Mark III", NativeCore.PLATFORM_MARK_III, "sega_sms_mk3"),
+    GAME_GEAR("Sega Game Gear", "Sega Game Gear", NativeCore.PLATFORM_GAME_GEAR, "sega_game_gear"),
+    SG_1000("Sega SG-1000", "Sega SG-1000", NativeCore.PLATFORM_SG_1000, "sega_sg1000"),
+    SG_1000_II("Sega SG-1000 II", "Sega SG-1000 II", NativeCore.PLATFORM_SG_1000_II, "sega_sg1000"),
+    SC_3000("Sega SC-3000", "Sega SC-3000", NativeCore.PLATFORM_SC_3000, "sega_sc3000"),
+    PICO("Sega Pico", "Sega Pico", NativeCore.PLATFORM_PICO, "sega_pico_beena"),
+    BEENA("Sega Beena", "Sega Beena", NativeCore.PLATFORM_BEENA, "sega_pico_beena"),
+    SYSTEM_E("Sega System E", "Sega System E", NativeCore.PLATFORM_SYSTEM_E, "sega_system_e"),
+    SYSTEM_C("Sega System C", "Sega System C", NativeCore.PLATFORM_SYSTEM_C, "sega_system_c"),
+    SYSTEM_C2("Sega System C2", "Sega System C2", NativeCore.PLATFORM_SYSTEM_C2, "sega_system_c2"),
+    MEGA_TECH("Sega Mega-Tech", "Sega Mega-Tech", NativeCore.PLATFORM_MEGA_TECH, "sega_mega_tech"),
+    MEGA_PLAY("Sega Mega Play", "Sega Mega Play", NativeCore.PLATFORM_MEGA_PLAY, "sega_mega_play");
+
+    val isArcadeSystem: Boolean
+        get() = this == SYSTEM_E || this == SYSTEM_C || this == SYSTEM_C2 ||
+            this == MEGA_TECH || this == MEGA_PLAY
 
     val isSixButtonSystem: Boolean
-        get() = this == GENESIS || this == MEGA_DRIVE || this == SEGA_CD ||
-            this == SEGA_32X || this == NOMAD || this == SEGA_ARCADE
+        get() = this == GENESIS || this == MEGA_DRIVE || this == NOMAD || this == TERADRIVE ||
+            this == SEGA_CD || this == MEGA_CD || this == SEGA_32X ||
+            this == SYSTEM_C || this == SYSTEM_C2 || this == MEGA_TECH || this == MEGA_PLAY
 
     val isTwoButtonSystem: Boolean
-        get() = this == MASTER_SYSTEM || this == MARK_III || this == SG_1000 || this == GAME_GEAR
+        get() = this == MASTER_SYSTEM || this == MARK_III || this == SG_1000 ||
+            this == SG_1000_II || this == GAME_GEAR || this == SYSTEM_E
+
+    val isPicoFamily: Boolean
+        get() = this == PICO || this == BEENA
+
+    val isCdSystem: Boolean
+        get() = this == SEGA_CD || this == MEGA_CD
 
     val nativeWidth: Int
         get() = when (this) {
             GAME_GEAR -> 160
-            MASTER_SYSTEM, MARK_III, SG_1000, SC_3000 -> 256
+            MASTER_SYSTEM, MARK_III, SG_1000, SG_1000_II, SC_3000, SYSTEM_E -> 256
             else -> 320
         }
 
     val nativeHeight: Int
         get() = when (this) {
             GAME_GEAR -> 144
-            MASTER_SYSTEM, MARK_III, SG_1000, SC_3000 -> 192
+            MASTER_SYSTEM, MARK_III, SG_1000, SG_1000_II, SC_3000, SYSTEM_E -> 192
             else -> 224
         }
+
+    fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
+        this == other || linkedGroup == other.linkedGroup
 
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem = when (platform) {
             NativeCore.PLATFORM_GENESIS -> GENESIS
             NativeCore.PLATFORM_MEGA_DRIVE -> MEGA_DRIVE
+            NativeCore.PLATFORM_NOMAD -> NOMAD
+            NativeCore.PLATFORM_TERADRIVE -> TERADRIVE
             NativeCore.PLATFORM_SEGA_CD -> SEGA_CD
+            NativeCore.PLATFORM_MEGA_CD -> MEGA_CD
             NativeCore.PLATFORM_SEGA_32X -> SEGA_32X
             NativeCore.PLATFORM_MASTER_SYSTEM -> MASTER_SYSTEM
             NativeCore.PLATFORM_MARK_III -> MARK_III
             NativeCore.PLATFORM_GAME_GEAR -> GAME_GEAR
             NativeCore.PLATFORM_SG_1000 -> SG_1000
+            NativeCore.PLATFORM_SG_1000_II -> SG_1000_II
             NativeCore.PLATFORM_SC_3000 -> SC_3000
             NativeCore.PLATFORM_PICO -> PICO
-            NativeCore.PLATFORM_NOMAD -> NOMAD
-            NativeCore.PLATFORM_SEGA_ARCADE -> SEGA_ARCADE
+            NativeCore.PLATFORM_BEENA -> BEENA
+            NativeCore.PLATFORM_SYSTEM_E -> SYSTEM_E
+            NativeCore.PLATFORM_SYSTEM_C -> SYSTEM_C
+            NativeCore.PLATFORM_SYSTEM_C2 -> SYSTEM_C2
+            NativeCore.PLATFORM_MEGA_TECH, NativeCore.PLATFORM_SEGA_ARCADE -> MEGA_TECH
+            NativeCore.PLATFORM_MEGA_PLAY -> MEGA_PLAY
             else -> MEGA_DRIVE
         }
     }
@@ -65,18 +101,59 @@ enum class RomFilter {
     HAS_SAVES,
     GENESIS,
     MEGA_DRIVE,
+    NOMAD,
+    TERADRIVE,
     SEGA_CD,
+    MEGA_CD,
     SEGA_32X,
     MASTER_SYSTEM,
     MARK_III,
     GAME_GEAR,
     SG_1000,
+    SG_1000_II,
     SC_3000,
     PICO,
-    NOMAD,
-    SEGA_ARCADE,
+    BEENA,
+    SYSTEM_E,
+    SYSTEM_C,
+    SYSTEM_C2,
+    MEGA_TECH,
+    MEGA_PLAY,
     RUS_TRANSLATIONS,
-    RETRO_ACHIEVEMENTS,
+    RETRO_ACHIEVEMENTS;
+
+    val targetSystem: ConsoleSystem?
+        get() = when (this) {
+            GENESIS -> ConsoleSystem.GENESIS
+            MEGA_DRIVE -> ConsoleSystem.MEGA_DRIVE
+            NOMAD -> ConsoleSystem.NOMAD
+            TERADRIVE -> ConsoleSystem.TERADRIVE
+            SEGA_CD -> ConsoleSystem.SEGA_CD
+            MEGA_CD -> ConsoleSystem.MEGA_CD
+            SEGA_32X -> ConsoleSystem.SEGA_32X
+            MASTER_SYSTEM -> ConsoleSystem.MASTER_SYSTEM
+            MARK_III -> ConsoleSystem.MARK_III
+            GAME_GEAR -> ConsoleSystem.GAME_GEAR
+            SG_1000 -> ConsoleSystem.SG_1000
+            SG_1000_II -> ConsoleSystem.SG_1000_II
+            SC_3000 -> ConsoleSystem.SC_3000
+            PICO -> ConsoleSystem.PICO
+            BEENA -> ConsoleSystem.BEENA
+            SYSTEM_E -> ConsoleSystem.SYSTEM_E
+            SYSTEM_C -> ConsoleSystem.SYSTEM_C
+            SYSTEM_C2 -> ConsoleSystem.SYSTEM_C2
+            MEGA_TECH -> ConsoleSystem.MEGA_TECH
+            MEGA_PLAY -> ConsoleSystem.MEGA_PLAY
+            else -> null
+        }
+
+    val linkedGroup: String?
+        get() = targetSystem?.linkedGroup
+
+    fun matchesPlatform(platform: Int): Boolean {
+        val group = linkedGroup ?: return true
+        return ConsoleSystem.fromPlatform(platform).linkedGroup == group
+    }
 }
 
 enum class RomSortMode {
@@ -158,7 +235,7 @@ data class OrientationControlsLayout(
         fun defaultPortrait(system: ConsoleSystem = ConsoleSystem.MEGA_DRIVE): OrientationControlsLayout {
             val qy = 0.048f
             return when (system) {
-                ConsoleSystem.PICO -> OrientationControlsLayout(
+                ConsoleSystem.PICO, ConsoleSystem.BEENA -> OrientationControlsLayout(
                     dpadPos = CustomControlPos(0.185f, 0.765f, 1.0f),
                     abPos = CustomControlPos(0.815f, 0.785f, 1.0f),
                     btnAPos = CustomControlPos(0.730f, 0.805f, 1.0f),
@@ -225,7 +302,7 @@ data class OrientationControlsLayout(
 
         fun defaultLandscape(system: ConsoleSystem = ConsoleSystem.MEGA_DRIVE): OrientationControlsLayout {
             return when (system) {
-                ConsoleSystem.PICO -> OrientationControlsLayout(
+                ConsoleSystem.PICO, ConsoleSystem.BEENA -> OrientationControlsLayout(
                     dpadPos = CustomControlPos(0.095f, 0.650f, 1.0f),
                     abPos = CustomControlPos(0.900f, 0.700f, 1.0f),
                     btnAPos = CustomControlPos(0.840f, 0.735f, 1.0f),
@@ -293,7 +370,7 @@ data class SystemOverlayProfile(
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "",
-    val shaderOverlay: Int = NativeCore.FILTER_CRT_SCANLINES,
+    val shaderOverlay: Int = NativeCore.FILTER_NEAREST,
     val retroArchShaderPath: String = "",
     val bezelStyle: String = "none",
     val customBezelPath: String = "",
@@ -324,7 +401,7 @@ data class SystemOverlayProfile(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.28f, widthFraction = 0.94f, heightFraction = 0.40f, aspectMode = 0, rotationDeg = 0,
     ),
     val landscapeScreen: ScreenRectConfig = ScreenRectConfig(
-        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.62f, heightFraction = 0.86f, aspectMode = 0, rotationDeg = 0,
+        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 1.0f, heightFraction = 1.0f, aspectMode = 0, rotationDeg = 0,
     ),
     val portraitControls: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(),
     val landscapeControls: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),
@@ -362,21 +439,7 @@ data class RomEntry(
 ) {
     val consoleSystem: ConsoleSystem get() = ConsoleSystem.fromPlatform(platform)
 
-    val platformLabel: String get() = when (platform) {
-        NativeCore.PLATFORM_GENESIS -> "GEN"
-        NativeCore.PLATFORM_MEGA_DRIVE -> "MD"
-        NativeCore.PLATFORM_SEGA_CD -> "MCD"
-        NativeCore.PLATFORM_SEGA_32X -> "32X"
-        NativeCore.PLATFORM_MASTER_SYSTEM -> "SMS"
-        NativeCore.PLATFORM_MARK_III -> "MK3"
-        NativeCore.PLATFORM_GAME_GEAR -> "GG"
-        NativeCore.PLATFORM_SG_1000 -> "SG"
-        NativeCore.PLATFORM_SC_3000 -> "SC"
-        NativeCore.PLATFORM_PICO -> "PICO"
-        NativeCore.PLATFORM_NOMAD -> "NMD"
-        NativeCore.PLATFORM_SEGA_ARCADE -> "ARC"
-        else -> "MD"
-    }
+    val platformLabel: String get() = ConsoleSystem.fromPlatform(platform).label
 
     val fileExtension: String get() {
         val ext = fileName.substringAfterLast('.', "").trim()
@@ -454,7 +517,7 @@ data class GbcaCoreConfig(
     val resolutionScale: Int = 1,
     val upscaleMode: Int = NativeCore.UPSCALE_NONE,
     val fsrSharpness: Int = 65,
-    val fsrQualityMode: Int = 0,
+    val fsrQualityMode: Int = 1,
     val frameGenerationEnabled: Boolean = false,
     val depth3dMode: Int = 0,
     val depth3dStrength: Int = 50,

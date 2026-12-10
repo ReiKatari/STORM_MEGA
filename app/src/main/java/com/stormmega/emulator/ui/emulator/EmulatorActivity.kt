@@ -1341,7 +1341,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             NativeCore.nativeSetPostProcess(
                 fsrMode,
                 cfg.fsrSharpness.coerceIn(0, 100) / 100f,
-                cfg.fsrQualityMode.coerceIn(0, 3),
+                cfg.fsrQualityMode.coerceIn(0, 5),
                 cfg.frameGenerationEnabled,
             )
         }

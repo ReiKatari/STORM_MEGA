@@ -206,30 +206,51 @@ fun StormGamesWorldScreen(
 
     val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByUri) {
         when (selectedTab) {
-            SgwStoreTab.UPDATES -> snapshot.updates.map { upd ->
-                SgwDisplayItem(
-                    key = "upd_${upd.localRom.uriString}_${upd.remoteEntry.entryKey}",
-                    entry = upd.remoteEntry,
-                    installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
-                    updateCandidate = upd,
-                )
-            }
+            SgwStoreTab.UPDATES -> snapshot.updates
+                .distinctBy { upd ->
+                    val r = upd.remoteEntry
+                    val tr = SgwVersionMatcher.isTranslatedCatalogEntry(r)
+                    "${r.platform.name}|${if (r.id > 0) r.id else r.normalizedTitle}|$tr|${if (tr) r.translationReleaseId ?: 0 else 0}"
+                }
+                .map { upd ->
+                    SgwDisplayItem(
+                        key = "upd_${upd.remoteEntry.entryKey}",
+                        entry = upd.remoteEntry,
+                        installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
+                        updateCandidate = upd,
+                    )
+                }
             else -> {
+                val targetPlat: SgwPlatform? = when (selectedTab) {
+                    SgwStoreTab.GENESIS -> SgwPlatform.GENESIS
+                    SgwStoreTab.MEGA_DRIVE -> SgwPlatform.MEGA_DRIVE
+                    SgwStoreTab.SEGA_CD -> SgwPlatform.SEGA_CD
+                    SgwStoreTab.MEGA_CD -> SgwPlatform.MEGA_CD
+                    SgwStoreTab.SEGA_32X -> SgwPlatform.SEGA_32X
+                    SgwStoreTab.MASTER_SYSTEM -> SgwPlatform.MASTER_SYSTEM
+                    SgwStoreTab.MARK_III -> SgwPlatform.MARK_III
+                    SgwStoreTab.GAME_GEAR -> SgwPlatform.GAME_GEAR
+                    SgwStoreTab.SG_1000 -> SgwPlatform.SG_1000
+                    SgwStoreTab.SG_1000_II -> SgwPlatform.SG_1000_II
+                    SgwStoreTab.SC_3000 -> SgwPlatform.SC_3000
+                    SgwStoreTab.PICO -> SgwPlatform.PICO
+                    SgwStoreTab.BEENA -> SgwPlatform.BEENA
+                    SgwStoreTab.NOMAD -> SgwPlatform.NOMAD
+                    SgwStoreTab.TERADRIVE -> SgwPlatform.TERADRIVE
+                    SgwStoreTab.SYSTEM_E -> SgwPlatform.SYSTEM_E
+                    SgwStoreTab.SYSTEM_C -> SgwPlatform.SYSTEM_C
+                    SgwStoreTab.SYSTEM_C2 -> SgwPlatform.SYSTEM_C2
+                    SgwStoreTab.MEGA_TECH -> SgwPlatform.MEGA_TECH
+                    SgwStoreTab.MEGA_PLAY -> SgwPlatform.MEGA_PLAY
+                    else -> null
+                }
                 val list = when (selectedTab) {
-                    SgwStoreTab.GENESIS -> snapshot.gamesFor(SgwPlatform.GENESIS)
-                    SgwStoreTab.MEGA_DRIVE -> snapshot.gamesFor(SgwPlatform.MEGA_DRIVE)
-                    SgwStoreTab.SEGA_CD -> snapshot.gamesFor(SgwPlatform.SEGA_CD)
-                    SgwStoreTab.SEGA_32X -> snapshot.gamesFor(SgwPlatform.SEGA_32X)
-                    SgwStoreTab.MASTER_SYSTEM -> snapshot.gamesFor(SgwPlatform.MASTER_SYSTEM)
-                    SgwStoreTab.MARK_III -> snapshot.gamesFor(SgwPlatform.MARK_III)
-                    SgwStoreTab.GAME_GEAR -> snapshot.gamesFor(SgwPlatform.GAME_GEAR)
-                    SgwStoreTab.SG_1000 -> snapshot.gamesFor(SgwPlatform.SG_1000)
-                    SgwStoreTab.SC_3000 -> snapshot.gamesFor(SgwPlatform.SC_3000)
-                    SgwStoreTab.PICO -> snapshot.gamesFor(SgwPlatform.PICO)
-                    SgwStoreTab.NOMAD -> snapshot.gamesFor(SgwPlatform.NOMAD)
-                    SgwStoreTab.SEGA_ARCADE -> snapshot.gamesFor(SgwPlatform.SEGA_ARCADE)
                     SgwStoreTab.TRANSLATIONS -> snapshot.translations
                     SgwStoreTab.UPDATES -> emptyList()
+                    else -> if (targetPlat != null) {
+                        val direct = snapshot.gamesFor(targetPlat)
+                        if (direct.isNotEmpty()) direct else snapshot.allMainGames.filter { targetPlat.matchesLinkedGroup(it.platform) }
+                    } else emptyList()
                 }
                 list.map { entry ->
                     val upd = SgwVersionMatcher.findMatchingUpdate(entry, snapshot.updates)
@@ -487,19 +508,29 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform & Section Segmented Tabs with Live Counts (12 Sega systems)
+            fun linkedCount(p: SgwPlatform): Int = snapshot.gamesFor(p).size.takeIf { it > 0 }
+                ?: snapshot.allMainGames.count { p.matchesLinkedGroup(it.platform) }
             val tabs = listOf(
-                SgwStoreTab.GENESIS to "${stringResource(R.string.plat_genesis)} (${snapshot.gamesFor(SgwPlatform.GENESIS).size})",
-                SgwStoreTab.MEGA_DRIVE to "${stringResource(R.string.plat_mega_drive)} (${snapshot.gamesFor(SgwPlatform.MEGA_DRIVE).size})",
-                SgwStoreTab.SEGA_CD to "${stringResource(R.string.plat_sega_cd)} (${snapshot.gamesFor(SgwPlatform.SEGA_CD).size})",
-                SgwStoreTab.SEGA_32X to "${stringResource(R.string.plat_sega_32x)} (${snapshot.gamesFor(SgwPlatform.SEGA_32X).size})",
-                SgwStoreTab.MASTER_SYSTEM to "${stringResource(R.string.plat_master_system)} (${snapshot.gamesFor(SgwPlatform.MASTER_SYSTEM).size})",
-                SgwStoreTab.GAME_GEAR to "${stringResource(R.string.plat_game_gear)} (${snapshot.gamesFor(SgwPlatform.GAME_GEAR).size})",
-                SgwStoreTab.SG_1000 to "${stringResource(R.string.plat_sg_1000)} (${snapshot.gamesFor(SgwPlatform.SG_1000).size})",
-                SgwStoreTab.SC_3000 to "${stringResource(R.string.plat_sc_3000)} (${snapshot.gamesFor(SgwPlatform.SC_3000).size})",
-                SgwStoreTab.PICO to "${stringResource(R.string.plat_pico)} (${snapshot.gamesFor(SgwPlatform.PICO).size})",
-                SgwStoreTab.NOMAD to "${stringResource(R.string.plat_nomad)} (${snapshot.gamesFor(SgwPlatform.NOMAD).size})",
-                SgwStoreTab.SEGA_ARCADE to "${stringResource(R.string.plat_sega_arcade)} (${snapshot.gamesFor(SgwPlatform.SEGA_ARCADE).size})",
+                SgwStoreTab.GENESIS to "${SgwPlatform.GENESIS.label} (${linkedCount(SgwPlatform.GENESIS)})",
+                SgwStoreTab.MEGA_DRIVE to "${SgwPlatform.MEGA_DRIVE.label} (${linkedCount(SgwPlatform.MEGA_DRIVE)})",
+                SgwStoreTab.SEGA_CD to "${SgwPlatform.SEGA_CD.label} (${linkedCount(SgwPlatform.SEGA_CD)})",
+                SgwStoreTab.MEGA_CD to "${SgwPlatform.MEGA_CD.label} (${linkedCount(SgwPlatform.MEGA_CD)})",
+                SgwStoreTab.SEGA_32X to "${SgwPlatform.SEGA_32X.label} (${linkedCount(SgwPlatform.SEGA_32X)})",
+                SgwStoreTab.MASTER_SYSTEM to "${SgwPlatform.MASTER_SYSTEM.label} (${linkedCount(SgwPlatform.MASTER_SYSTEM)})",
+                SgwStoreTab.MARK_III to "${SgwPlatform.MARK_III.label} (${linkedCount(SgwPlatform.MARK_III)})",
+                SgwStoreTab.GAME_GEAR to "${SgwPlatform.GAME_GEAR.label} (${linkedCount(SgwPlatform.GAME_GEAR)})",
+                SgwStoreTab.SG_1000 to "${SgwPlatform.SG_1000.label} (${linkedCount(SgwPlatform.SG_1000)})",
+                SgwStoreTab.SG_1000_II to "${SgwPlatform.SG_1000_II.label} (${linkedCount(SgwPlatform.SG_1000_II)})",
+                SgwStoreTab.SC_3000 to "${SgwPlatform.SC_3000.label} (${linkedCount(SgwPlatform.SC_3000)})",
+                SgwStoreTab.PICO to "${SgwPlatform.PICO.label} (${linkedCount(SgwPlatform.PICO)})",
+                SgwStoreTab.BEENA to "${SgwPlatform.BEENA.label} (${linkedCount(SgwPlatform.BEENA)})",
+                SgwStoreTab.NOMAD to "${SgwPlatform.NOMAD.label} (${linkedCount(SgwPlatform.NOMAD)})",
+                SgwStoreTab.TERADRIVE to "${SgwPlatform.TERADRIVE.label} (${linkedCount(SgwPlatform.TERADRIVE)})",
+                SgwStoreTab.SYSTEM_E to "${SgwPlatform.SYSTEM_E.label} (${linkedCount(SgwPlatform.SYSTEM_E)})",
+                SgwStoreTab.SYSTEM_C to "${SgwPlatform.SYSTEM_C.label} (${linkedCount(SgwPlatform.SYSTEM_C)})",
+                SgwStoreTab.SYSTEM_C2 to "${SgwPlatform.SYSTEM_C2.label} (${linkedCount(SgwPlatform.SYSTEM_C2)})",
+                SgwStoreTab.MEGA_TECH to "${SgwPlatform.MEGA_TECH.label} (${linkedCount(SgwPlatform.MEGA_TECH)})",
+                SgwStoreTab.MEGA_PLAY to "${SgwPlatform.MEGA_PLAY.label} (${linkedCount(SgwPlatform.MEGA_PLAY)})",
                 SgwStoreTab.TRANSLATIONS to "${stringResource(R.string.sgw_tab_translations)} (${snapshot.translations.size})",
                 SgwStoreTab.UPDATES to stringResource(R.string.sgw_tab_updates, snapshot.updates.size),
             )
@@ -1937,35 +1968,33 @@ private fun SgwEmptyState(
     }
 }
 
-private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETER") pills: StormPillPalette): Pair<String, Color> = when (platform) {
-    SgwPlatform.GENESIS -> "GEN" to Color(0xD90284C7)
-    SgwPlatform.MEGA_DRIVE -> "MD" to Color(0xD92563EB)
-    SgwPlatform.SEGA_CD -> "SCD" to Color(0xD97C3AED)
-    SgwPlatform.SEGA_32X -> "32X" to Color(0xD9DC2626)
-    SgwPlatform.MASTER_SYSTEM -> "SMS" to Color(0xD9059669)
-    SgwPlatform.MARK_III -> "MK3" to Color(0xD90D9488)
-    SgwPlatform.GAME_GEAR -> "GG" to Color(0xD94F46E5)
-    SgwPlatform.SG_1000 -> "SG" to Color(0xD9B45309)
-    SgwPlatform.SC_3000 -> "SC3K" to Color(0xD96D28D9)
-    SgwPlatform.PICO -> "PICO" to Color(0xD9EC4899)
-    SgwPlatform.NOMAD -> "NOMAD" to Color(0xD90F766E)
-    SgwPlatform.SEGA_ARCADE -> "ARC" to Color(0xD9EA580C)
-}
+private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETER") pills: StormPillPalette): Pair<String, Color> =
+    platform.label to when (platform) {
+        SgwPlatform.GENESIS -> Color(0xD90284C7)
+        SgwPlatform.MEGA_DRIVE, SgwPlatform.TERADRIVE -> Color(0xD92563EB)
+        SgwPlatform.SEGA_CD, SgwPlatform.MEGA_CD -> Color(0xD97C3AED)
+        SgwPlatform.SEGA_32X -> Color(0xD9DC2626)
+        SgwPlatform.MASTER_SYSTEM, SgwPlatform.MARK_III -> Color(0xD9059669)
+        SgwPlatform.GAME_GEAR -> Color(0xD94F46E5)
+        SgwPlatform.SG_1000, SgwPlatform.SG_1000_II, SgwPlatform.SC_3000 -> Color(0xD9B45309)
+        SgwPlatform.PICO, SgwPlatform.BEENA -> Color(0xD9EC4899)
+        SgwPlatform.NOMAD -> Color(0xD90F766E)
+        SgwPlatform.SYSTEM_E, SgwPlatform.SYSTEM_C, SgwPlatform.SYSTEM_C2, SgwPlatform.MEGA_TECH, SgwPlatform.MEGA_PLAY -> Color(0xD9EA580C)
+    }
 
-private fun consoleSystemShortBadge(system: ConsoleSystem): Pair<String, Color> = when (system) {
-    ConsoleSystem.GENESIS -> "GEN" to Color(0xD90284C7)
-    ConsoleSystem.MEGA_DRIVE -> "MD" to Color(0xD92563EB)
-    ConsoleSystem.SEGA_CD -> "SCD" to Color(0xD97C3AED)
-    ConsoleSystem.SEGA_32X -> "32X" to Color(0xD9DC2626)
-    ConsoleSystem.MASTER_SYSTEM -> "SMS" to Color(0xD9059669)
-    ConsoleSystem.MARK_III -> "MK3" to Color(0xD90D9488)
-    ConsoleSystem.GAME_GEAR -> "GG" to Color(0xD94F46E5)
-    ConsoleSystem.SG_1000 -> "SG" to Color(0xD9B45309)
-    ConsoleSystem.SC_3000 -> "SC3K" to Color(0xD96D28D9)
-    ConsoleSystem.PICO -> "PICO" to Color(0xD9EC4899)
-    ConsoleSystem.NOMAD -> "NOMAD" to Color(0xD90F766E)
-    ConsoleSystem.SEGA_ARCADE -> "ARC" to Color(0xD9EA580C)
-}
+private fun consoleSystemShortBadge(system: ConsoleSystem): Pair<String, Color> =
+    system.label to when (system) {
+        ConsoleSystem.GENESIS -> Color(0xD90284C7)
+        ConsoleSystem.MEGA_DRIVE, ConsoleSystem.TERADRIVE -> Color(0xD92563EB)
+        ConsoleSystem.SEGA_CD, ConsoleSystem.MEGA_CD -> Color(0xD97C3AED)
+        ConsoleSystem.SEGA_32X -> Color(0xD9DC2626)
+        ConsoleSystem.MASTER_SYSTEM, ConsoleSystem.MARK_III -> Color(0xD9059669)
+        ConsoleSystem.GAME_GEAR -> Color(0xD94F46E5)
+        ConsoleSystem.SG_1000, ConsoleSystem.SG_1000_II, ConsoleSystem.SC_3000 -> Color(0xD9B45309)
+        ConsoleSystem.PICO, ConsoleSystem.BEENA -> Color(0xD9EC4899)
+        ConsoleSystem.NOMAD -> Color(0xD90F766E)
+        ConsoleSystem.SYSTEM_E, ConsoleSystem.SYSTEM_C, ConsoleSystem.SYSTEM_C2, ConsoleSystem.MEGA_TECH, ConsoleSystem.MEGA_PLAY -> Color(0xD9EA580C)
+    }
 
 @Composable
 private fun formatTranslationType(raw: String): String {

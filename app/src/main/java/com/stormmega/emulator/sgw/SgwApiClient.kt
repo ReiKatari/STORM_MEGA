@@ -354,18 +354,24 @@ object SgwApiClient {
                     when (name) {
                         "Sega Genesis" -> { resolvedPlatformIds[SgwPlatform.GENESIS] = id; resolvedIdToPlatform[id] = SgwPlatform.GENESIS }
                         "Sega Mega Drive" -> { resolvedPlatformIds[SgwPlatform.MEGA_DRIVE] = id; resolvedIdToPlatform[id] = SgwPlatform.MEGA_DRIVE }
+                        "Sega Nomad" -> { resolvedPlatformIds[SgwPlatform.NOMAD] = id; resolvedIdToPlatform[id] = SgwPlatform.NOMAD }
+                        "Sega TeraDrive" -> { resolvedPlatformIds[SgwPlatform.TERADRIVE] = id; resolvedIdToPlatform[id] = SgwPlatform.TERADRIVE }
                         "Sega CD" -> { resolvedPlatformIds[SgwPlatform.SEGA_CD] = id; resolvedIdToPlatform[id] = SgwPlatform.SEGA_CD }
+                        "Sega Mega-CD" -> { resolvedPlatformIds[SgwPlatform.MEGA_CD] = id; resolvedIdToPlatform[id] = SgwPlatform.MEGA_CD }
                         "Sega 32X" -> { resolvedPlatformIds[SgwPlatform.SEGA_32X] = id; resolvedIdToPlatform[id] = SgwPlatform.SEGA_32X }
                         "Sega Master System" -> { resolvedPlatformIds[SgwPlatform.MASTER_SYSTEM] = id; resolvedIdToPlatform[id] = SgwPlatform.MASTER_SYSTEM }
+                        "Sega Mark III" -> { resolvedPlatformIds[SgwPlatform.MARK_III] = id; resolvedIdToPlatform[id] = SgwPlatform.MARK_III }
                         "Sega Game Gear" -> { resolvedPlatformIds[SgwPlatform.GAME_GEAR] = id; resolvedIdToPlatform[id] = SgwPlatform.GAME_GEAR }
                         "Sega SG-1000" -> { resolvedPlatformIds[SgwPlatform.SG_1000] = id; resolvedIdToPlatform[id] = SgwPlatform.SG_1000 }
-                        "Sega SG-1000 II" -> { resolvedIdToPlatform[id] = SgwPlatform.SG_1000 }
+                        "Sega SG-1000 II" -> { resolvedPlatformIds[SgwPlatform.SG_1000_II] = id; resolvedIdToPlatform[id] = SgwPlatform.SG_1000_II }
                         "Sega SC-3000" -> { resolvedPlatformIds[SgwPlatform.SC_3000] = id; resolvedIdToPlatform[id] = SgwPlatform.SC_3000 }
                         "Sega Pico" -> { resolvedPlatformIds[SgwPlatform.PICO] = id; resolvedIdToPlatform[id] = SgwPlatform.PICO }
-                        "Sega Beena" -> { resolvedIdToPlatform[id] = SgwPlatform.PICO }
-                        "Sega Nomad" -> { resolvedPlatformIds[SgwPlatform.NOMAD] = id; resolvedIdToPlatform[id] = SgwPlatform.NOMAD }
-                        "Sega TeraDrive" -> { resolvedIdToPlatform[id] = SgwPlatform.NOMAD }
-                        "Sega Mega-Tech" -> { resolvedPlatformIds[SgwPlatform.SEGA_ARCADE] = id; resolvedIdToPlatform[id] = SgwPlatform.SEGA_ARCADE }
+                        "Sega Beena" -> { resolvedPlatformIds[SgwPlatform.BEENA] = id; resolvedIdToPlatform[id] = SgwPlatform.BEENA }
+                        "Sega System E" -> { resolvedPlatformIds[SgwPlatform.SYSTEM_E] = id; resolvedIdToPlatform[id] = SgwPlatform.SYSTEM_E }
+                        "Sega System C" -> { resolvedPlatformIds[SgwPlatform.SYSTEM_C] = id; resolvedIdToPlatform[id] = SgwPlatform.SYSTEM_C }
+                        "Sega System C2" -> { resolvedPlatformIds[SgwPlatform.SYSTEM_C2] = id; resolvedIdToPlatform[id] = SgwPlatform.SYSTEM_C2 }
+                        "Sega Mega-Tech" -> { resolvedPlatformIds[SgwPlatform.MEGA_TECH] = id; resolvedIdToPlatform[id] = SgwPlatform.MEGA_TECH }
+                        "Sega Mega Play" -> { resolvedPlatformIds[SgwPlatform.MEGA_PLAY] = id; resolvedIdToPlatform[id] = SgwPlatform.MEGA_PLAY }
                     }
                 }
             }
@@ -1078,15 +1084,16 @@ object SgwApiClient {
         val safeBase = entry.title.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().ifBlank { "game_${entry.id}" }
         val ext = when (entry.platform) {
             SgwPlatform.GENESIS -> "gen"
-            SgwPlatform.MEGA_DRIVE, SgwPlatform.NOMAD -> "md"
-            SgwPlatform.SEGA_CD -> "chd"
+            SgwPlatform.MEGA_DRIVE, SgwPlatform.NOMAD, SgwPlatform.TERADRIVE -> "md"
+            SgwPlatform.SEGA_CD, SgwPlatform.MEGA_CD -> "chd"
             SgwPlatform.SEGA_32X -> "32x"
             SgwPlatform.MASTER_SYSTEM, SgwPlatform.MARK_III -> "sms"
             SgwPlatform.GAME_GEAR -> "gg"
-            SgwPlatform.SG_1000 -> "sg"
+            SgwPlatform.SG_1000, SgwPlatform.SG_1000_II -> "sg"
             SgwPlatform.SC_3000 -> "sc"
             SgwPlatform.PICO -> "pico"
-            SgwPlatform.SEGA_ARCADE -> "zip"
+            SgwPlatform.BEENA -> "bna"
+            SgwPlatform.SYSTEM_E, SgwPlatform.SYSTEM_C, SgwPlatform.SYSTEM_C2, SgwPlatform.MEGA_TECH, SgwPlatform.MEGA_PLAY -> "zip"
         }
         return "$safeBase.$ext"
     }

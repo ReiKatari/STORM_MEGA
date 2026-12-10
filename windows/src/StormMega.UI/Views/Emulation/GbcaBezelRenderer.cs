@@ -1,6 +1,7 @@
 // Copyright (c) 2026 STORM TEAM. All rights reserved.
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
+using System.Collections.Concurrent;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -17,6 +18,36 @@ namespace StormMega.UI.Views.Emulation;
 /// </summary>
 public static class GbcaBezelRenderer
 {
+    private static readonly ConcurrentDictionary<string, SKBitmap?> s_studioBezelCache = new();
+
+    private static string StyleKeyFor(SystemBezelTheme theme) => theme switch
+    {
+        SystemBezelTheme.HardwareArt => "hardware_art",
+        SystemBezelTheme.ClassicCartridge => "classic_cartridge",
+        SystemBezelTheme.SuperBorder => "super_border",
+        SystemBezelTheme.CyberArcade => "cyber_arcade",
+        SystemBezelTheme.MuseumDark => "museum_dark",
+        SystemBezelTheme.RetroMagazine => "retro_magazine",
+        _ => "",
+    };
+
+    private static SKBitmap? LoadStudioWebp(SystemBezelTheme theme, bool isPortrait)
+    {
+        string key = StyleKeyFor(theme);
+        if (string.IsNullOrEmpty(key)) return null;
+        string suffix = isPortrait ? "_portrait.webp" : ".webp";
+        string ck = key + suffix;
+        return s_studioBezelCache.GetOrAdd(ck, _ =>
+        {
+            string baseDir = AppContext.BaseDirectory;
+            string p1 = Path.Combine(baseDir, "assets", "bezels", key + suffix);
+            string p2 = Path.Combine(baseDir, "assets", "bezels", key + ".webp");
+            string? path = File.Exists(p1) ? p1 : (File.Exists(p2) ? p2 : null);
+            if (path == null) return null;
+            try { return SKBitmap.Decode(path); } catch { return null; }
+        });
+    }
+
     private readonly record struct BezelPaletteSpec(
         string ChipCode,
         SKColor Primary,
@@ -30,15 +61,15 @@ public static class GbcaBezelRenderer
     {
         StormPlatform.Genesis => new("16-BIT 68K", SKColor.Parse("#1F2937"), SKColor.Parse("#0F172A"), SKColor.Parse("#EF4444"), SKColor.Parse("#27272A"), SKColor.Parse("#D4AF37"), SKColor.Parse("#3B82F6")),
         StormPlatform.MegaDrive => new("68K PAL/JP", SKColor.Parse("#1E293B"), SKColor.Parse("#0B1120"), SKColor.Parse("#38BDF8"), SKColor.Parse("#1D4ED8"), SKColor.Parse("#D4AF37"), SKColor.Parse("#EF4444")),
-        StormPlatform.SegaCd => new("MEGA-CD PCM", SKColor.Parse("#0F172A"), SKColor.Parse("#06131F"), SKColor.Parse("#06B6D4"), SKColor.Parse("#164E63"), SKColor.Parse("#22D3EE"), SKColor.Parse("#F43F5E")),
+        StormPlatform.SegaCd or StormPlatform.MegaCd => new("SEGA CD PCM", SKColor.Parse("#0F172A"), SKColor.Parse("#06131F"), SKColor.Parse("#06B6D4"), SKColor.Parse("#164E63"), SKColor.Parse("#22D3EE"), SKColor.Parse("#F43F5E")),
         StormPlatform.Sega32X => new("DUAL SH-2", SKColor.Parse("#2B1115"), SKColor.Parse("#14080A"), SKColor.Parse("#F97316"), SKColor.Parse("#7C2D12"), SKColor.Parse("#EF4444"), SKColor.Parse("#FACC15")),
         StormPlatform.MasterSystem => new("Z80 3.58MHz", SKColor.Parse("#1E222D"), SKColor.Parse("#0F1219"), SKColor.Parse("#EF4444"), SKColor.Parse("#334155"), SKColor.Parse("#EF4444"), SKColor.Parse("#F8FAFC")),
         StormPlatform.MarkIII => new("Z80 + YM2413", SKColor.Parse("#E2E0D6"), SKColor.Parse("#2B2F3A"), SKColor.Parse("#DC2626"), SKColor.Parse("#94A3B8"), SKColor.Parse("#DC2626"), SKColor.Parse("#2563EB")),
         StormPlatform.GameGear => new("GG COLOR", SKColor.Parse("#252830"), SKColor.Parse("#10131C"), SKColor.Parse("#38BDF8"), SKColor.Parse("#1D4ED8"), SKColor.Parse("#EF4444"), SKColor.Parse("#22C55E")),
-        StormPlatform.Sg1000 => new("TMS9918 8-BIT", SKColor.Parse("#EAE6DC"), SKColor.Parse("#262228"), SKColor.Parse("#BE123C"), SKColor.Parse("#881337"), SKColor.Parse("#BE123C"), SKColor.Parse("#2563EB")),
+        StormPlatform.Sg1000 or StormPlatform.Sg1000II => new("TMS9918 8-BIT", SKColor.Parse("#EAE6DC"), SKColor.Parse("#262228"), SKColor.Parse("#BE123C"), SKColor.Parse("#881337"), SKColor.Parse("#BE123C"), SKColor.Parse("#2563EB")),
         StormPlatform.Sc3000 => new("SC-3000 BASIC", SKColor.Parse("#1E293B"), SKColor.Parse("#0F172A"), SKColor.Parse("#22C55E"), SKColor.Parse("#14532D"), SKColor.Parse("#22C55E"), SKColor.Parse("#38BDF8")),
-        StormPlatform.Pico => new("PICO TOUCH", SKColor.Parse("#1D4ED8"), SKColor.Parse("#1E1B4B"), SKColor.Parse("#FACC15"), SKColor.Parse("#2563EB"), SKColor.Parse("#FACC15"), SKColor.Parse("#F472B6")),
-        StormPlatform.Nomad => new("NOMAD 68K", SKColor.Parse("#1F232D"), SKColor.Parse("#0C0E14"), SKColor.Parse("#60A5FA"), SKColor.Parse("#1E3A8A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#EF4444")),
+        StormPlatform.Pico or StormPlatform.Beena => new("PICO TOUCH", SKColor.Parse("#1D4ED8"), SKColor.Parse("#1E1B4B"), SKColor.Parse("#FACC15"), SKColor.Parse("#2563EB"), SKColor.Parse("#FACC15"), SKColor.Parse("#F472B6")),
+        StormPlatform.Nomad or StormPlatform.TeraDrive => new("68K PORTABLE", SKColor.Parse("#1F232D"), SKColor.Parse("#0C0E14"), SKColor.Parse("#60A5FA"), SKColor.Parse("#1E3A8A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#EF4444")),
         _ => new("SEGA ARCADE", SKColor.Parse("#1E222E"), SKColor.Parse("#0D1017"), SKColor.Parse("#FACC15"), SKColor.Parse("#334155"), SKColor.Parse("#FACC15"), SKColor.Parse("#EF4444")),
     };
 
@@ -101,7 +132,20 @@ public static class GbcaBezelRenderer
         else
         {
             var effective = theme == SystemBezelTheme.CustomPng ? SystemBezelTheme.HardwareArt : theme;
-            DrawProceduralBezel(canvas, w, h, screenRect, effective, spec, dim);
+            var studioBmp = LoadStudioWebp(effective, h > w);
+            if (studioBmp != null && studioBmp.Width > 0 && studioBmp.Height > 0)
+            {
+                using var paint = new SKPaint { IsAntialias = true };
+                if (dim < 0.999f)
+                {
+                    paint.Color = new SKColor(255, 255, 255, (byte)Math.Clamp((int)(dim * 255f), 20, 255));
+                }
+                canvas.DrawBitmap(studioBmp, new SKRect(0, 0, w, h), paint);
+            }
+            else
+            {
+                DrawProceduralBezel(canvas, w, h, screenRect, effective, spec, dim);
+            }
         }
 
         canvas.Restore();

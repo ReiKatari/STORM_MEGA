@@ -318,11 +318,11 @@ public static class GbcaConsoleSkinRenderer
 
         double padX = !none
             ? Math.Clamp(width * 0.08, 28, 120)
-            : (hasBezel ? Math.Clamp(width * 0.14, 72, 220) : Math.Clamp(width * 0.06, 28, 110));
+            : (hasBezel ? Math.Clamp(width * 0.14, 72, 220) : 0);
         double padTop = !none
             ? Math.Clamp(height * 0.055, 22, 54)
-            : (hasBezel && width <= height ? Math.Clamp(height * 0.085, 36, 72) : 14);
-        double padBottom = none ? (overlay.ShowControlsDeck ? deckReserve : (hasBezel ? Math.Clamp(height * 0.04, 14, 36) : 12)) : Math.Max(deckReserve, 46);
+            : (hasBezel && width <= height ? Math.Clamp(height * 0.085, 36, 72) : 0);
+        double padBottom = none ? (overlay.ShowControlsDeck ? deckReserve : (hasBezel ? Math.Clamp(height * 0.04, 14, 36) : 0)) : Math.Max(deckReserve, 46);
 
         double availW = Math.Max(80, width - padX * 2);
         double availH = Math.Max(64, height - padTop - padBottom);
@@ -618,22 +618,7 @@ public static class GbcaConsoleSkinRenderer
             canvas.DrawRect(lcdRect, lcdFill);
             using var dotFont = new SKFont(SKTypeface.Default, 8.2f);
             using var dotPaint = new SKPaint { Color = p.AccentColor, IsAntialias = true };
-            string platCode = platform switch
-            {
-                StormPlatform.Genesis => "GENESIS",
-                StormPlatform.MegaDrive => "MD",
-                StormPlatform.SegaCd => "SEGA CD",
-                StormPlatform.Sega32X => "32X",
-                StormPlatform.MasterSystem => "SMS",
-                StormPlatform.MarkIII => "MK-III",
-                StormPlatform.GameGear => "GG",
-                StormPlatform.Sg1000 => "SG-1000",
-                StormPlatform.Sc3000 => "SC-3000",
-                StormPlatform.Pico => "PICO",
-                StormPlatform.Nomad => "NOMAD",
-                StormPlatform.SegaArcade => "ARCADE",
-                _ => "MEGA",
-            };
+            string platCode = platform.GetDisplayName().ToUpperInvariant();
             canvas.DrawText(platCode, lcdRect.MidX, lcdRect.MidY + 3f, SKTextAlign.Center, dotFont, dotPaint);
         }
         else

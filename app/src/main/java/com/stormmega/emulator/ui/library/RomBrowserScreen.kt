@@ -1282,15 +1282,24 @@ private fun FilterChipsRow(
             RomFilter.HAS_SAVES,
             RomFilter.GENESIS,
             RomFilter.MEGA_DRIVE,
+            RomFilter.NOMAD,
+            RomFilter.TERADRIVE,
             RomFilter.SEGA_CD,
+            RomFilter.MEGA_CD,
             RomFilter.SEGA_32X,
             RomFilter.MASTER_SYSTEM,
+            RomFilter.MARK_III,
             RomFilter.GAME_GEAR,
             RomFilter.SG_1000,
+            RomFilter.SG_1000_II,
             RomFilter.SC_3000,
             RomFilter.PICO,
-            RomFilter.NOMAD,
-            RomFilter.SEGA_ARCADE,
+            RomFilter.BEENA,
+            RomFilter.SYSTEM_E,
+            RomFilter.SYSTEM_C,
+            RomFilter.SYSTEM_C2,
+            RomFilter.MEGA_TECH,
+            RomFilter.MEGA_PLAY,
             RomFilter.RUS_TRANSLATIONS,
             RomFilter.RETRO_ACHIEVEMENTS,
         )
@@ -1310,16 +1319,24 @@ private fun FilterChipsRow(
                 RomFilter.HAS_SAVES -> "💾 ${stringResource(R.string.library_filter_has_saves)}"
                 RomFilter.GENESIS -> "🎮 ${stringResource(R.string.plat_genesis)}"
                 RomFilter.MEGA_DRIVE -> "🕹️ ${stringResource(R.string.plat_mega_drive)}"
+                RomFilter.NOMAD -> "📟 ${stringResource(R.string.plat_nomad)}"
+                RomFilter.TERADRIVE -> "🖥️ ${stringResource(R.string.plat_teradrive)}"
                 RomFilter.SEGA_CD -> "💿 ${stringResource(R.string.plat_sega_cd)}"
+                RomFilter.MEGA_CD -> "💿 ${stringResource(R.string.plat_mega_cd)}"
                 RomFilter.SEGA_32X -> "⚡ ${stringResource(R.string.plat_sega_32x)}"
                 RomFilter.MASTER_SYSTEM -> "🕹️ ${stringResource(R.string.plat_master_system)}"
                 RomFilter.MARK_III -> "🎹 ${stringResource(R.string.plat_mark_iii)}"
                 RomFilter.GAME_GEAR -> "📱 ${stringResource(R.string.plat_game_gear)}"
                 RomFilter.SG_1000 -> "👾 ${stringResource(R.string.plat_sg_1000)}"
+                RomFilter.SG_1000_II -> "👾 ${stringResource(R.string.plat_sg_1000_ii)}"
                 RomFilter.SC_3000 -> "⌨️ ${stringResource(R.string.plat_sc_3000)}"
                 RomFilter.PICO -> "📖 ${stringResource(R.string.plat_pico)}"
-                RomFilter.NOMAD -> "📟 ${stringResource(R.string.plat_nomad)}"
-                RomFilter.SEGA_ARCADE -> "🎰 ${stringResource(R.string.plat_sega_arcade)}"
+                RomFilter.BEENA -> "📖 ${stringResource(R.string.plat_beena)}"
+                RomFilter.SYSTEM_E -> "🎰 ${stringResource(R.string.plat_system_e)}"
+                RomFilter.SYSTEM_C -> "🎰 ${stringResource(R.string.plat_system_c)}"
+                RomFilter.SYSTEM_C2 -> "🎰 ${stringResource(R.string.plat_system_c2)}"
+                RomFilter.MEGA_TECH -> "🎰 ${stringResource(R.string.plat_mega_tech)}"
+                RomFilter.MEGA_PLAY -> "🎰 ${stringResource(R.string.plat_mega_play)}"
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
                 RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
             }
@@ -2978,15 +2995,24 @@ private fun PlayerStatsDialog(
     val systemRows = listOf(
         Triple(stringResource(R.string.plat_genesis), NativeCore.PLATFORM_GENESIS, roms.filter { it.platform == NativeCore.PLATFORM_GENESIS }),
         Triple(stringResource(R.string.plat_mega_drive), NativeCore.PLATFORM_MEGA_DRIVE, roms.filter { it.platform == NativeCore.PLATFORM_MEGA_DRIVE }),
+        Triple(stringResource(R.string.plat_nomad), NativeCore.PLATFORM_NOMAD, roms.filter { it.platform == NativeCore.PLATFORM_NOMAD }),
+        Triple(stringResource(R.string.plat_teradrive), NativeCore.PLATFORM_TERADRIVE, roms.filter { it.platform == NativeCore.PLATFORM_TERADRIVE }),
         Triple(stringResource(R.string.plat_sega_cd), NativeCore.PLATFORM_SEGA_CD, roms.filter { it.platform == NativeCore.PLATFORM_SEGA_CD }),
+        Triple(stringResource(R.string.plat_mega_cd), NativeCore.PLATFORM_MEGA_CD, roms.filter { it.platform == NativeCore.PLATFORM_MEGA_CD }),
         Triple(stringResource(R.string.plat_sega_32x), NativeCore.PLATFORM_SEGA_32X, roms.filter { it.platform == NativeCore.PLATFORM_SEGA_32X }),
-        Triple(stringResource(R.string.plat_master_system), NativeCore.PLATFORM_MASTER_SYSTEM, roms.filter { it.platform == NativeCore.PLATFORM_MASTER_SYSTEM || it.platform == NativeCore.PLATFORM_MARK_III }),
+        Triple(stringResource(R.string.plat_master_system), NativeCore.PLATFORM_MASTER_SYSTEM, roms.filter { it.platform == NativeCore.PLATFORM_MASTER_SYSTEM }),
+        Triple(stringResource(R.string.plat_mark_iii), NativeCore.PLATFORM_MARK_III, roms.filter { it.platform == NativeCore.PLATFORM_MARK_III }),
         Triple(stringResource(R.string.plat_game_gear), NativeCore.PLATFORM_GAME_GEAR, roms.filter { it.platform == NativeCore.PLATFORM_GAME_GEAR }),
         Triple(stringResource(R.string.plat_sg_1000), NativeCore.PLATFORM_SG_1000, roms.filter { it.platform == NativeCore.PLATFORM_SG_1000 }),
+        Triple(stringResource(R.string.plat_sg_1000_ii), NativeCore.PLATFORM_SG_1000_II, roms.filter { it.platform == NativeCore.PLATFORM_SG_1000_II }),
         Triple(stringResource(R.string.plat_sc_3000), NativeCore.PLATFORM_SC_3000, roms.filter { it.platform == NativeCore.PLATFORM_SC_3000 }),
         Triple(stringResource(R.string.plat_pico), NativeCore.PLATFORM_PICO, roms.filter { it.platform == NativeCore.PLATFORM_PICO }),
-        Triple(stringResource(R.string.plat_nomad), NativeCore.PLATFORM_NOMAD, roms.filter { it.platform == NativeCore.PLATFORM_NOMAD }),
-        Triple(stringResource(R.string.plat_sega_arcade), NativeCore.PLATFORM_SEGA_ARCADE, roms.filter { it.platform == NativeCore.PLATFORM_SEGA_ARCADE }),
+        Triple(stringResource(R.string.plat_beena), NativeCore.PLATFORM_BEENA, roms.filter { it.platform == NativeCore.PLATFORM_BEENA }),
+        Triple(stringResource(R.string.plat_system_e), NativeCore.PLATFORM_SYSTEM_E, roms.filter { it.platform == NativeCore.PLATFORM_SYSTEM_E }),
+        Triple(stringResource(R.string.plat_system_c), NativeCore.PLATFORM_SYSTEM_C, roms.filter { it.platform == NativeCore.PLATFORM_SYSTEM_C }),
+        Triple(stringResource(R.string.plat_system_c2), NativeCore.PLATFORM_SYSTEM_C2, roms.filter { it.platform == NativeCore.PLATFORM_SYSTEM_C2 }),
+        Triple(stringResource(R.string.plat_mega_tech), NativeCore.PLATFORM_MEGA_TECH, roms.filter { it.platform == NativeCore.PLATFORM_MEGA_TECH || it.platform == NativeCore.PLATFORM_SEGA_ARCADE }),
+        Triple(stringResource(R.string.plat_mega_play), NativeCore.PLATFORM_MEGA_PLAY, roms.filter { it.platform == NativeCore.PLATFORM_MEGA_PLAY }),
     )
     val sortedByPlayTime = remember(roms, useHeaderTitle) {
         roms.sortedWith(

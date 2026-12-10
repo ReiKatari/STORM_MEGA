@@ -1,6 +1,7 @@
 package com.stormmega.emulator.ui.emulator
 
 import android.content.Context
+import com.stormmega.emulator.netplay.UnifiedNetplay4ModeSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -319,6 +320,8 @@ fun MultiplayerPanelContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        UnifiedNetplay4ModeSection(nativeHandle = nativeHandle, romTitle = romTitle)
+
         // Live Status Card
         Row(
             verticalAlignment = Alignment.CenterVertically,
