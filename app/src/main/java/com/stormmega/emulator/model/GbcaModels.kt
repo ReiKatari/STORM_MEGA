@@ -398,6 +398,7 @@ data class SystemOverlayProfile(
     val separateABButtons: Boolean = true,
     val abSpacingPercent: Int = 132,
     val useAnalogStick: Boolean = false,
+    val swapDpadAndStick: Boolean = false,
     val showRightStick: Boolean = false,
     val rightStickMapping: String = RightStickMapping.AB_LR.key,
     val showTurboButtons: Boolean = false,
@@ -451,6 +452,7 @@ data class RomEntry(
     }
 
     val displayTitle: String get() {
+        ArcadeTitleResolver.resolveOrNull(fileName)?.let { return it }
         val base = fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
         return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName.replace('_', ' ') }
     }

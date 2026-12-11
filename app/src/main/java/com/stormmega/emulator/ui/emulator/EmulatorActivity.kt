@@ -311,7 +311,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
         refreshDisplayHz()
         val initCfg = GbcaPrefs.coreConfigState.value
-        val vkSupported = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+        val vkSupported = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) ||
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) ||
+            java.io.File("/system/lib64/libvulkan.so").exists() ||
+            java.io.File("/system/lib/libvulkan.so").exists() ||
+            java.io.File("/vendor/lib64/libvulkan.so").exists()
         activeGraphicsBackend = initCfg.graphicsBackend
         activeCustomDriverPath = initCfg.customVulkanDriverPath
         val wantVulkan = initCfg.graphicsBackend == 1 && vkSupported
@@ -945,7 +949,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun createVulkanSurfaceView(): SurfaceView = SurfaceView(this).apply {
         holder.addCallback(object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) {
+            private fun tryInitVulkanSurface(holder: SurfaceHolder, fallbackOnFail: Boolean) {
                 val driverPath = GbcaPrefs.coreConfigState.value.customVulkanDriverPath
                 val ok = vkLock.withLock {
                     NativeCore.nativeVkInit(
@@ -967,7 +971,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     syncPostProcessConfig()
                     pendingVkRender.set(true)
                     refreshTelemetryAsync(true)
-                } else {
+                } else if (fallbackOnFail) {
                     vkRenderFailures.set(0)
                     vulkanReady.set(false)
                     useVulkanState.value = false
@@ -978,11 +982,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
             }
 
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                val frame = holder.surfaceFrame
+                if (frame != null && frame.width() > 0 && frame.height() > 0) {
+                    tryInitVulkanSurface(holder, fallbackOnFail = false)
+                }
+            }
+
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
                 glSurfaceW = width.coerceAtLeast(1)
                 glSurfaceH = height.coerceAtLeast(1)
                 syncViewportForSurface(glSurfaceW, glSurfaceH)
                 refreshDisplayHz()
+                if (!vulkanReady.get() && useVulkanState.value && width > 0 && height > 0) {
+                    tryInitVulkanSurface(holder, fallbackOnFail = true)
+                }
                 if (vulkanReady.get()) {
                     vkLock.withLock { NativeCore.nativeVkResize(glSurfaceW, glSurfaceH) }
                     updateSurfaceFrameRateHint(GbcaPrefs.coreConfigState.value.frameGenerationEnabled)
@@ -1098,7 +1112,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         if (rendered) {
             vkRenderFailures.set(0)
-        } else if (vkRenderFailures.incrementAndGet() >= 3) {
+        } else if (vkRenderFailures.incrementAndGet() >= 20) {
             fallbackToOpenGlFromVulkan()
         }
     }
@@ -1962,7 +1976,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         AppThemeManager.applyImmersiveFullscreen(this)
         refreshDisplayHz()
         val resumeCfg = GbcaPrefs.coreConfigState.value
-        val vkSupported = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+        val vkSupported = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) ||
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) ||
+            java.io.File("/system/lib64/libvulkan.so").exists() ||
+            java.io.File("/system/lib/libvulkan.so").exists() ||
+            java.io.File("/vendor/lib64/libvulkan.so").exists()
         val wantVulkanResume = resumeCfg.graphicsBackend == 1 && vkSupported
         val backendChanged = resumeCfg.graphicsBackend != activeGraphicsBackend
         val driverChanged = resumeCfg.customVulkanDriverPath != activeCustomDriverPath

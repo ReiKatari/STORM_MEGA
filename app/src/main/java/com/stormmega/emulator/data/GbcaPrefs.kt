@@ -115,6 +115,7 @@ object GbcaPrefs {
             ConsoleSystem.MEGA_PLAY -> "arcade_amber"
         },
         shaderOverlay = NativeCore.FILTER_NEAREST,
+        useAnalogStick = (system == ConsoleSystem.SYSTEM_E || system == ConsoleSystem.SYSTEM_C || system == ConsoleSystem.SYSTEM_C2 || system == ConsoleSystem.MEGA_TECH || system == ConsoleSystem.MEGA_PLAY),
         showSixButtons = system.isSixButtonSystem,
         showShoulders = false,
         showTranslateButton = false,

@@ -104,7 +104,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-MEGA/1.2.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-MEGA/1.3.0 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
