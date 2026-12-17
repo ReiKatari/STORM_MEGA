@@ -2195,7 +2195,7 @@ static void check_variables(bool first_run)
   }
 #endif
 
-  if (reinit)
+  if (reinit && !first_run)
   {
 #ifdef HAVE_OVERCLOCK
     overclock_delay = OVERCLOCK_FRAME_DELAY;
@@ -3617,9 +3617,16 @@ void retro_unload_game(void)
 
    audio_shutdown();
    if (md_ntsc)
+   {
       free(md_ntsc);
+      md_ntsc = NULL;
+   }
    if (sms_ntsc)
+   {
       free(sms_ntsc);
+      sms_ntsc = NULL;
+   }
+   system_hw = 0;
 }
 
 unsigned retro_get_region(void) { return vdp_pal ? RETRO_REGION_PAL : RETRO_REGION_NTSC; }

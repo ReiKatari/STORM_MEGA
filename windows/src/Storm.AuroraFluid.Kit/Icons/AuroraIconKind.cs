@@ -80,5 +80,9 @@ public enum AuroraIconKind
     LidHinge,
     RomCartridge,
     DsiWareBadge,
-    Translate,
+    ListViewRows,
+    ProfilesLayers,
+    AutoConfigWand,
+    FrameTimeClock,
+    PlatformChip,
 }

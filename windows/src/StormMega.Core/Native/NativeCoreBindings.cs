@@ -91,11 +91,14 @@ public static class StormPlatformExtensions
         StormPlatform.Genesis or StormPlatform.MegaDrive or StormPlatform.Nomad or StormPlatform.TeraDrive => "sega_md_genesis",
         StormPlatform.SegaCd or StormPlatform.MegaCd => "sega_cd_megacd",
         StormPlatform.Sega32X => "sega_32x",
-        StormPlatform.MasterSystem or StormPlatform.MarkIII => "sega_sms_mk3",
+        StormPlatform.MasterSystem => "sega_master_system",
+        StormPlatform.MarkIII => "sega_mark_iii",
         StormPlatform.GameGear => "sega_game_gear",
-        StormPlatform.Sg1000 or StormPlatform.Sg1000II => "sega_sg1000",
+        StormPlatform.Sg1000 => "sega_sg1000",
+        StormPlatform.Sg1000II => "sega_sg1000_ii",
         StormPlatform.Sc3000 => "sega_sc3000",
-        StormPlatform.Pico or StormPlatform.Beena => "sega_pico_beena",
+        StormPlatform.Pico => "sega_pico",
+        StormPlatform.Beena => "sega_beena",
         StormPlatform.SystemE => "sega_system_e",
         StormPlatform.SystemC => "sega_system_c",
         StormPlatform.SystemC2 => "sega_system_c2",
@@ -233,6 +236,18 @@ public enum StormOptimizationProfile : int
     HighAccuracy = 3,
 }
 
+public enum StormPeripheralType : int
+{
+    Auto = 0,
+    ThreeBtn = 1,
+    SixBtn = 2,
+    LightPhaser = 3,
+    Menacer = 4,
+    Justifier = 5,
+    Mouse = 6,
+    TeamPlayer = 7,
+}
+
 public enum StormLinkMode : int
 {
     None = 0,
@@ -286,6 +301,9 @@ public unsafe struct StormMegaCompilerStats
     public fixed byte compiler_name[32];
     public fixed byte core_name[32];
     public fixed byte simd_backend[32];
+    public ulong drc_blocks_compiled;
+    public ulong drc_blocks_executed;
+    public int drc_fallback_interp;
 
     public readonly string GetCompilerName() { fixed (byte* p = compiler_name) return StormMegaRomInfo.ReadFixedUtf8(p, 32); }
     public readonly string GetCoreName() { fixed (byte* p = core_name) return StormMegaRomInfo.ReadFixedUtf8(p, 32); }
@@ -389,21 +407,12 @@ public unsafe struct StormMegaConfig
     public int rewind_buffer_mb;
     public int rewind_interval;
     public fixed byte bios_dir[512];
-    public fixed byte bios_scd_us_path[512];
-    public fixed byte bios_scd_eu_path[512];
-    public fixed byte bios_scd_jp_path[512];
-    public fixed byte bios_sms_path[512];
-    public fixed byte bios_gg_path[512];
     public int skip_bios_intro;
     public int dynamic_rate_control;
     public float drc_max_skew;
+    public fixed int port_peripherals[2];
 
     public void SetBiosDir(string? path) { fixed (byte* p = bios_dir) WriteFixedUtf8(p, 512, path); }
-    public void SetBiosScdUsPath(string? path) { fixed (byte* p = bios_scd_us_path) WriteFixedUtf8(p, 512, path); }
-    public void SetBiosScdEuPath(string? path) { fixed (byte* p = bios_scd_eu_path) WriteFixedUtf8(p, 512, path); }
-    public void SetBiosScdJpPath(string? path) { fixed (byte* p = bios_scd_jp_path) WriteFixedUtf8(p, 512, path); }
-    public void SetBiosSmsPath(string? path) { fixed (byte* p = bios_sms_path) WriteFixedUtf8(p, 512, path); }
-    public void SetBiosGgPath(string? path) { fixed (byte* p = bios_gg_path) WriteFixedUtf8(p, 512, path); }
 
     private static void WriteFixedUtf8(byte* dst, int maxLen, string? value)
     {
@@ -598,6 +607,9 @@ public static unsafe class NativeCoreBindings
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_mega_get_rom_info(nint ctx, StormMegaRomInfo* out_info);
 
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_mega_detect_platform(byte* data, nuint size, [MarshalAs(UnmanagedType.LPUTF8Str)] string? name_hint);
+
     // IPS/UPS/BPS soft patching
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_mega_apply_patch_file(nint ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string patch_path);
@@ -622,7 +634,19 @@ public static unsafe class NativeCoreBindings
     public static extern void storm_mega_pico_turn_page(nint ctx, int delta);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_mega_set_peripheral_port(nint ctx, int port, int peripheral_type);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_mega_set_keyboard_key(nint ctx, int scancode, int pressed);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_mega_set_video_options(nint ctx, int blargg_ntsc, int interlaced_mode, int lcd_filter, int lock_on_mode);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_mega_set_audio_options(nint ctx, int ym2612_core, int ym2413_core, int lowpass_pct, int fm_preamp_pct, int psg_preamp_pct, int cdda_vol_pct, int pcm_vol_pct);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_mega_get_color_correction_mode(nint ctx);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_mega_run_frame(nint ctx);
@@ -758,22 +782,7 @@ public static unsafe class NativeCoreBindings
     }
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-    public static extern int storm_mega_link_start(
-        nint ctx,
-        int mode,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string host_ip,
-        int port,
-        int clock_port,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string room_name);
-
-    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-    public static extern void storm_mega_link_stop(nint ctx);
-
-    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-    public static extern int storm_mega_link_get_status(nint ctx, StormMegaLinkStatus* out_status);
-
-    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-    public static extern int storm_mega_lan_discover(StormMegaLanRoom* out_rooms, int max_rooms, int timeout_ms);
+    public static extern int storm_mega_resolve_compiler_mode(int mode);
 
     // RetroAchievements Hardcore Compliance & Live rcheevos Runtime
     public const int StormErrHardcoreBlocked = -10;
@@ -1082,10 +1091,29 @@ public static unsafe class NativeCoreBindings
         uint* out_pad_mask);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_mega_netplay_send_state_sync(
+        nint ctx,
+        uint frame);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern unsafe int storm_mega_netplay_poll_state_sync(
+        nint ctx,
+        uint* out_frame);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_mega_netplay_set_relay_info(
         nint ctx,
         int player_count,
         int ping_ms);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern byte* storm_mega_b2_detect_simd(int* out_hw_simd);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_mega_b2_swizzle_rgba_to_bgra(uint* src, uint* dst, int count, int use_simd);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_mega_b2_upscale_nearest(uint* src, int sw, int sh, int scale, uint* dst, int dst_stride_px, int use_simd);
 
     private static StormNetplayRelaySendCallback? _activeRelayCallback;
 

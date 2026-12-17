@@ -6,7 +6,8 @@ import android.os.Build
 import android.provider.OpenableColumns
 import com.stormmega.emulator.R
 import com.stormmega.emulator.StormMegaApplication
-import com.stormmega.emulator.data.GbcaPrefs
+import com.stormmega.emulator.data.MegaPrefs
+import com.stormmega.emulator.data.StormHttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -32,8 +33,9 @@ object VulkanDriverManager {
 
     private val KNOWN_NON_ZIP_EXTENSIONS = setOf(
         "txt", "json", "xml", "so", "apk", "7z", "rar", "tar", "gz", "bz2", "xz",
-        "tgz", "tbz2", "bin", "gb", "gbc", "gba", "sav", "pdf", "png", "jpg", "jpeg",
-        "webp", "html", "htm", "md", "sha256", "sig", "asc",
+        "tgz", "tbz2", "bin", "md", "gen", "smd", "68k", "sms", "gg", "sg", "sc", "32x", "chd", "cue", "iso",
+        "eep", "sra", "fla", "mpk", "sav", "srm",
+        "pdf", "png", "jpg", "jpeg", "webp", "html", "htm", "md", "sha256", "sig", "asc",
     )
 
     private val activeCallRef = AtomicReference<Call?>(null)
@@ -84,6 +86,7 @@ object VulkanDriverManager {
             base.listFiles()?.forEach { child ->
                 val nameLower = child.name.lowercase(Locale.ROOT)
                 val isShaderOrVkCache = nameLower.contains("pipeline_cache") ||
+                    nameLower.contains("vk_pipeline") ||
                     nameLower.contains("shader_cache") ||
                     nameLower.contains("vulkan_cache") ||
                     nameLower == "vulkan_shader_cache" ||
@@ -135,15 +138,23 @@ object VulkanDriverManager {
 
     fun selectDriver(driver: InstalledVulkanDriver) {
         if (!File(driver.soPath).isFile) return
-        GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = driver.soPath) }
+        MegaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = driver.soPath) }
     }
 
     fun setSystemDriver() {
-        GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+        MegaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+    }
+
+    suspend fun selectDriverAsync(driver: InstalledVulkanDriver) = withContext(Dispatchers.IO) {
+        selectDriver(driver)
+    }
+
+    suspend fun setSystemDriverAsync() = withContext(Dispatchers.IO) {
+        setSystemDriver()
     }
 
     fun deleteDriver(context: Context, driverId: String) {
-        val currentList = GbcaPrefs.getInstalledVulkanDrivers()
+        val currentList = MegaPrefs.getInstalledVulkanDrivers()
         val target = currentList.firstOrNull { it.id == driverId } ?: return
         val rootCanonical = driversRoot(context).canonicalFile
 
@@ -160,10 +171,10 @@ object VulkanDriverManager {
         }
 
         val updatedList = currentList.filterNot { it.id == driverId }
-        GbcaPrefs.saveInstalledVulkanDrivers(updatedList)
+        MegaPrefs.saveInstalledVulkanDrivers(updatedList)
 
-        if (GbcaPrefs.coreConfigState.value.customVulkanDriverPath == target.soPath) {
-            GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+        if (MegaPrefs.coreConfigState.value.customVulkanDriverPath == target.soPath) {
+            MegaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
         }
     }
 
@@ -343,6 +354,7 @@ object VulkanDriverManager {
                 preferAdreno = profile.isAdrenoTurnipCapable,
                 isAdreno8xx = isAdreno8xx,
             )
+            validateVendorCompatibility(profile, driverFile, metadata)
             val driverDir = driverFile.parentFile ?: throw DriverException(DriverException.Reason.NoDriver)
             copyCompanionConfigsIfNeeded(pendingRoot, driverDir)
 
@@ -356,7 +368,7 @@ object VulkanDriverManager {
                 else -> StormMegaApplication.appString(R.string.vk_custom_driver_fallback)
             }
 
-            val existingDrivers = GbcaPrefs.getInstalledVulkanDrivers()
+            val existingDrivers = MegaPrefs.getInstalledVulkanDrivers()
             val duplicate = existingDrivers.firstOrNull { existing ->
                 (sourceRepo != null && assetFileName != null &&
                     existing.sourceRepo == sourceRepo && existing.assetFileName == assetFileName) ||
@@ -409,8 +421,8 @@ object VulkanDriverManager {
             )
 
             val nextList = existingDrivers.filterNot { it.id == finalId } + installedDriver
-            GbcaPrefs.saveInstalledVulkanDrivers(nextList)
-            GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = installedDriver.soPath) }
+            MegaPrefs.saveInstalledVulkanDrivers(nextList)
+            MegaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = installedDriver.soPath) }
             return installedDriver
         } catch (de: DriverException) {
             pendingRoot.deleteRecursively()
@@ -421,6 +433,31 @@ object VulkanDriverManager {
         }
     }
 
+    private fun isCompatibleElfAbi(file: File): Boolean = runCatching {
+        if (!file.isFile || file.length() < 20L) return@runCatching false
+        val hdr = ByteArray(20)
+        file.inputStream().use { input -> if (input.read(hdr) < 20) return@runCatching false }
+        if (hdr[0] != 0x7F.toByte() || hdr[1] != 'E'.code.toByte() || hdr[2] != 'L'.code.toByte() || hdr[3] != 'F'.code.toByte()) {
+            return@runCatching false
+        }
+        val elfClass = hdr[4].toInt() and 0xFF // 1=32-bit, 2=64-bit
+        val eMachine = (hdr[18].toInt() and 0xFF) or ((hdr[19].toInt() and 0xFF) shl 8)
+        val is64BitProcess = android.os.Process.is64Bit()
+        if (is64BitProcess) elfClass == 2 && eMachine == 183 else elfClass == 1 && eMachine == 40
+    }.getOrDefault(false)
+
+    private fun validateVendorCompatibility(profile: GpuDeviceProfile, soFile: File, metadata: DriverMetadata) {
+        val probeText = "${soFile.name} ${metadata.name.orEmpty()} ${metadata.vendor.orEmpty()} ${metadata.description.orEmpty()}".lowercase(Locale.ROOT)
+        val isExplicitMaliDriver = probeText.contains("panvk") || probeText.contains("malisx2") || probeText.contains("panfrost") || probeText.contains("vulkan.mali")
+        val isExplicitAdrenoDriver = probeText.contains("freedreno") || probeText.contains("turnip") || probeText.contains("vulkan.adreno")
+        if (profile.vendorFamily == GpuVendorFamily.ADRENO && isExplicitMaliDriver && !isExplicitAdrenoDriver) {
+            throw DriverException(DriverException.Reason.NoDriver)
+        }
+        if (profile.vendorFamily == GpuVendorFamily.ARM_MALI && isExplicitAdrenoDriver && !isExplicitMaliDriver) {
+            throw DriverException(DriverException.Reason.NoDriver)
+        }
+    }
+
     private fun selectDriverFile(
         root: File,
         libraryName: String?,
@@ -428,7 +465,7 @@ object VulkanDriverManager {
         isAdreno8xx: Boolean,
     ): File {
         val allSoFiles = root.walkTopDown()
-            .filter { it.isFile && it.extension.equals("so", ignoreCase = true) }
+            .filter { it.isFile && it.extension.equals("so", ignoreCase = true) && isCompatibleElfAbi(it) }
             .toList()
         if (allSoFiles.isEmpty()) throw DriverException(DriverException.Reason.NoDriver)
 

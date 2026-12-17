@@ -19,7 +19,8 @@
 namespace storm {
 
 extern bool librashader_apply_gl(GLuint src_tex, uint32_t src_w, uint32_t src_h,
-                                 int vp_x, int vp_y, uint32_t vp_w, uint32_t vp_h, int rotation_deg);
+                                 int vp_x, int vp_y, uint32_t vp_w, uint32_t vp_h, int rotation_deg,
+                                 float target_fps, GLuint out_fbo);
 extern void librashader_reset_gl();
 
 static std::mutex g_gles_ver_mu;
@@ -46,7 +47,21 @@ static uint64_t fnv1a_hash(const char* s, uint64_t seed = 14695981039346656037UL
     return h;
 }
 
-static std::string program_cache_path(const char* vs_src, const char* fs_src) {
+static void parse_gles_version(const char* ver, int& out_major, int& out_minor) {
+    out_major = 2;
+    out_minor = 0;
+    if (!ver) return;
+    for (const char* p = ver; *p; ++p) {
+        if (*p >= '0' && *p <= '9' && p[1] == '.' && p[2] >= '0' && p[2] <= '9') {
+            out_major = *p - '0';
+            out_minor = p[2] - '0';
+            return;
+        }
+    }
+}
+
+static std::string program_cache_path(const char* vs_src, const char* fs_src,
+                                      int gl_major, int gl_minor, uint32_t settings_flags) {
     std::string dir;
     {
         std::lock_guard<std::mutex> lock(g_gles_ver_mu);
@@ -54,7 +69,8 @@ static std::string program_cache_path(const char* vs_src, const char* fs_src) {
     }
     if (dir.empty()) return {};
     const char* rend = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
-    uint64_t h = fnv1a_hash(rend ? rend : "");
+    const uint64_t rend_salt = fnv1a_hash(rend ? rend : "");
+    uint64_t h = GetShaderCacheSettingsHash(0 /* GLES */, gl_major, gl_minor, settings_flags, rend_salt);
     h = fnv1a_hash(vs_src, h);
     h = fnv1a_hash(fs_src, h);
     char buf[96];
@@ -88,10 +104,15 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
-static GLuint link_program(const char* vs_src, const char* fs_src) {
+static GLuint link_program(const char* vs_src, const char* fs_src,
+                           bool is_gles3 = true, int gl_major = 3, int gl_minor = 0, uint32_t settings_flags = 1u) {
     GLint num_fmts = 0;
-    glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &num_fmts);
-    const std::string cache_path = (num_fmts > 0) ? program_cache_path(vs_src, fs_src) : std::string();
+    if (is_gles3) {
+        glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &num_fmts);
+    }
+    const std::string cache_path = (is_gles3 && num_fmts > 0)
+        ? program_cache_path(vs_src, fs_src, gl_major, gl_minor, settings_flags)
+        : std::string();
 
     if (!cache_path.empty()) {
         std::ifstream is(cache_path, std::ios::binary | std::ios::ate);
@@ -125,6 +146,10 @@ static GLuint link_program(const char* vs_src, const char* fs_src) {
         return 0;
     }
     GLuint prog = glCreateProgram();
+    if (!is_gles3) {
+        glBindAttribLocation(prog, 0, "a_pos");
+        glBindAttribLocation(prog, 1, "a_uv");
+    }
     if (!cache_path.empty()) {
         glProgramParameteri(prog, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE);
     }
@@ -170,6 +195,46 @@ static GLuint link_program(const char* vs_src, const char* fs_src) {
     }
     return prog;
 }
+
+static const char* kGles2VertexShader = R"GLSL(#version 100
+attribute vec2 a_pos;
+attribute vec2 a_uv;
+varying vec2 v_uv;
+void main() {
+    v_uv = a_uv;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+}
+)GLSL";
+
+static const char* kGles2FragmentShader = R"GLSL(#version 100
+precision mediump float;
+uniform sampler2D u_tex;
+uniform float u_lcd_is_grayscale;
+uniform float u_color_correction_strength;
+varying vec2 v_uv;
+void main() {
+    vec3 c = texture2D(u_tex, v_uv).rgb;
+    if (u_lcd_is_grayscale > 0.5) {
+        float y = dot(c, vec3(0.299, 0.587, 0.114));
+        c = vec3(y);
+    }
+    if (u_color_correction_strength > 0.001) {
+        vec3 corr = pow(max(c, vec3(0.0001)), vec3(1.05));
+        c = mix(c, corr, clamp(u_color_correction_strength, 0.0, 1.0));
+    }
+    gl_FragColor = vec4(c, 1.0);
+}
+)GLSL";
+
+static const char* kBlitFragmentShader = R"GLSL(#version 300 es
+precision highp float;
+uniform sampler2D u_tex;
+in vec2 v_uv;
+out vec4 frag_color;
+void main() {
+    frag_color = texture(u_tex, clamp(v_uv, vec2(0.0), vec2(1.0)));
+}
+)GLSL";
 
 static const char* kFallbackShader = R"GLSL(
 #ifdef STORM_VERTEX_SHADER
@@ -670,36 +735,47 @@ public:
     bool init(const std::string& shader_source) {
         destroy();
 
-        const GLubyte* gl_ver = glGetString(GL_VERSION);
-        if (gl_ver) {
+        const char* gl_ver_cstr = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+        if (gl_ver_cstr) {
             std::lock_guard<std::mutex> lock(g_gles_ver_mu);
-            g_gles_version_str = reinterpret_cast<const char*>(gl_ver);
+            g_gles_version_str = gl_ver_cstr;
         }
+        parse_gles_version(gl_ver_cstr, gl_major_, gl_minor_);
+        is_gles3_ = (gl_major_ >= 3);
+        const uint32_t settings_flags = is_gles3_ ? 1u : 0u;
 
-        std::string body = shader_source.empty()
-            ? std::string(kFallbackShader)
-            : strip_version_directive(shader_source);
+        if (!is_gles3_) {
+            prog_ = link_program(kGles2VertexShader, kGles2FragmentShader, false, gl_major_, gl_minor_, settings_flags);
+        } else {
+            std::string body = shader_source.empty()
+                ? std::string(kFallbackShader)
+                : strip_version_directive(shader_source);
 
-        std::string vs_src = "#version 300 es\n#define STORM_VERTEX_SHADER\n" + body;
-        std::string fs_src = "#version 300 es\n#define STORM_FRAGMENT_SHADER\n" + body;
+            std::string vs_src = "#version 300 es\n#define STORM_VERTEX_SHADER\n" + body;
+            std::string fs_src = "#version 300 es\n#define STORM_FRAGMENT_SHADER\n" + body;
 
-        prog_ = link_program(vs_src.c_str(), fs_src.c_str());
-        if (!prog_ && !shader_source.empty()) {
-            std::string fb(kFallbackShader);
-            prog_ = link_program(
-                ("#version 300 es\n#define STORM_VERTEX_SHADER\n" + fb).c_str(),
-                ("#version 300 es\n#define STORM_FRAGMENT_SHADER\n" + fb).c_str());
+            prog_ = link_program(vs_src.c_str(), fs_src.c_str(), true, gl_major_, gl_minor_, settings_flags);
+            if (!prog_ && !shader_source.empty()) {
+                std::string fb(kFallbackShader);
+                prog_ = link_program(
+                    ("#version 300 es\n#define STORM_VERTEX_SHADER\n" + fb).c_str(),
+                    ("#version 300 es\n#define STORM_FRAGMENT_SHADER\n" + fb).c_str(),
+                    true, gl_major_, gl_minor_, settings_flags);
+            }
         }
         if (!prog_) {
             return false;
         }
 
-        // Compile optional Frame Gen, AMD FSR 1/3, and 2.5D Depth programs (fallback safely if driver rejects)
-        prog_fg_ = link_program(kPostVertexShader, kFrameGenFragmentShader);
-        prog_easu_ = link_program(kPostVertexShader, kFsr1EasuFragmentShader);
-        prog_temporal_ = link_program(kPostVertexShader, kFsr3TemporalFragmentShader);
-        prog_rcas_ = link_program(kPostVertexShader, kFsrRcasFragmentShader);
-        prog_depth3d_ = link_program(kPostVertexShader, kDepth3dFragmentShader);
+        // Compile optional GLES 3.0 Frame Gen, AMD FSR 1/3, Blit, and 2.5D Depth programs
+        if (is_gles3_) {
+            prog_fg_ = link_program(kPostVertexShader, kFrameGenFragmentShader, true, gl_major_, gl_minor_, settings_flags);
+            prog_easu_ = link_program(kPostVertexShader, kFsr1EasuFragmentShader, true, gl_major_, gl_minor_, settings_flags);
+            prog_temporal_ = link_program(kPostVertexShader, kFsr3TemporalFragmentShader, true, gl_major_, gl_minor_, settings_flags);
+            prog_rcas_ = link_program(kPostVertexShader, kFsrRcasFragmentShader, true, gl_major_, gl_minor_, settings_flags);
+            prog_depth3d_ = link_program(kPostVertexShader, kDepth3dFragmentShader, true, gl_major_, gl_minor_, settings_flags);
+            prog_blit_ = link_program(kPostVertexShader, kBlitFragmentShader, true, gl_major_, gl_minor_, settings_flags);
+        }
 
         glGenTextures(2, tex_);
         for (int i = 0; i < 2; ++i) {
@@ -710,38 +786,38 @@ public:
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         }
 
-        static const float quad_flipped[] = {
-            -1.0f, -1.0f, 0.0f, 1.0f,
-             1.0f, -1.0f, 1.0f, 1.0f,
-            -1.0f,  1.0f, 0.0f, 0.0f,
-             1.0f,  1.0f, 1.0f, 0.0f,
+        // Pre-build 4 rotated screen quads (0, 90, 180, 270 deg) for both top-down RGBA and bottom-up FBO textures
+        auto build_rot_quad = [](float out[16], bool flip_y, int rot_idx) {
+            static const float pos[4][2] = { {-1.0f,-1.0f}, {1.0f,-1.0f}, {-1.0f,1.0f}, {1.0f,1.0f} };
+            for (int i = 0; i < 4; ++i) {
+                float u = (pos[i][0] > 0.0f) ? 1.0f : 0.0f;
+                float v = (pos[i][1] > 0.0f) ? (flip_y ? 0.0f : 1.0f) : (flip_y ? 1.0f : 0.0f);
+                float ru = u, rv = v;
+                if (rot_idx == 1)      { ru = v;        rv = 1.0f - u; }
+                else if (rot_idx == 2) { ru = 1.0f - u; rv = 1.0f - v; }
+                else if (rot_idx == 3) { ru = 1.0f - v; rv = u;        }
+                out[i * 4 + 0] = pos[i][0];
+                out[i * 4 + 1] = pos[i][1];
+                out[i * 4 + 2] = ru;
+                out[i * 4 + 3] = rv;
+            }
         };
-        glGenVertexArrays(1, &vao_);
-        glGenBuffers(1, &vbo_);
-        glBindVertexArray(vao_);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo_);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(quad_flipped), quad_flipped, GL_STATIC_DRAW);
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
 
-        static const float quad_unflipped[] = {
-            -1.0f, -1.0f, 0.0f, 0.0f,
-             1.0f, -1.0f, 1.0f, 0.0f,
-            -1.0f,  1.0f, 0.0f, 1.0f,
-             1.0f,  1.0f, 1.0f, 1.0f,
-        };
-        glGenVertexArrays(1, &vao_fbo_);
-        glGenBuffers(1, &vbo_fbo_);
-        glBindVertexArray(vao_fbo_);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo_fbo_);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(quad_unflipped), quad_unflipped, GL_STATIC_DRAW);
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
-        glBindVertexArray(0);
+        for (int r = 0; r < 4; ++r) {
+            float verts_flip[16]{};
+            build_rot_quad(verts_flip, true, r);
+            create_quad(vao_rot_[r], vbo_rot_[r], verts_flip, sizeof(verts_flip), is_gles3_);
+            if (is_gles3_) {
+                float verts_fbo[16]{};
+                build_rot_quad(verts_fbo, false, r);
+                create_quad(vao_fbo_rot_[r], vbo_fbo_rot_[r], verts_fbo, sizeof(verts_fbo), true);
+            }
+        }
+        if (is_gles3_) glBindVertexArray(0);
+        vao_ = vao_rot_[0];
+        vbo_ = vbo_rot_[0];
+        vao_fbo_ = vao_fbo_rot_[0];
+        vbo_fbo_ = vbo_fbo_rot_[0];
 
         loc_tex_ = glGetUniformLocation(prog_, "u_tex");
         loc_prev_tex_ = glGetUniformLocation(prog_, "u_prev_tex");
@@ -775,7 +851,9 @@ public:
     void render(const uint32_t* rgba, int w, int h,
                 int vp_x, int vp_y, int vp_w, int vp_h,
                 int display_mode, float ghosting, float cc_strength,
-                bool is_grayscale, bool integer_scaling) {
+                bool is_grayscale, bool integer_scaling,
+                int cc_mode = 0, float target_fps = 59.9227f) {
+        (void)cc_mode;
         if (!prog_ || surface_w_ <= 0 || surface_h_ <= 0) return;
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -799,14 +877,17 @@ public:
             last_h_ = h;
         }
 
+        const int rot_idx = (rotation_deg_ / 90) & 3;
         const PostProcessParams post = get_post_process_params();
-        const bool fg_midpoint = post.frame_gen_enabled &&
+        const bool fg_midpoint = is_gles3_ &&
+                                 post.frame_gen_enabled &&
                                  post.frame_gen_alpha > 0.01f &&
                                  post.frame_gen_alpha < 0.99f;
 
         const uint64_t cur_seq = pp_get_frame_seq();
         const bool need_upload = !has_cur_ || !has_prev_ || (last_uploaded_seq_ != cur_seq) ||
                                  (tex_w_[cur_tex_] != w) || (tex_h_[cur_tex_] != h);
+        const GLint tex_internal_fmt = is_gles3_ ? GL_RGBA8 : GL_RGBA;
         if (need_upload) {
             if (has_cur_) {
                 cur_tex_ ^= 1;
@@ -815,29 +896,53 @@ public:
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, tex_[cur_tex_]);
             if (tex_w_[cur_tex_] != w || tex_h_[cur_tex_] != h) {
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+                glTexImage2D(GL_TEXTURE_2D, 0, tex_internal_fmt, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
                 tex_w_[cur_tex_] = w;
                 tex_h_[cur_tex_] = h;
-            } else {
+            } else if (is_gles3_) {
                 upload_texture_pbo(rgba, w, h);
+            } else {
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
             }
             has_cur_ = true;
             last_uploaded_seq_ = cur_seq;
-            if (!has_prev_ || tex_w_[prev_idx] != w || tex_h_[prev_idx] != h) {
+            if (is_gles3_ && (!has_prev_ || tex_w_[prev_idx] != w || tex_h_[prev_idx] != h)) {
                 glBindTexture(GL_TEXTURE_2D, tex_[prev_idx]);
                 if (tex_w_[prev_idx] != w || tex_h_[prev_idx] != h) {
-                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+                    glTexImage2D(GL_TEXTURE_2D, 0, tex_internal_fmt, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
                     tex_w_[prev_idx] = w;
                     tex_h_[prev_idx] = h;
                 } else {
                     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
                 }
                 has_prev_ = true;
+            } else if (!is_gles3_) {
+                has_prev_ = true;
             }
         }
 
         int prev = cur_tex_ ^ 1;
         GLuint input_tex = tex_[cur_tex_];
+
+        // GLES 2.0 direct blit fallback (GL_RGBA, #version 100, rotated quad, zero VAO/PBO/FBO)
+        if (!is_gles3_) {
+            const GLenum filt = (display_mode == STORM_VIDEO_FILTER_BILINEAR ||
+                                 display_mode == STORM_VIDEO_FILTER_CRT_SCANLINES ||
+                                 display_mode == STORM_VIDEO_FILTER_SHARP_BILINEAR)
+                ? GL_LINEAR : GL_NEAREST;
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, input_tex);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filt);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filt);
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glViewport(vp_x, vp_y, vp_w, vp_h);
+            glUseProgram(prog_);
+            if (loc_tex_ >= 0) glUniform1i(loc_tex_, 0);
+            if (loc_grayscale_ >= 0) glUniform1f(loc_grayscale_, is_grayscale ? 1.0f : 0.0f);
+            if (loc_cc_strength_ >= 0) glUniform1f(loc_cc_strength_, std::clamp(cc_strength, 0.0f, 1.0f));
+            draw_quad(vao_rot_[rot_idx], vbo_rot_[rot_idx], false);
+            return;
+        }
 
         if (fg_midpoint && prog_fg_ && ensure_fg_fbo(w, h)) {
             glBindFramebuffer(GL_FRAMEBUFFER, fbo_fg_);
@@ -851,15 +956,23 @@ public:
             if (fg_loc_cur_ >= 0) glUniform1i(fg_loc_cur_, 1);
             if (fg_loc_texel_ >= 0) glUniform2f(fg_loc_texel_, 1.0f / static_cast<float>(w), 1.0f / static_cast<float>(h));
             if (fg_loc_alpha_ >= 0) glUniform1f(fg_loc_alpha_, post.frame_gen_alpha);
-            glBindVertexArray(vao_fbo_);
-            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            draw_quad(vao_fbo_, vbo_fbo_, true);
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             input_tex = tex_fg_;
         }
 
-        // First try full RetroArch .slangp multi-pass shader via librashader if preset is active!
+        const bool use_depth = (post.depth_3d_mode != 0) && (prog_depth3d_ != 0) && ensure_depth_fbo(vp_w, vp_h);
+        const GLuint out_fbo = use_depth ? fbo_depth_ : 0;
+        const int out_x = use_depth ? 0 : vp_x;
+        const int out_y = use_depth ? 0 : vp_y;
+
+        // First try full RetroArch .slangp multi-pass shader via librashader (with Depth3D parity & dynamic FPS)
         if (librashader_apply_gl(input_tex, static_cast<uint32_t>(w), static_cast<uint32_t>(h),
-                                 vp_x, vp_y, static_cast<uint32_t>(vp_w), static_cast<uint32_t>(vp_h), rotation_deg_)) {
+                                 out_x, out_y, static_cast<uint32_t>(vp_w), static_cast<uint32_t>(vp_h),
+                                 use_depth ? 0 : rotation_deg_, target_fps, out_fbo)) {
+            if (use_depth) {
+                draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post, rot_idx);
+            }
             return;
         }
 
@@ -868,11 +981,6 @@ public:
             if (display_mode == STORM_VIDEO_FILTER_FSR1) eff_fsr = 1;
             else if (display_mode == STORM_VIDEO_FILTER_FSR3) eff_fsr = 2;
         }
-
-        const bool use_depth = (post.depth_3d_mode != 0) && (prog_depth3d_ != 0) && ensure_depth_fbo(vp_w, vp_h);
-        const GLuint out_fbo = use_depth ? fbo_depth_ : 0;
-        const int out_x = use_depth ? 0 : vp_x;
-        const int out_y = use_depth ? 0 : vp_y;
 
         if ((eff_fsr == 1 || eff_fsr == 2) && prog_rcas_) {
             float q_scale = fsr_quality_scale(post.fsr_quality);
@@ -899,12 +1007,12 @@ public:
                 if (easu_loc_src_size_ >= 0) glUniform2f(easu_loc_src_size_, static_cast<float>(w), static_cast<float>(h));
                 if (easu_loc_inv_src_ >= 0) glUniform2f(easu_loc_inv_src_, 1.0f / static_cast<float>(w), 1.0f / static_cast<float>(h));
                 if (easu_loc_ghosting_ >= 0) glUniform1f(easu_loc_ghosting_, std::clamp(ghosting, 0.0f, 1.0f));
-                glBindVertexArray(vao_fbo_);
-                glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+                draw_quad(vao_fbo_, vbo_fbo_, true);
 
-                draw_rcas_to_target(out_fbo, out_x, out_y, vp_w, vp_h, st_w, st_h, sharp, cc_strength);
+                draw_rcas_to_target(out_fbo, out_x, out_y, vp_w, vp_h, st_w, st_h, sharp, cc_strength,
+                                    use_depth ? 0 : rot_idx);
                 if (use_depth) {
-                    draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post);
+                    draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post, rot_idx);
                 }
                 return;
             }
@@ -931,12 +1039,12 @@ public:
                 if (temp_loc_jitter_ >= 0) glUniform2f(temp_loc_jitter_, jx, jy);
                 if (temp_loc_reset_ >= 0) glUniform1f(temp_loc_reset_, history_valid_ ? 0.0f : 1.0f);
                 if (temp_loc_ghosting_ >= 0) glUniform1f(temp_loc_ghosting_, std::clamp(ghosting, 0.0f, 1.0f));
-                glBindVertexArray(vao_fbo_);
-                glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+                draw_quad(vao_fbo_, vbo_fbo_, true);
 
-                draw_rcas_to_target(out_fbo, out_x, out_y, vp_w, vp_h, st_w, st_h, sharp, cc_strength);
+                draw_rcas_to_target(out_fbo, out_x, out_y, vp_w, vp_h, st_w, st_h, sharp, cc_strength,
+                                    use_depth ? 0 : rot_idx);
                 if (use_depth) {
-                    draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post);
+                    draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post, rot_idx);
                 }
 
                 std::swap(fbo_stage1_, fbo_history_);
@@ -973,11 +1081,10 @@ public:
         if (loc_blue_ >= 0) glUniform3f(loc_blue_, 0.0f, 0.0f, 1.0f);
         if (loc_gamma_ >= 0) glUniform1f(loc_gamma_, 2.2f);
 
-        glBindVertexArray(vao_);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        draw_quad(vao_rot_[use_depth ? 0 : rot_idx], vbo_rot_[use_depth ? 0 : rot_idx], true);
 
         if (use_depth) {
-            draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post);
+            draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post, rot_idx);
         }
     }
 
@@ -988,19 +1095,23 @@ public:
     void destroy() {
         librashader_reset_gl();
         destroy_fbos();
-        if (vbo_fbo_) { glDeleteBuffers(1, &vbo_fbo_); vbo_fbo_ = 0; }
-        if (vao_fbo_) { glDeleteVertexArrays(1, &vao_fbo_); vao_fbo_ = 0; }
+        for (int r = 0; r < 4; ++r) {
+            if (vbo_rot_[r]) { glDeleteBuffers(1, &vbo_rot_[r]); vbo_rot_[r] = 0; }
+            if (vao_rot_[r] && is_gles3_) { glDeleteVertexArrays(1, &vao_rot_[r]); vao_rot_[r] = 0; }
+            if (vbo_fbo_rot_[r]) { glDeleteBuffers(1, &vbo_fbo_rot_[r]); vbo_fbo_rot_[r] = 0; }
+            if (vao_fbo_rot_[r] && is_gles3_) { glDeleteVertexArrays(1, &vao_fbo_rot_[r]); vao_fbo_rot_[r] = 0; }
+        }
+        vbo_ = vao_ = vbo_fbo_ = vao_fbo_ = 0;
         if (pbo_[0] || pbo_[1]) { glDeleteBuffers(2, pbo_); pbo_[0] = pbo_[1] = 0; }
         pbo_bytes_ = 0;
         pbo_idx_ = 0;
-        if (vbo_) { glDeleteBuffers(1, &vbo_); vbo_ = 0; }
-        if (vao_) { glDeleteVertexArrays(1, &vao_); vao_ = 0; }
         if (tex_[0] || tex_[1]) { glDeleteTextures(2, tex_); tex_[0] = tex_[1] = 0; }
         if (prog_fg_) { glDeleteProgram(prog_fg_); prog_fg_ = 0; }
         if (prog_easu_) { glDeleteProgram(prog_easu_); prog_easu_ = 0; }
         if (prog_temporal_) { glDeleteProgram(prog_temporal_); prog_temporal_ = 0; }
         if (prog_rcas_) { glDeleteProgram(prog_rcas_); prog_rcas_ = 0; }
         if (prog_depth3d_) { glDeleteProgram(prog_depth3d_); prog_depth3d_ = 0; }
+        if (prog_blit_) { glDeleteProgram(prog_blit_); prog_blit_ = 0; }
         if (prog_) { glDeleteProgram(prog_); prog_ = 0; }
         has_cur_ = false;
         has_prev_ = false;
@@ -1014,6 +1125,38 @@ public:
     }
 
 private:
+    static void create_quad(GLuint& vao, GLuint& vbo, const float* verts, size_t bytes, bool use_vao) {
+        if (use_vao) {
+            glGenVertexArrays(1, &vao);
+            glBindVertexArray(vao);
+        }
+        glGenBuffers(1, &vbo);
+        glBindBuffer(GL_ARRAY_BUFFER, vbo);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(bytes), verts, GL_STATIC_DRAW);
+        if (use_vao) {
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+            glEnableVertexAttribArray(1);
+            glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+        }
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+    }
+
+    static void draw_quad(GLuint vao, GLuint vbo, bool use_vao) {
+        if (use_vao) {
+            glBindVertexArray(vao);
+        } else {
+            glBindBuffer(GL_ARRAY_BUFFER, vbo);
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+            glEnableVertexAttribArray(1);
+            glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+        }
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        if (!use_vao) {
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+        }
+    }
     void upload_texture_pbo(const uint32_t* rgba, int w, int h) {
         const size_t bytes = static_cast<size_t>(w) * static_cast<size_t>(h) * sizeof(uint32_t);
         if (!pbo_[0]) {
@@ -1085,6 +1228,9 @@ private:
             depth_loc_strength_ = glGetUniformLocation(prog_depth3d_, "u_strength");
             depth_loc_tilt_ = glGetUniformLocation(prog_depth3d_, "u_tilt");
         }
+        if (prog_blit_) {
+            blit_loc_tex_ = glGetUniformLocation(prog_blit_, "u_tex");
+        }
     }
 
     bool ensure_depth_fbo(int w, int h) {
@@ -1098,7 +1244,7 @@ private:
         return true;
     }
 
-    void draw_depth3d_to_screen(int vp_x, int vp_y, int vp_w, int vp_h, const PostProcessParams& post) {
+    void draw_depth3d_to_screen(int vp_x, int vp_y, int vp_w, int vp_h, const PostProcessParams& post, int rot_idx) {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(vp_x, vp_y, vp_w, vp_h);
         glUseProgram(prog_depth3d_);
@@ -1111,8 +1257,7 @@ private:
         if (depth_loc_mode_ >= 0) glUniform1i(depth_loc_mode_, post.depth_3d_mode);
         if (depth_loc_strength_ >= 0) glUniform1f(depth_loc_strength_, post.depth_3d_strength);
         if (depth_loc_tilt_ >= 0) glUniform2f(depth_loc_tilt_, post.depth_tilt_x, post.depth_tilt_y);
-        glBindVertexArray(vao_fbo_);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        draw_quad(vao_fbo_rot_[rot_idx & 3], vbo_fbo_rot_[rot_idx & 3], true);
     }
 
     static bool create_fbo_tex(GLuint& fbo, GLuint& tex, int w, int h, GLenum filter) {
@@ -1167,10 +1312,26 @@ private:
         return true;
     }
 
+    bool ensure_rcas_fbo(int w, int h) {
+        if (fbo_rcas_ && tex_rcas_ && rcas_w_ == w && rcas_h_ == h) return true;
+        if (!create_fbo_tex(fbo_rcas_, tex_rcas_, w, h, GL_LINEAR)) {
+            return false;
+        }
+        rcas_w_ = w;
+        rcas_h_ = h;
+        return true;
+    }
+
     void draw_rcas_to_target(GLuint target_fbo, int vp_x, int vp_y, int vp_w, int vp_h,
-                             int st_w, int st_h, float sharp, float cc_strength) {
-        glBindFramebuffer(GL_FRAMEBUFFER, target_fbo);
-        glViewport(vp_x, vp_y, vp_w, vp_h);
+                             int st_w, int st_h, float sharp, float cc_strength, int rot_idx) {
+        // True 1:1 RCAS: when stage != viewport, sharpen at exact 1:1 texel spacing into fbo_rcas_ first, then linearly present
+        const bool need_intermediate = (st_w != vp_w || st_h != vp_h) && prog_blit_ && ensure_rcas_fbo(st_w, st_h);
+        glBindFramebuffer(GL_FRAMEBUFFER, need_intermediate ? fbo_rcas_ : target_fbo);
+        if (need_intermediate) {
+            glViewport(0, 0, st_w, st_h);
+        } else {
+            glViewport(vp_x, vp_y, vp_w, vp_h);
+        }
         glUseProgram(prog_rcas_);
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, tex_stage1_);
@@ -1182,8 +1343,18 @@ private:
         if (rcas_loc_green_ >= 0) glUniform3f(rcas_loc_green_, 0.0f, 1.0f, 0.0f);
         if (rcas_loc_blue_ >= 0) glUniform3f(rcas_loc_blue_, 0.0f, 0.0f, 1.0f);
         if (rcas_loc_gamma_ >= 0) glUniform1f(rcas_loc_gamma_, 2.2f);
-        glBindVertexArray(vao_);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        if (need_intermediate) {
+            draw_quad(vao_fbo_, vbo_fbo_, true);
+            glBindFramebuffer(GL_FRAMEBUFFER, target_fbo);
+            glViewport(vp_x, vp_y, vp_w, vp_h);
+            glUseProgram(prog_blit_);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, tex_rcas_);
+            if (blit_loc_tex_ >= 0) glUniform1i(blit_loc_tex_, 0);
+            draw_quad(vao_rot_[rot_idx & 3], vbo_rot_[rot_idx & 3], true);
+        } else {
+            draw_quad(vao_rot_[rot_idx & 3], vbo_rot_[rot_idx & 3], true);
+        }
     }
 
     void destroy_fbos() {
@@ -1193,12 +1364,19 @@ private:
         if (tex_stage1_) { glDeleteTextures(1, &tex_stage1_); tex_stage1_ = 0; }
         if (fbo_history_) { glDeleteFramebuffers(1, &fbo_history_); fbo_history_ = 0; }
         if (tex_history_) { glDeleteTextures(1, &tex_history_); tex_history_ = 0; }
+        if (fbo_rcas_) { glDeleteFramebuffers(1, &fbo_rcas_); fbo_rcas_ = 0; }
+        if (tex_rcas_) { glDeleteTextures(1, &tex_rcas_); tex_rcas_ = 0; }
         if (fbo_depth_) { glDeleteFramebuffers(1, &fbo_depth_); fbo_depth_ = 0; }
         if (tex_depth_) { glDeleteTextures(1, &tex_depth_); tex_depth_ = 0; }
         fg_w_ = fg_h_ = 0;
         stage_w_ = stage_h_ = 0;
+        rcas_w_ = rcas_h_ = 0;
         depth_w_ = depth_h_ = 0;
     }
+
+    int gl_major_ = 3;
+    int gl_minor_ = 0;
+    bool is_gles3_ = true;
 
     GLuint prog_ = 0;
     GLuint prog_fg_ = 0;
@@ -1206,6 +1384,7 @@ private:
     GLuint prog_temporal_ = 0;
     GLuint prog_rcas_ = 0;
     GLuint prog_depth3d_ = 0;
+    GLuint prog_blit_ = 0;
 
     GLuint tex_[2] = {0, 0};
     GLuint pbo_[2] = {0, 0};
@@ -1215,6 +1394,10 @@ private:
     GLuint vbo_ = 0;
     GLuint vao_fbo_ = 0;
     GLuint vbo_fbo_ = 0;
+    GLuint vao_rot_[4] = {0, 0, 0, 0};
+    GLuint vbo_rot_[4] = {0, 0, 0, 0};
+    GLuint vao_fbo_rot_[4] = {0, 0, 0, 0};
+    GLuint vbo_fbo_rot_[4] = {0, 0, 0, 0};
 
     GLuint fbo_fg_ = 0;
     GLuint tex_fg_ = 0;
@@ -1225,6 +1408,10 @@ private:
     GLuint fbo_history_ = 0;
     GLuint tex_history_ = 0;
     int stage_w_ = 0, stage_h_ = 0;
+
+    GLuint fbo_rcas_ = 0;
+    GLuint tex_rcas_ = 0;
+    int rcas_w_ = 0, rcas_h_ = 0;
 
     GLuint fbo_depth_ = 0;
     GLuint tex_depth_ = 0;
@@ -1266,6 +1453,7 @@ private:
     GLint rcas_loc_tex_ = -1, rcas_loc_inv_tex_ = -1, rcas_loc_sharp_ = -1;
     GLint rcas_loc_cc_ = -1, rcas_loc_red_ = -1, rcas_loc_green_ = -1, rcas_loc_blue_ = -1, rcas_loc_gamma_ = -1;
     GLint depth_loc_tex_ = -1, depth_loc_inv_size_ = -1, depth_loc_mode_ = -1, depth_loc_strength_ = -1, depth_loc_tilt_ = -1;
+    GLint blit_loc_tex_ = -1;
 };
 
 static Gles3Renderer g_gles3;
@@ -1274,8 +1462,10 @@ bool gles_init(const std::string& shader_source) { return g_gles3.init(shader_so
 void gles_resize(int w, int h) { g_gles3.resize(w, h); }
 void gles_set_rotation(int deg) { g_gles3.set_rotation(deg); }
 void gles_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
-                 int display_mode, float ghosting, float cc_strength, bool is_grayscale, bool integer_scaling) {
-    g_gles3.render(rgba, w, h, vp_x, vp_y, vp_w, vp_h, display_mode, ghosting, cc_strength, is_grayscale, integer_scaling);
+                 int display_mode, float ghosting, float cc_strength, bool is_grayscale, bool integer_scaling,
+                 int cc_mode = 0, float target_fps = 59.9227f) {
+    g_gles3.render(rgba, w, h, vp_x, vp_y, vp_w, vp_h, display_mode, ghosting, cc_strength,
+                   is_grayscale, integer_scaling, cc_mode, target_fps);
 }
 void gles_destroy() { g_gles3.destroy(); }
 

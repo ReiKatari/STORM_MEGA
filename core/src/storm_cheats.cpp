@@ -32,7 +32,9 @@ bool is_8bit_sega_platform(int platform) {
            platform == STORM_PLATFORM_MARK_III ||
            platform == STORM_PLATFORM_GAME_GEAR ||
            platform == STORM_PLATFORM_SG_1000 ||
-           platform == STORM_PLATFORM_SC_3000;
+           platform == STORM_PLATFORM_SG_1000_II ||
+           platform == STORM_PLATFORM_SC_3000 ||
+           platform == STORM_PLATFORM_SYSTEM_E;
 }
 
 } // namespace

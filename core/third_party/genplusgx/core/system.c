@@ -40,6 +40,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include "storm_arcade.h"
 #include "yx5200.h"
 #include "eq.h"
 
@@ -356,6 +357,11 @@ void system_frame_gen(int do_skip)
   /* reset frame cycle counter */
   mcycles_vdp = 0;
 
+  if (storm_arcade_mode == STORM_ARCADE_MEGAPLAY)
+  {
+    storm_megaplay_frame_tick();
+  }
+
   /* reset VDP FIFO */
   fifo_cycles[0] = 0;
   fifo_cycles[1] = 0;
@@ -500,10 +506,16 @@ void system_frame_gen(int do_skip)
    
     /* Vertical Interrupt */
     vint_pending = 0x20;
-    if (reg[1] & 0x20)
+    if ((reg[1] & 0x20) ||
+        storm_arcade_mode == STORM_ARCADE_SYSTEM_C ||
+        storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
     {
-      /* level 6 interrupt */
+      /* level 6 interrupt (on System C/C2 driven by VDP Z80-INT pin every VBlank) */
       m68k_set_irq(6);
+    }
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+    {
+      storm_c2_vblank_tick();
     }
 
     /* assert Z80 interrupt */
@@ -550,6 +562,11 @@ void system_frame_gen(int do_skip)
 
     /* update 6-Buttons & Lightguns */
     input_refresh();
+
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+    {
+      storm_c2_line_tick(line);
+    }
 
     /* run 68k & Z80 until end of line */
     m68k_run(mcycles_vdp + MCYCLES_PER_LINE);
@@ -639,6 +656,11 @@ void system_frame_gen(int do_skip)
     /* update 6-Buttons & Lightguns */
     input_refresh();
 
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+    {
+      storm_c2_line_tick(line);
+    }
+
     /* H-Int counter */
     if (h_counter == 0)
     {
@@ -699,6 +721,11 @@ void system_frame_scd(int do_skip)
 
   /* reset frame cycle counter */
   mcycles_vdp = 0;
+
+  if (storm_arcade_mode == STORM_ARCADE_MEGAPLAY)
+  {
+    storm_megaplay_frame_tick();
+  }
   scd.cycles = 0;
 
   /* reset VDP FIFO */
@@ -845,10 +872,16 @@ void system_frame_scd(int do_skip)
 
     /* Vertical Interrupt */
     vint_pending = 0x20;
-    if (reg[1] & 0x20)
+    if ((reg[1] & 0x20) ||
+        storm_arcade_mode == STORM_ARCADE_SYSTEM_C ||
+        storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
     {
-      /* level 6 interrupt */
+      /* level 6 interrupt (on System C/C2 driven by VDP Z80-INT pin every VBlank) */
       m68k_set_irq(6);
+    }
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+    {
+      storm_c2_vblank_tick();
     }
 
     /* assert Z80 interrupt */
@@ -972,6 +1005,11 @@ void system_frame_scd(int do_skip)
     /* update 6-Buttons & Lightguns */
     input_refresh();
 
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+    {
+      storm_c2_line_tick(line);
+    }
+
     /* H-Int counter */
     if (h_counter == 0)
     {
@@ -1024,6 +1062,12 @@ void system_frame_scd(int do_skip)
 
 void system_frame_sms(int do_skip)
 {
+  if (storm_arcade_mode == STORM_ARCADE_SYSTEM_E)
+  {
+    storm_syse_frame(do_skip);
+    return;
+  }
+
   /* line counter */
   int start, end, line;
 
@@ -1380,6 +1424,11 @@ void system_frame_sms(int do_skip)
 
     /* update 6-Buttons & Lightguns */
     input_refresh();
+
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+    {
+      storm_c2_line_tick(line);
+    }
 
     /* H-Int counter */
     if (h_counter == 0)

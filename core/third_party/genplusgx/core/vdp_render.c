@@ -41,6 +41,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include "storm_arcade.h"
 #include "md_ntsc.h"
 #include "sms_ntsc.h"
 
@@ -4854,8 +4855,199 @@ void render_reset(void)
 /* Line rendering functions                                                 */
 /*--------------------------------------------------------------------------*/
 
+static void render_obj_c2_to_linebuf1(int line)
+{
+  int i, column;
+  int xpos, width;
+  int pixelcount = 0;
+  int masked = 0;
+  int max_pixels = MODE5_MAX_SPRITE_PIXELS;
+
+  uint8 *src, *s, *lb;
+  uint32 temp, v_line;
+  uint32 attr, name, atex;
+
+  object_info_t *object_info = obj_info[line];
+  int count = object_count[line];
+
+  memset(&linebuf[1][0], 0, bitmap.viewport.w + 0x40);
+
+  while (count--)
+  {
+    xpos = object_info->xpos;
+    if (xpos)
+      spr_ovr = 1;
+    else if (spr_ovr)
+      masked = 1;
+
+    xpos = xpos - 0x80;
+    temp = object_info->size;
+    width = 8 + ((temp & 0x0C) << 1);
+    pixelcount += width;
+
+    if (((xpos + width) > 0) && (xpos < bitmap.viewport.w) && !masked)
+    {
+      attr = object_info->attr;
+      v_line = object_info->ypos;
+      atex = (attr >> 9) & 0x70;
+      name = attr & 0x07FF;
+      attr &= 0x1800;
+      s = &name_lut[((attr >> 3) & 0x300) | (temp << 4) | ((v_line & 0x18) >> 1)];
+      lb = &linebuf[1][0x20 + xpos];
+
+      if (pixelcount > max_pixels)
+        width -= (pixelcount - max_pixels);
+      width = width >> 3;
+      v_line = (v_line & 7) << 3;
+
+      for (column = 0; column < width; column++, lb += 8)
+      {
+        temp = attr | ((name + s[column]) & 0x07FF);
+        src = &bg_pattern_cache[(temp << 6) | (v_line)];
+        DRAW_SPRITE_TILE(8, atex, lut[3])
+      }
+    }
+
+    if (pixelcount >= max_pixels)
+    {
+      spr_ovr = (pixelcount >= bitmap.viewport.w);
+      return;
+    }
+    object_info++;
+  }
+  spr_ovr = 0;
+}
+
+static void render_line_c2(int line)
+{
+  int out_line = (line + bitmap.viewport.y) % lines_per_frame;
+  int vw = bitmap.viewport.w;
+  int vx = bitmap.viewport.x;
+  int total_w = vw + 2 * vx;
+  PIXEL_OUT_T *dst;
+  uint16_t backdrop;
+  int x;
+
+  if (out_line < 0) return;
+  if (interlaced && config.render)
+    out_line = (out_line * 2) + odd_frame;
+  dst = (PIXEL_OUT_T *)&bitmap.data[out_line * bitmap.pitch];
+
+  if (!storm_c2_display_enabled())
+  {
+    memset(dst, 0, (size_t)total_w * sizeof(PIXEL_OUT_T));
+    if ((reg[1] & 0x40) && line < (bitmap.viewport.h - 1))
+      parse_satb(line);
+    return;
+  }
+
+  backdrop = storm_c2_lookup_pixel(0, reg[7] & 0x3F, 1);
+
+  if (!(reg[1] & 0x40))
+  {
+    for (x = 0; x < total_w; x++) dst[x] = backdrop;
+    return;
+  }
+
+  if (bg_list_index)
+  {
+    update_bg_pattern_cache(bg_list_index);
+    bg_list_index = 0;
+  }
+
+  render_bg(line);
+  render_obj_c2_to_linebuf1(line & 1);
+
+  if (line < (bitmap.viewport.h - 1))
+    parse_satb(line);
+
+  /* Left overscan border */
+  for (x = 0; x < vx; x++) dst[x] = backdrop;
+
+  {
+    PIXEL_OUT_T *active_dst = dst + vx;
+    const uint8 *bg_src = &linebuf[0][0x20];
+    const uint8 *sp_src = &linebuf[1][0x20];
+    int ste = (reg[12] & 0x08) ? 1 : 0;
+    int bg_col0 = reg[7] & 0x3F;
+    int start_x = 0;
+
+    if (reg[0] & 0x20)
+    {
+      for (x = 0; x < 8 && x < vw; x++) active_dst[x] = backdrop;
+      start_x = 8;
+    }
+
+    for (x = start_x; x < vw; x++)
+    {
+      uint8 bg = bg_src[x];
+      uint8 sp = sp_src[x];
+      int b = bg & 0x0F;
+      int bf = bg & 0x3F;
+      int bp = bg & 0x40;
+      int s = sp & 0x0F;
+      int sf = sp & 0x3F;
+      int spri = sp & 0x40;
+      int sprite_wins = (s != 0) && (spri || !bp || (b == 0));
+      int is_sprite = 0;
+      int col = bf;
+      int shade = 1;
+
+      if (ste)
+      {
+        int bi = (bg & 0x80) ? 1 : 0;
+        if (sprite_wins && ((sf & 0x3E) == 0x3E))
+        {
+          /* Shadow (0x3F) or Highlight (0x3E) operator sprite */
+          is_sprite = 0;
+          col = bf;
+          shade = (sf & 1) ? 0 : (bi ? 2 : 1);
+        }
+        else if (sprite_wins)
+        {
+          is_sprite = 1;
+          col = sf;
+          shade = (sf == 0x0E || sf == 0x1E || sf == 0x2E || spri || bi) ? 1 : 0;
+        }
+        else
+        {
+          is_sprite = 0;
+          col = bf;
+          shade = bi;
+        }
+      }
+      else
+      {
+        if (sprite_wins)
+        {
+          is_sprite = 1;
+          col = sf;
+        }
+        else
+        {
+          is_sprite = 0;
+          col = bf;
+        }
+      }
+
+      if (!is_sprite && ((col & 0x0F) == 0))
+        col = bg_col0;
+
+      active_dst[x] = storm_c2_lookup_pixel(is_sprite, col, shade);
+    }
+  }
+
+  /* Right overscan border */
+  for (x = vx + vw; x < total_w; x++) dst[x] = backdrop;
+}
+
 void render_line(int line)
 {
+  if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+  {
+    render_line_c2(line);
+    return;
+  }
   /* Check display status */
   if (reg[1] & 0x40)
   {
@@ -4917,6 +5109,21 @@ void render_line(int line)
 
 void blank_line(int line, int offset, int width)
 {
+  if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+  {
+    int out_line = (line + bitmap.viewport.y) % lines_per_frame;
+    if (out_line >= 0)
+    {
+      if (interlaced && config.render)
+        out_line = (out_line * 2) + odd_frame;
+      PIXEL_OUT_T *dst = (PIXEL_OUT_T *)&bitmap.data[out_line * bitmap.pitch];
+      uint16_t c = storm_c2_display_enabled() ? storm_c2_lookup_pixel(0, reg[7] & 0x3F, 1) : 0;
+      int total_w = bitmap.viewport.w + 2 * bitmap.viewport.x;
+      int x;
+      for (x = 0; x < total_w; x++) dst[x] = c;
+    }
+    return;
+  }
   memset(&linebuf[0][0x20 + offset], 0x40, width);
   remap_line(line);
 }

@@ -134,6 +134,16 @@ object NativeCore {
     const val HW_LIGHTGUN = 1 shl 9
     const val HW_MOUSE = 1 shl 10
 
+    // Controller peripheral types (Port 1 / Port 2)
+    const val PERIPHERAL_AUTO = 0
+    const val PERIPHERAL_3BTN = 1
+    const val PERIPHERAL_6BTN = 2
+    const val PERIPHERAL_LIGHT_PHASER = 3
+    const val PERIPHERAL_MENACER = 4
+    const val PERIPHERAL_JUSTIFIER = 5
+    const val PERIPHERAL_MOUSE = 6
+    const val PERIPHERAL_TEAM_PLAYER = 7
+
     // Memory regions
     const val MEM_CART_ROM = 0
     const val MEM_CART_RAM = 1
@@ -209,6 +219,19 @@ object NativeCore {
     @JvmStatic external fun nativeSetPicoPen(handle: Long, normX: Float, normY: Float, pressed: Boolean, onPad: Boolean)
     @JvmStatic external fun nativePicoTurnPage(handle: Long, delta: Int)
     @JvmStatic external fun nativeSetKeyboardKey(handle: Long, scancode: Int, pressed: Boolean)
+    @JvmStatic external fun nativeSetPeripheralPort(handle: Long, port: Int, peripheralType: Int)
+    @JvmStatic external fun nativeSetVideoOptions(handle: Long, blarggNtsc: Int, interlacedMode: Int, lcdFilter: Int, lockOnMode: Int)
+    @JvmStatic external fun nativeSetAudioOptions(
+        handle: Long,
+        ym2612Core: Int,
+        ym2413Core: Int,
+        lowpassPct: Int,
+        fmPreampPct: Int,
+        psgPreampPct: Int,
+        cddaVolPct: Int,
+        pcmVolPct: Int,
+    )
+    @JvmStatic external fun nativeGetColorCorrectionMode(handle: Long): Int
     @JvmStatic external fun nativeCdSetTray(handle: Long, ejected: Boolean): Int
     @JvmStatic external fun nativeCdSwapDisc(handle: Long, discPath: String): Int
     @JvmStatic external fun nativeCdGetDiscInfo(handle: Long): IntArray?
@@ -325,18 +348,9 @@ object NativeCore {
     const val COMPILER_ULTRA = 3
     const val COMPILER_AUTO = 4
 
-    const val LINK_NONE = 0
-    const val LINK_LAN_HOST = 1
-    const val LINK_LAN_CLIENT = 2
-    const val LINK_LOCAL_LOOPBACK = 9
-
     @JvmStatic external fun nativeSetOptimizationProfile(handle: Long, profile: Int)
     @JvmStatic external fun nativeSetCompilerConfig(handle: Long, enabled: Boolean, mode: Int)
     @JvmStatic external fun nativeGetCompilerStats(handle: Long): String
-    @JvmStatic external fun nativeLinkStart(handle: Long, mode: Int, hostIp: String, port: Int, clockPort: Int, roomName: String): Int
-    @JvmStatic external fun nativeLinkStop(handle: Long)
-    @JvmStatic external fun nativeLinkGetStatus(handle: Long): String
-    @JvmStatic external fun nativeLanDiscover(timeoutMs: Int): String
 
     const val RA_EVT_ACH_TRIGGERED = 1
     const val RA_EVT_ACH_PRIMED = 2
@@ -410,6 +424,12 @@ object NativeCore {
     @JvmStatic external fun nativeNetplayPushRelayPacket(handle: Long, frame: Int, channel: Int, playerSlot: Int, flags: Int, payload: ByteArray?): Int
     @JvmStatic external fun nativeNetplayGetStatus(handle: Long): String?
     @JvmStatic external fun nativeNetplayStop(handle: Long)
+    @JvmStatic external fun nativeNetplaySendInput(handle: Long, frame: Int, playerSlot: Int, padMask: Int): Int
+    @JvmStatic external fun nativeNetplayPollInput(handle: Long): IntArray?
+    @JvmStatic external fun nativeNetplaySendStateSync(handle: Long, frame: Int): Int
+    @JvmStatic external fun nativeNetplayPollStateSync(handle: Long): Int
+    @JvmStatic external fun nativeNetplaySetRelayInfo(handle: Long, playerCount: Int, pingMs: Int): Int
+    @JvmStatic external fun nativeNetplayPollOutbound(handle: Long): ByteArray?
 
     data class NetplayStatusInfo(
         val mode: Int = NETPLAY_MODE_NONE,

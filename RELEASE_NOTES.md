@@ -1,3 +1,95 @@
+# STORM MEGA 1.4.4
+
+## Русский (RU)
+- **Иконки платформ в STORM GAMES WORLD (Android и Windows):** добавлены фирменные иконки платформ для всех 20 систем Sega и вкладки переводов в фильтрах каталога STORM GAMES WORLD.
+- **Безопасное удаление игр с подтверждением:** добавлен пункт удаления игры в контекстное меню (долгое нажатие, кнопка меню и правый клик на Windows) с диалогом подтверждения, очисткой неиспользуемых треков `.cue`, проверкой прав записи SAF и защитой облачных записей SGW от удаления.
+- **Полная поддержка MicroSD и USB OTG:** исправлено обнаружение накопителей без UUID, добавлено динамическое обновление подключенных томов, сохранение прав чтения и записи SAF, сохранение библиотеки при отключении съемного носителя и безопасное сканирование корней дисков на Windows (`IgnoreInaccessible`).
+- **Прямой запуск игр из STORM GAMES WORLD:** добавлена опциональная настройка показа игр каталога в главной библиотеке с мгновенным запуском через временный LRU-кэш `sgw_stream_cache` без ручной загрузки в папку ROM.
+
+## English (EN)
+- **Platform Icons in STORM GAMES WORLD (Android & Windows):** added bespoke platform icons across all 20 Sega systems and translations filters in the STORM GAMES WORLD catalog.
+- **Safe Game Deletion with Confirmation:** added Delete Game to long-press, 3-dot, and Windows right-click context menus with confirmation modal, unshared `.cue` track cleanup, SAF write-permission checks, and read-only protection for cloud SGW entries.
+- **100% MicroSD & USB OTG Storage Support:** fixed null-UUID removable volume detection, added dynamic hot-plug refresh, persistable SAF READ+WRITE grants, unreachable-folder library preservation, and safe Windows drive-root scanning (`IgnoreInaccessible`).
+- **Opt-In Direct Launch from STORM GAMES WORLD:** added a reactive Settings toggle to merge SGW catalog games into the main library and launch them via a temporary LRU `sgw_stream_cache` without manual download.
+
+## Español (ES)
+- **STORM MEGA 1.4.4:** Iconos de plataforma en STORM GAMES WORLD para los 20 sistemas Sega, eliminación segura de juegos con confirmación y protección para entradas en la nube, soporte completo de MicroSD y USB OTG con conservación de carpetas desconectadas y escaneo seguro en Windows, además de inicio directo opcional desde STORM GAMES WORLD mediante caché LRU temporal.
+
+## Français (FR)
+- **STORM MEGA 1.4.4:** Icônes de plateforme dans STORM GAMES WORLD pour les 20 systèmes Sega, suppression sécurisée des jeux avec confirmation et blocage des entrées cloud, prise en charge complète MicroSD et USB OTG avec préservation des dossiers déconnectés et analyse sécurisée sous Windows, ainsi que lancement direct optionnel depuis STORM GAMES WORLD via le cache LRU temporaire.
+
+## Deutsch (DE)
+- **STORM MEGA 1.4.4:** Plattformsymbole in STORM GAMES WORLD für alle 20 Sega-Systeme, sicheres Löschen von Spielen mit Bestätigung und Schreibschutz für Cloud-Einträge, vollständige MicroSD- und USB-OTG-Unterstützung mit Erhalt getrennter Ordner und sicherem Windows-Scan sowie optionaler Direktstart aus STORM GAMES WORLD über den temporären LRU-Cache.
+
+## Italiano (IT)
+- **STORM MEGA 1.4.4:** Icone delle piattaforme in STORM GAMES WORLD per tutti i 20 sistemi Sega, eliminazione sicura dei giochi con conferma e protezione per i titoli cloud, supporto completo MicroSD e USB OTG con conservazione delle cartelle scollegate e scansione sicura su Windows, più avvio diretto opzionale da STORM GAMES WORLD tramite cache LRU temporanea.
+
+## Português (PT-BR)
+- **STORM MEGA 1.4.4:** Ícones de plataforma no STORM GAMES WORLD para todos os 20 sistemas Sega, exclusão segura de jogos com confirmação e proteção para jogos na nuvem, suporte completo a MicroSD e USB OTG com preservação de pastas desconectadas e varredura segura no Windows, além de inicialização direta opcional pelo STORM GAMES WORLD via cache LRU temporário.
+
+## Bahasa Indonesia (ID)
+- **STORM MEGA 1.4.4:** Ikon platform di STORM GAMES WORLD untuk 20 sistem Sega, penghapusan game aman dengan konfirmasi dan perlindungan entri cloud, dukungan penuh MicroSD dan USB OTG dengan pelestarian folder terputus serta pemindaian drive Windows yang aman, dan peluncuran langsung opsional dari STORM GAMES WORLD melalui cache LRU sementara.
+
+## 日本語 (JA)
+- **STORM MEGA 1.4.4:** STORM GAMES WORLD に全20機種のセガ専用プラットフォームアイコンを追加。確認ダイアログとクラウド保護付きの安全なゲーム削除、UUID未設定ドライブ対応と切断フォルダ保持を含む MicroSD / USB OTG 完全対応、さらに一時 LRU キャッシュ経由で STORM GAMES WORLD から直接起動できる設定を追加しました。
+
+## 한국어 (KO)
+- **STORM MEGA 1.4.4:** STORM GAMES WORLD에 20개 세가 플랫폼 아이콘을 추가하고, 확인 창과 클라우드 보호 기능이 포함된 안전한 게임 삭제, null-UUID 감지 및 분리된 폴더 보존을 포함한 MicroSD/USB OTG 완전 지원, 임시 LRU 캐시를 통한 STORM GAMES WORLD 바로 실행 옵션을 추가했습니다.
+
+## 简体中文 (ZH-Hans)
+- **STORM MEGA 1.4.4:** 为 STORM GAMES WORLD 全部 20 款世嘉平台添加专属图标；新增带确认弹窗与云端保护的安全删除游戏功能；完善 MicroSD 与 USB OTG 支持（兼容无 UUID 设备、动态刷新、保留离线文件夹及 Windows 根目录安全扫描）；新增 STORM GAMES WORLD 临时 LRU 缓存直启开关。
+
+## हिन्दी (HI)
+- **STORM MEGA 1.4.4:** STORM GAMES WORLD में सभी 20 सेगा प्लेटफ़ॉर्म के लिए विशेष आइकन जोड़े गए; पुष्टि संवाद और क्लाउड सुरक्षा के साथ सुरक्षित गेम हटाने की सुविधा; MicroSD और USB OTG का पूर्ण समर्थन (null-UUID, हॉट-प्लग रीफ़्रेश, ऑफ़लाइन फ़ोल्डर संरक्षण और सुरक्षित Windows स्कैन); तथा अस्थायी LRU कैश के माध्यम से STORM GAMES WORLD से सीधे लॉन्च करने का विकल्प जोड़ा गया।
+
+---
+
+# STORM MEGA 1.4.3
+
+## Русский (RU)
+- **Мгновенная реакция переключателей и горячие клавиши геймпада:** исправлена динамическая синхронизация переключателей настройки кнопок меню паузы и всех параметров без переоткрытия окон, а также обеспечена корректная работа кнопки «Назад» и горячих клавиш на стиках и курках.
+- **Полноэкранные диалоги и нулевое усечение текста:** редакторы оверлеев и безелов на Android переведены в полноэкранный режим с ровной строкой вкладок без обрезки, равной высотой кнопок и плавной прокруткой сетки без клиппинга сверху.
+- **100% локализация значений настроек и стилей (Android и Windows):** переведены все 20 стилей кнопок, безелы (включая «Без безела»), 3D-корпусы, привязки правого стика, пресеты раскладок, регионы и режим YM2413, а из описаний встроенных безелов убраны сторонние упоминания.
+- **Уникальные безелы по платформам и единый STORM CORE:** добавлена загрузка безелов для каждой из 20 платформ Sega с точным выравниванием выреза экрана на Android и Windows, а из настроек удалено меню ручного выбора ядра при сохранении благодарностей в разделе «О программе».
+
+## English (EN)
+- **Instant Reactive Toggles & Back/Stick Hotkeys:** fixed pause menu tile customizer switches and all settings dialogs to update UI state and live views immediately without reopening, alongside reliable Back button and analog stick/trigger hotkeys.
+- **Full-Screen Overlay & Bezel Editors with Zero Truncation:** upgraded Android overlay and bezel dialogs to full-screen layouts with non-truncating tab rows, uniform-height option buttons, and unified grid scrolling without top clipping.
+- **100% Localized Setting Values & Styles (Android & Windows):** localized all 20 button themes, bezel styles (including "None"), 3D console shells, right-stick mappings, layout presets, regions, and YM2413 options across all 12 languages, and scrubbed third-party bezel naming.
+- **Per-Platform Sega Bezels & Unified STORM CORE:** wired per-platform bezel asset resolution across all 20 Sega systems with manifest-aligned screen cutouts on Android and Windows, and removed the manual core-selector row from Settings while preserving attributions in About -> Credits.
+
+## Español (ES)
+- **STORM MEGA 1.4.3:** Interruptores reactivos instantáneos en la personalización del menú de pausa y en todos los ajustes, además de navegación Atrás y atajos en sticks/gatillos; diálogos a pantalla completa para superposiciones y marcos sin recorte de texto, localización completa al 100% en Android y Windows, marcos por plataforma Sega y unificación en STORM CORE.
+
+## Français (FR)
+- **STORM MEGA 1.4.3:** Interrupteurs réactifs instantanés dans la personnalisation du menu pause et tous les paramètres, ainsi que navigation Retour et raccourcis sur sticks/gâchettes; fenêtres plein écran sans troncature, traduction intégrale sur Android et Windows, bordures par plateforme Sega et unification STORM CORE.
+
+## Deutsch (DE)
+- **STORM MEGA 1.4.3:** Sofort reaktive Schalter bei der Anpassung des Pausenmenüs und allen Einstellungen sowie zuverlässige Zurück-Taste und Stick-/Trigger-Hotkeys; Vollbild-Dialoge ohne Textabschneidung, vollständige Lokalisierung unter Android und Windows, plattformspezifische Sega-Rahmen und einheitlicher STORM CORE.
+
+## Italiano (IT)
+- **STORM MEGA 1.4.3:** Interruttori reattivi istantanei nella personalizzazione del menu di pausa e in tutte le impostazioni, più tasto Indietro e scorciatoie su stick/grilletti; finestre a schermo intero senza troncamenti, localizzazione completa su Android e Windows, cornici dedicate per piattaforma Sega e unificazione STORM CORE.
+
+## Português (PT-BR)
+- **STORM MEGA 1.4.3:** Interruptores reativos instantâneos na personalização do menu de pausa e em todas as configurações, além de botão Voltar e atalhos em analógicos/gatilhos; diálogos em tela cheia sem corte de texto, localização completa no Android e Windows, molduras por plataforma Sega e núcleo unificado STORM CORE.
+
+## Bahasa Indonesia (ID)
+- **STORM MEGA 1.4.3:** Sakelar reaktif instan pada penyesuaian menu jeda dan semua pengaturan, serta tombol Kembali dan pintasan stik/pemicu yang andal; dialog layar penuh tanpa pemotongan teks, lokalisasi penuh di Android dan Windows, bingkai khusus per platform Sega, dan inti terpadu STORM CORE.
+
+## 日本語 (JA)
+- **STORM MEGA 1.4.3:** ポーズメニューのボタン設定および全設定画面のスイッチを即時反映化し、戻るボタンとスティック/トリガーのホットキー操作を改善。オーバーレイ・ベゼルのフルスクリーン化、12言語完全ローカライズ、セガ20機種専用ベゼル、STORM CORE 統合にも対応しています。
+
+## 한국어 (KO)
+- **STORM MEGA 1.4.3:** 일시정지 메뉴 버튼 설정 및 모든 설정의 스위치가 창을 닫지 않고 즉시 반영되도록 수정하고 뒤로 버튼과 스틱/트리거 단축키 동작을 개선했습니다. 전체 화면 편집기, 12개 언어 완전 번역, 20개 세가 플랫폼 전용 베젤 및 STORM CORE 통합을 포함합니다.
+
+## 简体中文 (ZH-Hans)
+- **STORM MEGA 1.4.3:** 修复暂停菜单按钮自定义开关与全部设置项的即时响应同步问题，无需关闭重开即可生效，并完善返回键与摇杆/扳机快捷键；同时包含全屏编辑器、12 语言完整本地化、全 20 款世嘉平台独立边框及 STORM CORE 统一内核。
+
+## हिन्दी (HI)
+- **STORM MEGA 1.4.3:** पॉज़ मेनू बटन कस्टमाइज़र और सभी सेटिंग्स के स्विच को बिना विंडो बंद किए तुरंत सक्रिय होने के लिए ठीक किया गया, साथ ही बैक बटन और स्टिक/ट्रिगर हॉटकीज़ को बेहतर बनाया गया; इसमें फ़ुल-स्क्रीन संपादक, 12 भाषाओं का पूर्ण स्थानीयकरण, सभी 20 सेगा प्लेटफ़ॉर्म के लिए विशिष्ट बेज़ेल और एकीकृत STORM CORE शामिल हैं।
+
+---
+
 # STORM MEGA 1.3.0
 
 ## Русский (RU)

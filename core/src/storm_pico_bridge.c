@@ -2,21 +2,52 @@
 #include "storm_mega_core.h"
 #include <pico/pico_int.h>
 
+extern void storm_pico_sms_set_kbd_key(int pevb_key, int pressed);
+extern void storm_pico_sms_clear_kbd(void);
+extern int pico_drc_exec_blocked;
+#ifdef DRC_SH2
+extern void storm_sh2_drc_get_counters(uint64_t *compiled, uint64_t *executed);
+#endif
+
 void storm_pico_set_keyboard(uint16_t kbd_state) {
     PicoIn.kbd = kbd_state;
 }
 
-void storm_pico_set_pico_state(int x_320, int y_224, int pen_down, int on_pad, int page) {
+void storm_pico_set_keyboard_key(int pevb_key, int pressed) {
+    storm_pico_sms_set_kbd_key(pevb_key, pressed);
+}
+
+void storm_pico_clear_keyboard(void) {
+    storm_pico_sms_clear_kbd();
+    PicoIn.kbd = 0;
+}
+
+void storm_pico_set_pico_state(int x_320, int y_screen, int max_y, int pen_down, int on_pad, int page) {
     if (x_320 < 0) x_320 = 0;
     if (x_320 > 319) x_320 = 319;
-    if (y_224 < 0) y_224 = 0;
-    if (y_224 > 223) y_224 = 223;
+    if (max_y < 191) max_y = 223;
+    if (max_y > 239) max_y = 239;
+    if (y_screen < 0) y_screen = 0;
+    if (y_screen > max_y) y_screen = max_y;
     if (page >= 0 && page <= 7) {
         PicoPicohw.page = page;
     }
     uint16_t flag = pen_down ? 0x0000u : 0x8000u;
     PicoPicohw.pen_pos[0] = (uint16_t)(flag | (0x03c + x_320));
-    PicoPicohw.pen_pos[1] = (uint16_t)(flag | ((on_pad ? 0x1fc : 0x2f8) + y_224));
+    PicoPicohw.pen_pos[1] = (uint16_t)(flag | ((on_pad ? 0x1fc : 0x2f8) + y_screen));
+}
+
+void storm_pico_get_drc_stats(int* out_active, int* out_fallback_interp, uint64_t* out_compiled, uint64_t* out_executed) {
+    int blocked = pico_drc_exec_blocked ? 1 : 0;
+    int enabled = (PicoIn.opt & POPT_EN_DRC) ? 1 : 0;
+    if (out_active) *out_active = (!blocked && enabled) ? 1 : 0;
+    if (out_fallback_interp) *out_fallback_interp = blocked;
+#ifdef DRC_SH2
+    storm_sh2_drc_get_counters(out_compiled, out_executed);
+#else
+    if (out_compiled) *out_compiled = 0;
+    if (out_executed) *out_executed = 0;
+#endif
 }
 
 int storm_pico_get_pico_page(void) {

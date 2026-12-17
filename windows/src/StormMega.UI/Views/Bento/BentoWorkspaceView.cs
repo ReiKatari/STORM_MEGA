@@ -31,6 +31,7 @@ public class BentoWorkspaceView : Grid
         SegaCd = 3,
         Sega32X = 4,
         MasterSystem = 5,
+        MarkIII = 13,
         GameGear = 6,
         Favorites = 7,
         RusTranslations = 8,
@@ -40,7 +41,57 @@ public class BentoWorkspaceView : Grid
         HasSaves = 12,
     }
 
-    private readonly WrapPanel _chipsPanel;
+    private static readonly (WorkspaceFilterKind Scope, string LocKey)[] ScopeOptions =
+    [
+        (WorkspaceFilterKind.All, "FilterAll"),
+        (WorkspaceFilterKind.Favorites, "FilterFavorites"),
+        (WorkspaceFilterKind.RecentlyPlayed, "FilterRecentPlayed"),
+        (WorkspaceFilterKind.Unplayed, "FilterUnplayed"),
+        (WorkspaceFilterKind.HasSaves, "FilterHasSaves"),
+        (WorkspaceFilterKind.RusTranslations, "FilterRusTranslations"),
+        (WorkspaceFilterKind.WithAchievements, "FilterWithAchievements"),
+    ];
+    private static readonly (MegaPlatformFilter Filter, string Label)[] PlatformOptions =
+    [
+        (MegaPlatformFilter.All, ""),
+        (MegaPlatformFilter.Genesis, "Sega Genesis"),
+        (MegaPlatformFilter.MegaDrive, "Sega Mega Drive"),
+        (MegaPlatformFilter.SegaCd, "Sega CD"),
+        (MegaPlatformFilter.MegaCd, "Sega Mega-CD"),
+        (MegaPlatformFilter.Sega32X, "Sega 32X"),
+        (MegaPlatformFilter.MasterSystem, "Sega Master System"),
+        (MegaPlatformFilter.MarkIII, "Sega Mark III"),
+        (MegaPlatformFilter.GameGear, "Sega Game Gear"),
+        (MegaPlatformFilter.Sg1000, "Sega SG-1000"),
+        (MegaPlatformFilter.Sg1000II, "Sega SG-1000 II"),
+        (MegaPlatformFilter.Sc3000, "Sega SC-3000"),
+        (MegaPlatformFilter.Pico, "Sega Pico"),
+        (MegaPlatformFilter.Beena, "Sega Advanced Pico Beena"),
+        (MegaPlatformFilter.Nomad, "Sega Nomad"),
+        (MegaPlatformFilter.TeraDrive, "Sega TeraDrive"),
+        (MegaPlatformFilter.SystemE, "Sega System E"),
+        (MegaPlatformFilter.SystemC, "Sega System C"),
+        (MegaPlatformFilter.SystemC2, "Sega System C2"),
+        (MegaPlatformFilter.MegaTech, "Sega Mega-Tech"),
+        (MegaPlatformFilter.MegaPlay, "Sega Mega Play")
+    ];
+    private static readonly (MegaSortMode Sort, string LocKey)[] SortOptions =
+    [
+        (MegaSortMode.Title, "SortByTitle"),
+        (MegaSortMode.RecentlyPlayed, "SortByRecent"),
+        (MegaSortMode.MostPlayed, "SortByMostPlayed"),
+        (MegaSortMode.FileSize, "SortBySize"),
+    ];
+    private static readonly string[] ScopeIconFiles = ["ic_cat_all_games.png", "ic_cat_favorites.png", "ic_cat_recent.png", "ic_cat_unplayed.png", "ic_cat_saves.png", "ic_cat_translations.png", "ic_cat_achievements.png"];
+    private static readonly string[] PlatformIconFiles = ["ic_plat_all.png", "ic_plat_genesis.png", "ic_plat_mega_drive.png", "ic_plat_sega_cd.png", "ic_plat_mega_cd.png", "ic_plat_sega_32x.png", "ic_plat_master_system.png", "ic_plat_mark_iii.png", "ic_plat_game_gear.png", "ic_plat_sg1000.png", "ic_plat_sg1000_ii.png", "ic_plat_sc3000.png", "ic_plat_pico.png", "ic_plat_beena.png", "ic_plat_nomad.png", "ic_plat_teradrive.png", "ic_plat_system_e.png", "ic_plat_system_c.png", "ic_plat_system_c2.png", "ic_plat_mega_tech.png", "ic_plat_mega_play.png"];
+
+
+    private readonly Border _filterBarCard;
+    private readonly ComboBox _scopeDropdown;
+    private readonly ComboBox _platformDropdown;
+    private readonly ComboBox _sortDropdown;
+    private bool _suppressDropdownEvents;
+    private readonly WrapPanel _chipsPanel = new();
     private readonly WrapPanel _modChipsPanel;
     private readonly WrapPanel _romsWrapPanel;
     private readonly ScrollViewer _cardsScrollViewer;
@@ -76,44 +127,120 @@ public class BentoWorkspaceView : Grid
         Margin = new Thickness(16, 0, 16, 0);
         RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*");
 
-        var controlsBar = new Grid
+        var filterGrid = new Grid
         {
-            Margin = new Thickness(0, 8, 0, 6),
-            ColumnDefinitions = new ColumnDefinitions("*,Auto")
+            ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"),
+            ColumnSpacing = 6,
+            VerticalAlignment = VerticalAlignment.Center
         };
 
-        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        AddChip(WorkspaceFilterKind.All, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterAll"), Color.Parse("#38BDF8"));
-        AddChip(WorkspaceFilterKind.Genesis, AuroraIconKind.RomCartridge, "Genesis", Color.Parse("#DC2626"));
-        AddChip(WorkspaceFilterKind.MegaDrive, AuroraIconKind.GamepadController, "Mega Drive", Color.Parse("#2563EB"));
-        AddChip(WorkspaceFilterKind.SegaCd, AuroraIconKind.ShaderPrism, "Sega CD", Color.Parse("#06B6D4"));
-        AddChip(WorkspaceFilterKind.Sega32X, AuroraIconKind.FastForwardBolt, "32X", Color.Parse("#F97316"));
-        AddChip(WorkspaceFilterKind.MasterSystem, AuroraIconKind.RomCartridge, "SMS", Color.Parse("#EF4444"));
-        AddChip(WorkspaceFilterKind.GameGear, AuroraIconKind.BatteryPower, "Game Gear", Color.Parse("#38BDF8"));
-        AddChip(WorkspaceFilterKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
-        AddChip(WorkspaceFilterKind.RecentlyPlayed, AuroraIconKind.RecentClock, GbcaLoc.T("FilterRecentPlayed"), Color.Parse("#38BDF8"));
-        AddChip(WorkspaceFilterKind.Unplayed, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterUnplayed"), Color.Parse("#A855F7"));
-        AddChip(WorkspaceFilterKind.HasSaves, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("FilterHasSaves"), Color.Parse("#10B981"));
-        AddChip(WorkspaceFilterKind.RusTranslations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("FilterRusTranslations"), Color.Parse("#10B981"));
-        AddChip(WorkspaceFilterKind.WithAchievements, AuroraIconKind.SpeedGauge, GbcaLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
-        controlsBar.Children.Add(_chipsPanel);
-
-        var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, GbcaLoc.T("ViewToggleLabel"), () =>
+        var scopeGroup = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        scopeGroup.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.FilterFunnel, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+        _scopeDropdown = new ComboBox
         {
-            var next = StormMegaUiState.Instance.ActiveViewMode == GbcaViewMode.BentoCards
-                ? GbcaViewMode.CollectorTable
-                : GbcaViewMode.BentoCards;
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            MinWidth = 152,
+            MaxWidth = 190,
+            Height = 32,
+            CornerRadius = new CornerRadius(8),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _scopeDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents || _scopeDropdown.SelectedIndex < 0) return;
+            int idx = Math.Clamp(_scopeDropdown.SelectedIndex, 0, ScopeOptions.Length - 1);
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            _activeWorkspaceFilter = ScopeOptions[idx].Scope;
+            if (_activeWorkspaceFilter == WorkspaceFilterKind.Favorites)
+            {
+                StormMegaUiState.Instance.SetFilter(MegaPlatformFilter.Favorites);
+            }
+            else
+            {
+                int pIdx = Math.Clamp(_platformDropdown.SelectedIndex, 0, PlatformOptions.Length - 1);
+                StormMegaUiState.Instance.SetFilter(PlatformOptions[pIdx].Filter);
+            }
+            RefreshGrid();
+        };
+        scopeGroup.Children.Add(_scopeDropdown);
+        filterGrid.Children.Add(scopeGroup);
+
+        var platGroup = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        platGroup.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlatformChip, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+        _platformDropdown = new ComboBox
+        {
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            MinWidth = 200,
+            MaxWidth = 260,
+            Height = 32,
+            CornerRadius = new CornerRadius(8),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _platformDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents || _platformDropdown.SelectedIndex < 0) return;
+            int idx = Math.Clamp(_platformDropdown.SelectedIndex, 0, PlatformOptions.Length - 1);
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            if (_activeWorkspaceFilter == WorkspaceFilterKind.Favorites && PlatformOptions[idx].Filter != MegaPlatformFilter.All)
+            {
+                _activeWorkspaceFilter = WorkspaceFilterKind.All;
+                _suppressDropdownEvents = true;
+                _scopeDropdown.SelectedIndex = 0;
+                _suppressDropdownEvents = false;
+            }
+            StormMegaUiState.Instance.SetFilter(PlatformOptions[idx].Filter);
+            RefreshGrid();
+        };
+        platGroup.Children.Add(_platformDropdown);
+        filterGrid.Children.Add(platGroup);
+        Grid.SetColumn(platGroup, 1);
+
+        var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        var sortGroup = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        sortGroup.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.SortOrder, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+        _sortDropdown = new ComboBox
+        {
+            MinWidth = 132,
+            MaxWidth = 158,
+            Height = 32,
+            CornerRadius = new CornerRadius(8),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _sortDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents || _sortDropdown.SelectedIndex < 0) return;
+            int idx = Math.Clamp(_sortDropdown.SelectedIndex, 0, SortOptions.Length - 1);
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StormMegaUiState.Instance.SetSort(SortOptions[idx].Sort);
+            RefreshGrid();
+        };
+        sortGroup.Children.Add(_sortDropdown);
+        rightStack.Children.Add(sortGroup);
+
+        (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, MegaLoc.T("ViewModeGrid"), () =>
+        {
+            var next = StormMegaUiState.Instance.ActiveViewMode == MegaViewMode.BentoCards
+                ? MegaViewMode.CollectorTable
+                : MegaViewMode.BentoCards;
             StormMegaUiState.Instance.SetViewMode(next);
         });
-        (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, GbcaLoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
+        (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, MegaLoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
         rightStack.Children.Add(_viewToggleBtn);
         rightStack.Children.Add(_scanBtn);
-        controlsBar.Children.Add(rightStack);
-        Grid.SetColumn(rightStack, 1);
+        filterGrid.Children.Add(rightStack);
+        Grid.SetColumn(rightStack, 3);
 
-        Children.Add(controlsBar);
-        Grid.SetRow(controlsBar, 0);
+        _filterBarCard = new Border
+        {
+            Margin = new Thickness(0, 6, 0, 8),
+            Padding = new Thickness(10, 6),
+            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(1),
+            Child = filterGrid
+        };
+        Children.Add(_filterBarCard);
+        Grid.SetRow(_filterBarCard, 0);
+        PopulateFilterDropdowns();
 
         _modChipsPanel = new WrapPanel
         {
@@ -146,7 +273,7 @@ public class BentoWorkspaceView : Grid
         };
         _sgwUpdatesOpenLabel = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogBannerOpenUpdates"),
+            Text = MegaLoc.T("CatalogBannerOpenUpdates"),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = Brushes.White,
@@ -310,7 +437,7 @@ public class BentoWorkspaceView : Grid
         StormMegaUiState.Instance.StateChanged += RefreshGrid;
         StormMegaUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(RefreshUpdateBanner);
         StormMegaUiState.Instance.RomSelected += UpdateSelectionVisual;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        MegaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, () =>
         {
             UpdateChipStyles();
@@ -325,12 +452,12 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
-    private IReadOnlyList<GbcaRomRecord> GetWorkspaceFilteredRoms()
+    private IReadOnlyList<MegaRomRecord> GetWorkspaceFilteredRoms()
     {
         var list = StormMegaUiState.Instance.GetFilteredRoms();
         return _activeWorkspaceFilter switch
         {
-                        WorkspaceFilterKind.RusTranslations => list.Where(r => StormMega.Core.Subsystems.SgwCatalogService.HasRussianTranslationMarker(r)).ToList(),
+                        WorkspaceFilterKind.RusTranslations => list.Where(r => (r.IsCloudSgw && (r.SgwIsStormTeam || !string.IsNullOrWhiteSpace(r.SgwTranslator) || string.Equals(r.Region, "RUS", StringComparison.OrdinalIgnoreCase))) || StormMega.Core.Subsystems.SgwCatalogService.HasRussianTranslationMarker(r)).ToList(),
             WorkspaceFilterKind.WithAchievements => list.Where(r => !string.IsNullOrWhiteSpace(r.RaHash)).ToList(),
             WorkspaceFilterKind.RecentlyPlayed => list.Where(r => r.PlayTimeSeconds > 0).ToList(),
             WorkspaceFilterKind.Unplayed => list.Where(r => r.PlayTimeSeconds == 0).ToList(),
@@ -339,21 +466,50 @@ public class BentoWorkspaceView : Grid
         };
     }
 
+    private void PopulateFilterDropdowns()
+    {
+        _suppressDropdownEvents = true;
+        try
+        {
+            int curScopeIdx = Math.Max(0, Array.FindIndex(ScopeOptions, x => x.Scope == _activeWorkspaceFilter));
+            _scopeDropdown.ItemsSource = ScopeOptions.Select((x, i) => new DropdownOptionItem(MegaLoc.T(x.LocKey), ScopeIconFiles[Math.Min(i, ScopeIconFiles.Length - 1)])).ToList();
+            _scopeDropdown.SelectedIndex = curScopeIdx;
+
+            var curFilter = StormMegaUiState.Instance.ActiveFilter;
+            int curPlatIdx = Math.Max(0, Array.FindIndex(PlatformOptions, x => x.Filter == curFilter));
+            _platformDropdown.ItemsSource = PlatformOptions.Select((x, i) => new DropdownOptionItem(i == 0 ? MegaLoc.T("PlatformAllOption") : x.Label, PlatformIconFiles[Math.Min(i, PlatformIconFiles.Length - 1)])).ToList();
+            _platformDropdown.SelectedIndex = curPlatIdx;
+
+            var curSort = StormMegaUiState.Instance.ActiveSort;
+            int curSortIdx = Math.Max(0, Array.FindIndex(SortOptions, x => x.Sort == curSort));
+            _sortDropdown.ItemsSource = SortOptions.Select(x => MegaLoc.T(x.LocKey)).ToList();
+            _sortDropdown.SelectedIndex = curSortIdx;
+        }
+        finally
+        {
+            _suppressDropdownEvents = false;
+        }
+    }
+
     private void ApplyLocalization()
     {
         foreach (var item in _chips)
         {
             item.Label.Text = item.Filter switch
             {
-                WorkspaceFilterKind.All => GbcaLoc.T("FilterAll"),
-                                WorkspaceFilterKind.Favorites => GbcaLoc.T("FilterFavorites"),
-                WorkspaceFilterKind.RusTranslations => GbcaLoc.T("FilterRusTranslations"),
-                WorkspaceFilterKind.WithAchievements => GbcaLoc.T("FilterWithAchievements"),
+                WorkspaceFilterKind.All => MegaLoc.T("FilterAll"),
+                WorkspaceFilterKind.Favorites => MegaLoc.T("FilterFavorites"),
+                WorkspaceFilterKind.RecentlyPlayed => MegaLoc.T("FilterRecentPlayed"),
+                WorkspaceFilterKind.Unplayed => MegaLoc.T("FilterUnplayed"),
+                WorkspaceFilterKind.HasSaves => MegaLoc.T("FilterHasSaves"),
+                WorkspaceFilterKind.RusTranslations => MegaLoc.T("FilterRusTranslations"),
+                WorkspaceFilterKind.WithAchievements => MegaLoc.T("FilterWithAchievements"),
                 _ => item.Label.Text,
             };
         }
-        _scanLabel.Text = GbcaLoc.T("BtnAddFolder");
-        _viewToggleLabel.Text = GbcaLoc.T("ViewToggleLabel");
+        PopulateFilterDropdowns();
+        _scanLabel.Text = MegaLoc.T("BtnAddFolder");
+        _viewToggleLabel.Text = StormMegaUiState.Instance.ActiveViewMode == MegaViewMode.CollectorTable ? MegaLoc.T("ViewModeList") : MegaLoc.T("ViewModeGrid");
         RefreshUpdateBanner();
         _heroCard.ApplyLocalization();
         _hwCard.ApplyLocalization();
@@ -384,14 +540,15 @@ public class BentoWorkspaceView : Grid
             _activeWorkspaceFilter = filter;
             var coreFilter = filter switch
             {
-                WorkspaceFilterKind.Genesis => GbcaPlatformFilter.Genesis,
-                WorkspaceFilterKind.MegaDrive => GbcaPlatformFilter.MegaDrive,
-                WorkspaceFilterKind.SegaCd => GbcaPlatformFilter.SegaCd,
-                WorkspaceFilterKind.Sega32X => GbcaPlatformFilter.Sega32X,
-                WorkspaceFilterKind.MasterSystem => GbcaPlatformFilter.MasterSystem,
-                WorkspaceFilterKind.GameGear => GbcaPlatformFilter.GameGear,
-                WorkspaceFilterKind.Favorites => GbcaPlatformFilter.Favorites,
-                _ => GbcaPlatformFilter.All,
+                WorkspaceFilterKind.Genesis => MegaPlatformFilter.Genesis,
+                WorkspaceFilterKind.MegaDrive => MegaPlatformFilter.MegaDrive,
+                WorkspaceFilterKind.SegaCd => MegaPlatformFilter.SegaCd,
+                WorkspaceFilterKind.Sega32X => MegaPlatformFilter.Sega32X,
+                WorkspaceFilterKind.MasterSystem => MegaPlatformFilter.MasterSystem,
+                WorkspaceFilterKind.MarkIII => MegaPlatformFilter.MarkIII,
+                WorkspaceFilterKind.GameGear => MegaPlatformFilter.GameGear,
+                WorkspaceFilterKind.Favorites => MegaPlatformFilter.Favorites,
+                _ => MegaPlatformFilter.All,
             };
             StormMegaUiState.Instance.SetFilter(coreFilter);
             UpdateChipStyles();
@@ -404,7 +561,7 @@ public class BentoWorkspaceView : Grid
     private void UpdateChipStyles()
     {
         string? activeMod = StormMegaUiState.Instance.ActiveModFilter;
-        if (StormMegaUiState.Instance.ActiveFilter == GbcaPlatformFilter.Favorites && _activeWorkspaceFilter != WorkspaceFilterKind.Favorites)
+        if (StormMegaUiState.Instance.ActiveFilter == MegaPlatformFilter.Favorites && _activeWorkspaceFilter != WorkspaceFilterKind.Favorites)
         {
             _activeWorkspaceFilter = WorkspaceFilterKind.Favorites;
         }
@@ -441,7 +598,7 @@ public class BentoWorkspaceView : Grid
     private void RebuildModChipsIfNeeded()
     {
         var (totalModCount, options) = StormMegaUiState.Instance.GetAvailableModOptions();
-        string key = $"{GbcaLoc.CurrentLanguage}|{totalModCount}|{string.Join(",", options.Select(o => $"{o.Tag}:{o.Count}"))}";
+        string key = $"{MegaLoc.CurrentLanguage}|{totalModCount}|{string.Join(",", options.Select(o => $"{o.Tag}:{o.Count}"))}";
         if (key == _lastModChipsKey) return;
         _lastModChipsKey = key;
 
@@ -455,7 +612,7 @@ public class BentoWorkspaceView : Grid
         }
 
         _modChipsPanel.IsVisible = true;
-        AddModChip(RomModTagExtractor.AnyModSentinel, $"{GbcaLoc.T("ModFilterAll")} ({totalModCount})");
+        AddModChip(RomModTagExtractor.AnyModSentinel, $"{MegaLoc.T("ModFilterAll")} ({totalModCount})");
         foreach (var (tag, count) in options)
         {
             AddModChip(tag, $"{tag} ({count})");
@@ -530,14 +687,16 @@ public class BentoWorkspaceView : Grid
             _sgwUpdatesBannerText.Foreground = StormThemeBrushes.PrimaryText;
             _sgwUpdatesBannerText.Text = string.Format(
                 System.Globalization.CultureInfo.InvariantCulture,
-                GbcaLoc.T("CatalogBannerUpdatesFmt"),
+                MegaLoc.T("CatalogBannerUpdatesFmt"),
                 count);
-            _sgwUpdatesOpenLabel.Text = GbcaLoc.T("CatalogBannerOpenUpdates");
+            _sgwUpdatesOpenLabel.Text = MegaLoc.T("CatalogBannerOpenUpdates");
         }
     }
 
     private void UpdateActionButtonBrushes()
     {
+        _filterBarCard.Background = StormThemeBrushes.CardSurface;
+        _filterBarCard.BorderBrush = StormThemeBrushes.SubtleBorder;
         _viewToggleBtn.Background = StormThemeBrushes.CardSurface;
         _viewToggleBtn.BorderBrush = StormThemeBrushes.StrongBorder;
         _viewToggleLabel.Foreground = StormThemeBrushes.PrimaryText;
@@ -550,7 +709,7 @@ public class BentoWorkspaceView : Grid
         UpdateQuickJumpHighlight();
     }
 
-    private void UpdateSelectionVisual(GbcaRomRecord? selected)
+    private void UpdateSelectionVisual(MegaRomRecord? selected)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
@@ -578,7 +737,7 @@ public class BentoWorkspaceView : Grid
 
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = GbcaLoc.T("PickRomFolderTitle"),
+            Title = MegaLoc.T("PickRomFolderTitle"),
             AllowMultiple = false
         });
         string? folderPath = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -590,7 +749,7 @@ public class BentoWorkspaceView : Grid
                 StormMegaUiState.Instance.SaveSettings();
             }
             await StormMegaUiState.Instance.Library.ScanDirectoriesAsync(StormMegaUiState.Instance.Settings.RomDirectories);
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.Format("FolderAddedFmt", folderPath));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("FolderAddedFmt", folderPath));
         }
     }
 
@@ -603,8 +762,8 @@ public class BentoWorkspaceView : Grid
         }
         RebuildModChipsIfNeeded();
         UpdateChipStyles();
-        bool isTable = StormMegaUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;
-        _viewToggleLabel.Text = GbcaLoc.T("ViewToggleLabel");
+        bool isTable = StormMegaUiState.Instance.ActiveViewMode == MegaViewMode.CollectorTable;
+        _viewToggleLabel.Text = StormMegaUiState.Instance.ActiveViewMode == MegaViewMode.CollectorTable ? MegaLoc.T("ViewModeList") : MegaLoc.T("ViewModeGrid");
         _cardsScrollViewer.IsVisible = !isTable;
         _romsWrapPanel.IsVisible = !isTable;
         _collectorTable.IsVisible = isTable;
@@ -623,9 +782,9 @@ public class BentoWorkspaceView : Grid
         {
             var emptyCard = new AuroraGlassCard { Margin = new Thickness(16), Padding = new Thickness(20), MinWidth = 420 };
             var es = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
-            es.Children.Add(new TextBlock { Text = GbcaLoc.T("RaUiNoGames"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
+            es.Children.Add(new TextBlock { Text = MegaLoc.T("RaUiNoGames"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
             var addBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, Padding = new Thickness(18, 0) };
-            addBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnAddFolder"), FontWeight = FontWeight.Bold, Foreground = Brushes.White };
+            addBtn.Content = new TextBlock { Text = MegaLoc.T("BtnAddFolder"), FontWeight = FontWeight.Bold, Foreground = Brushes.White };
             addBtn.Click += async (_, _) => await PickAndScanFolderAsync();
             es.Children.Add(addBtn);
             var drvRow = new WrapPanel { Orientation = Orientation.Horizontal };

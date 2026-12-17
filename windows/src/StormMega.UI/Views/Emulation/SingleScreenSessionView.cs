@@ -23,7 +23,7 @@ using StormMega.UI.Common;
 namespace StormMega.UI.Views.Emulation;
 
 /// <summary>
-/// Single-screen GB / GBC / GBA emulation viewport with zero-alloc WriteableBitmap rendering,
+/// Single-screen Sega emulation viewport with zero-alloc WriteableBitmap rendering,
 /// SkiaSharp 3D console skin frame, per-system interactive button overlay, 3D boot splash,
 /// keyboard + XInput + touch/pointer merging, and quick-action HUD bar.
 /// </summary>
@@ -53,6 +53,8 @@ public class SingleScreenSessionView : Grid
     private readonly Button _exBtn;
     private readonly TextBlock _shakeLabel;
     private readonly Button _shakeBtn;
+    private readonly Button _trBtn;
+    private readonly TextBlock _trLabel;
     private readonly List<TextBlock> _collapsibleHudLabels = [];
     private readonly Grid _stageHost;
     private readonly Image _chassisImage;
@@ -62,7 +64,8 @@ public class SingleScreenSessionView : Grid
     private readonly TextBlock _fpsHudText;
     private readonly Border _fsExitBanner;
     private readonly TextBlock _fsExitBannerLabel;
-    private readonly Gbca3DBootOverlay _bootSplash;
+    private readonly Mega3DBootOverlay _bootSplash;
+    private readonly StormSpeedRadialOverlay _speedRadialOverlay;
     private readonly EmulationPauseOverlay _pauseOverlay;
     private readonly DispatcherTimer _uiTimer;
     private readonly DispatcherTimer _shakePulseTimer;
@@ -106,6 +109,7 @@ public class SingleScreenSessionView : Grid
     private uint _hudShakeMask;
     private int _activeSlot;
     private bool _isPointerDownOnOverlay;
+    private bool _lastGamepadConnected;
 
     public SingleScreenSessionView()
     {
@@ -125,66 +129,74 @@ public class SingleScreenSessionView : Grid
         var hudGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
 
         var actionsWrap = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var skinBtn = CreateHudPill(AuroraIconKind.ShaderPrism, GbcaLoc.T("HudSkinBtn"), Color.Parse("#8BAC0F"), CyclePlatformSkin);
+        var skinBtn = CreateHudPill(AuroraIconKind.ShaderPrism, MegaLoc.T("HudSkinBtn"), Color.Parse("#8BAC0F"), CyclePlatformSkin);
         _skinBtn = skinBtn.Btn;
         _skinLabel = skinBtn.Label;
         actionsWrap.Children.Add(skinBtn.Btn);
 
-        var ovBtn = CreateHudPill(AuroraIconKind.DualScreenLayout, GbcaLoc.T("HudOverlayBtn"), Color.Parse("#7B42F6"), ToggleControlsDeck);
+        var ovBtn = CreateHudPill(AuroraIconKind.DualScreenLayout, MegaLoc.T("HudOverlayBtn"), Color.Parse("#7B42F6"), ToggleControlsDeck);
         _ovBtn = ovBtn.Btn;
         _ovLabel = ovBtn.Label;
         _collapsibleHudLabels.Add(ovBtn.Label);
         actionsWrap.Children.Add(ovBtn.Btn);
 
-        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, GbcaLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), PerformRewind);
+        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, MegaLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), () => { });
         _rwBtn = rwBtn.Btn;
         _rwLabel = rwBtn.Label;
         _collapsibleHudLabels.Add(rwBtn.Label);
         actionsWrap.Children.Add(rwBtn.Btn);
 
-        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, GbcaLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), ToggleFastForward);
+        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, MegaLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), () => { });
         _ffBtn = ffPair.Btn;
         _ffText = ffPair.Label;
         actionsWrap.Children.Add(ffPair.Btn);
 
-        var shakeBtn = CreateHudPill(AuroraIconKind.Slot2Motion, GbcaLoc.T("HudShakeBtn"), Color.Parse("#3B82F6"), TriggerPokemonMiniShake);
+        var shakeBtn = CreateHudPill(AuroraIconKind.Slot2Motion, MegaLoc.T("HudShakeBtn"), Color.Parse("#3B82F6"), TriggerPokemonMiniShake);
         _shakeBtn = shakeBtn.Btn;
         _shakeLabel = shakeBtn.Label;
         _shakeBtn.IsVisible = false;
         _collapsibleHudLabels.Add(shakeBtn.Label);
         actionsWrap.Children.Add(shakeBtn.Btn);
 
-        var fsBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, GbcaLoc.T("HudFullscreenBtn"), Color.Parse("#06B6D4"), () => StormMegaUiState.Instance.RequestToggleFullscreen());
+        var fsBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, MegaLoc.T("HudFullscreenBtn"), Color.Parse("#06B6D4"), () => StormMegaUiState.Instance.RequestToggleFullscreen());
         _fsBtn = fsBtn.Btn;
         _fsLabel = fsBtn.Label;
         _collapsibleHudLabels.Add(fsBtn.Label);
         actionsWrap.Children.Add(fsBtn.Btn);
 
-        var svBtn = CreateHudPill(AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("HudSaveStateBtn"), Color.Parse("#10B981"), () => PerformQuickSave(_activeSlot));
+        var svBtn = CreateHudPill(AuroraIconKind.SaveSlotRibbon, MegaLoc.T("HudSaveStateBtn"), Color.Parse("#10B981"), () => PerformQuickSave(_activeSlot));
         _svBtn = svBtn.Btn;
         _svLabel = svBtn.Label;
         _collapsibleHudLabels.Add(svBtn.Label);
         actionsWrap.Children.Add(svBtn.Btn);
 
-        var ldBtn = CreateHudPill(AuroraIconKind.LoadSlotArrow, GbcaLoc.T("HudLoadStateBtn"), Color.Parse("#38BDF8"), () => PerformQuickLoad(_activeSlot));
+        var ldBtn = CreateHudPill(AuroraIconKind.LoadSlotArrow, MegaLoc.T("HudLoadStateBtn"), Color.Parse("#38BDF8"), () => PerformQuickLoad(_activeSlot));
         _ldBtn = ldBtn.Btn;
         _ldLabel = ldBtn.Label;
         _collapsibleHudLabels.Add(ldBtn.Label);
         actionsWrap.Children.Add(ldBtn.Btn);
 
-        var ssBtn = CreateHudPill(AuroraIconKind.ScreenshotCamera, GbcaLoc.T("HudScreenshotBtn"), Color.Parse("#EC4899"), TakeScreenshot);
+        var ssBtn = CreateHudPill(AuroraIconKind.ScreenshotCamera, MegaLoc.T("HudScreenshotBtn"), Color.Parse("#EC4899"), TakeScreenshot);
         _ssBtn = ssBtn.Btn;
         _ssLabel = ssBtn.Label;
         _collapsibleHudLabels.Add(ssBtn.Label);
         actionsWrap.Children.Add(ssBtn.Btn);
 
-        var psBtn = CreateHudPill(AuroraIconKind.PauseTwin, GbcaLoc.T("HudPauseBtn"), Color.Parse("#F59E0B"), TogglePauseMenu);
+        var psBtn = CreateHudPill(AuroraIconKind.PauseTwin, MegaLoc.T("HudPauseBtn"), Color.Parse("#F59E0B"), TogglePauseMenu);
         _psBtn = psBtn.Btn;
         _psLabel = psBtn.Label;
         _collapsibleHudLabels.Add(psBtn.Label);
         actionsWrap.Children.Add(psBtn.Btn);
 
-        var exBtn = CreateHudPill(AuroraIconKind.StopOctagon, GbcaLoc.T("HudExitBtn"), Color.Parse("#EF4444"), () => StormMegaUiState.Instance.StopEmulation());
+        var trBtn = CreateHudPill(AuroraIconKind.AiTranslatorSpark, MegaLoc.T("HudTranslateBtn"), Color.Parse("#A855F7"), () =>
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.T("HudTranslateReady")));
+        _trBtn = trBtn.Btn;
+        _trLabel = trBtn.Label;
+        _trBtn.IsVisible = StormMegaUiState.Instance.Settings.ShowTranslateButton;
+        _collapsibleHudLabels.Add(trBtn.Label);
+        actionsWrap.Children.Add(trBtn.Btn);
+
+        var exBtn = CreateHudPill(AuroraIconKind.StopOctagon, MegaLoc.T("HudExitBtn"), Color.Parse("#EF4444"), () => StormMegaUiState.Instance.StopEmulation());
         _exBtn = exBtn.Btn;
         _exLabel = exBtn.Label;
         _collapsibleHudLabels.Add(exBtn.Label);
@@ -264,7 +276,7 @@ public class SingleScreenSessionView : Grid
         // Fullscreen Top-Center Hover-Reveal Exit Banner (STORM DS Parity #15)
         _fsExitBannerLabel = new TextBlock
         {
-            Text = GbcaLoc.T("HudExitFullscreenBanner"),
+            Text = MegaLoc.T("HudExitFullscreenBanner"),
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = Brushes.White,
@@ -426,9 +438,73 @@ public class SingleScreenSessionView : Grid
         Grid.SetRow(_stageHost, 1);
 
         // 3D Boot Splash
-        _bootSplash = new Gbca3DBootOverlay();
+        _bootSplash = new Mega3DBootOverlay();
         Children.Add(_bootSplash);
         Grid.SetRowSpan(_bootSplash, 2);
+
+        // Unified Circular Speed Radial Wheel Overlay (Rule 27: double-tap <= 280ms on FF / Rewind)
+        _speedRadialOverlay = new StormSpeedRadialOverlay();
+        Children.Add(_speedRadialOverlay);
+        Grid.SetRowSpan(_speedRadialOverlay, 2);
+
+        SpeedHotkeyGestureHandler.Attach(
+            target: _rwBtn,
+            rootVisual: this,
+            isActiveProvider: () => StormMegaUiState.Instance.Emulator.IsRewindActive,
+            setActive: active =>
+            {
+                StormMegaUiState.Instance.Emulator.SetRewindActive(active);
+                UpdateSpeedButtonVisuals();
+            },
+            openRadial: anchor =>
+            {
+                var session = StormMegaUiState.Instance.Emulator;
+                _speedRadialOverlay.Open(
+                    anchorInParent: anchor,
+                    title: MegaLoc.T("HudRewindBtn"),
+                    presets: StormSpeedRadialOverlay.RewindPresets,
+                    currentSpeed: session.RewindSpeedMultiplier,
+                    accent: Color.Parse("#38BDF8"),
+                    onSelect: speed =>
+                    {
+                        StormMegaUiState.Instance.Settings.RewindSpeedMultiplier = speed;
+                        session.SetRewindSpeed(speed);
+                        StormMegaUiState.Instance.SaveSettings();
+                    });
+            },
+            updateRadialPointer: pt => _speedRadialOverlay.UpdateDragPointer(pt),
+            finishRadialDrag: () => _speedRadialOverlay.FinishDragRelease());
+
+        SpeedHotkeyGestureHandler.Attach(
+            target: _ffBtn,
+            rootVisual: this,
+            isActiveProvider: () => StormMegaUiState.Instance.Emulator.IsFastForward,
+            setActive: active =>
+            {
+                var session = StormMegaUiState.Instance.Emulator;
+                session.SetFastForward(active, StormMegaUiState.Instance.Settings.FastForwardMultiplier);
+                UpdateFastForwardLabel();
+            },
+            openRadial: anchor =>
+            {
+                var session = StormMegaUiState.Instance.Emulator;
+                string ffTitle = MegaLoc.Format("HudFastForwardFmt", 1.0f).Split('(')[0].Trim();
+                _speedRadialOverlay.Open(
+                    anchorInParent: anchor,
+                    title: ffTitle,
+                    presets: StormSpeedRadialOverlay.FastForwardPresets,
+                    currentSpeed: StormMegaUiState.Instance.Settings.FastForwardMultiplier,
+                    accent: Color.Parse("#F59E0B"),
+                    onSelect: speed =>
+                    {
+                        StormMegaUiState.Instance.Settings.FastForwardMultiplier = speed;
+                        session.SetFastForward(true, speed);
+                        StormMegaUiState.Instance.SaveSettings();
+                        UpdateFastForwardLabel();
+                    });
+            },
+            updateRadialPointer: pt => _speedRadialOverlay.UpdateDragPointer(pt),
+            finishRadialDrag: () => _speedRadialOverlay.FinishDragRelease());
 
         // Pause Overlay
         _pauseOverlay = new EmulationPauseOverlay { IsVisible = false };
@@ -458,15 +534,17 @@ public class SingleScreenSessionView : Grid
 
         StormMegaUiState.Instance.EmulationStarted += OnEmulationStarted;
         StormMegaUiState.Instance.EmulationStopped += OnEmulationStopped;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLocalization);
+        MegaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLocalization);
         StormMegaUiState.Instance.SettingsSaved += () => Dispatcher.UIThread.Post(() =>
         {
             _fpsHudOverlay.IsVisible = StormMegaUiState.Instance.Settings.ShowFpsOverlay;
+            _trBtn.IsVisible = StormMegaUiState.Instance.Settings.ShowTranslateButton;
             UpdateHardcoreHudButtons();
             EnsureFrameGenLoop();
         });
         StormMegaUiState.Instance.SkinOrOverlayChanged += () =>
         {
+            _trBtn.IsVisible = StormMegaUiState.Instance.Settings.ShowTranslateButton;
             InvalidateStageVisuals(force: true);
             EnsureFrameGenLoop();
         };
@@ -487,6 +565,9 @@ public class SingleScreenSessionView : Grid
         emu.RaChallengePrimedChanged += (_, title, isPrimed) => Dispatcher.UIThread.Post(() => UpdateChallengePill(title, isPrimed));
         emu.RaMeasuredProgressUpdated += (_, title, val, target, fmt) => Dispatcher.UIThread.Post(() => ShowMeasuredPill(title, val, target, fmt));
         emu.RaLeaderboardUpdated += (_, title, score, fmt, type) => Dispatcher.UIThread.Post(() => UpdateLeaderboardPill(title, score, fmt, type));
+        emu.HotkeyTriggered += action => Dispatcher.UIThread.Post(() => ExecuteHotkeyAction(action));
+        emu.FastForwardActiveChanged += _ => Dispatcher.UIThread.Post(UpdateFastForwardLabel);
+        emu.RewindActiveChanged += _ => Dispatcher.UIThread.Post(UpdateSpeedButtonVisuals);
 
         KeyDown += OnViewKeyDown;
         KeyUp += OnViewKeyUp;
@@ -496,11 +577,12 @@ public class SingleScreenSessionView : Grid
             _pointerOverlayMask = 0;
             _hudShakeMask = 0;
             _shakePulseTimer.Stop();
+            StormMegaUiState.Instance.Emulator.SetRewindHeld(false);
             PushMasks();
         };
     }
 
-    private void OnEmulationStarted(GbcaRomRecord rom)
+    private void OnEmulationStarted(MegaRomRecord rom)
     {
         _pauseOverlay.IsVisible = false;
         _keyboardMask = 0;
@@ -508,6 +590,7 @@ public class SingleScreenSessionView : Grid
         _hudShakeMask = 0;
         _shakePulseTimer.Stop();
         _shakeBtn.IsVisible = false;
+        _trBtn.IsVisible = StormMegaUiState.Instance.Settings.ShowTranslateButton;
         _fpsHudOverlay.IsVisible = StormMegaUiState.Instance.Settings.ShowFpsOverlay;
         _fsExitBanner.IsVisible = false;
         UpdateFastForwardLabel();
@@ -529,6 +612,7 @@ public class SingleScreenSessionView : Grid
 
     private void OnEmulationStopped()
     {
+        StormMegaUiState.Instance.Emulator.SetRewindHeld(false);
         _fgLoopActive = false;
         _fgLoopScheduled = false;
         _uiTimer.Stop();
@@ -547,51 +631,72 @@ public class SingleScreenSessionView : Grid
         _raMeasuredPill.IsVisible = false;
         _raLeaderboardPill.IsVisible = false;
         _bootSplash.Dismiss();
+        _speedRadialOverlay.Dismiss();
         _pauseOverlay.IsVisible = false;
     }
 
     private void RefreshLocalization()
     {
-        ToolTip.SetTip(_skinBtn, GbcaLoc.T("HudSkinBtn"));
+        ToolTip.SetTip(_skinBtn, MegaLoc.T("HudSkinBtn"));
         if (!StormMegaUiState.Instance.IsEmulationActive)
         {
-            _skinLabel.Text = GbcaLoc.T("HudSkinBtn");
+            _skinLabel.Text = MegaLoc.T("HudSkinBtn");
         }
         else
         {
             var plat = StormMegaUiState.Instance.Emulator.ActivePlatform;
             if (plat == StormPlatform.None) plat = StormPlatform.MegaDrive;
-            var palette = GbcaConsoleSkinRenderer.ResolvePalette(plat, StormMegaUiState.Instance.Settings);
-            _skinLabel.Text = palette.DisplayName == "None" ? GbcaLoc.T("SkinNoneLabel") : palette.DisplayName;
+            var palette = MegaConsoleSkinRenderer.ResolvePalette(plat, StormMegaUiState.Instance.Settings);
+            _skinLabel.Text = palette.DisplayName == "None" ? MegaLoc.T("SkinNoneLabel") : palette.DisplayName;
         }
 
-        _ovLabel.Text = GbcaLoc.T("HudOverlayBtn");
+        _ovLabel.Text = MegaLoc.T("HudOverlayBtn");
         ToolTip.SetTip(_ovBtn, _ovLabel.Text);
-        _rwLabel.Text = GbcaLoc.T("HudRewindBtn");
+        _rwLabel.Text = MegaLoc.T("HudRewindBtn");
         UpdateFastForwardLabel();
-        _fsLabel.Text = GbcaLoc.T("HudFullscreenBtn");
+        _fsLabel.Text = MegaLoc.T("HudFullscreenBtn");
         ToolTip.SetTip(_fsBtn, _fsLabel.Text);
-        _svLabel.Text = GbcaLoc.T("HudSaveStateBtn");
+        _svLabel.Text = MegaLoc.T("HudSaveStateBtn");
         ToolTip.SetTip(_svBtn, _svLabel.Text);
-        _ldLabel.Text = GbcaLoc.T("HudLoadStateBtn");
-        _ssLabel.Text = GbcaLoc.T("HudScreenshotBtn");
+        _ldLabel.Text = MegaLoc.T("HudLoadStateBtn");
+        _ssLabel.Text = MegaLoc.T("HudScreenshotBtn");
         ToolTip.SetTip(_ssBtn, _ssLabel.Text);
-        _psLabel.Text = GbcaLoc.T("HudPauseBtn");
+        _psLabel.Text = MegaLoc.T("HudPauseBtn");
         ToolTip.SetTip(_psBtn, _psLabel.Text);
-        _exLabel.Text = GbcaLoc.T("HudExitBtn");
+        _trLabel.Text = MegaLoc.T("HudTranslateBtn");
+        ToolTip.SetTip(_trBtn, _trLabel.Text);
+        _exLabel.Text = MegaLoc.T("HudExitBtn");
         ToolTip.SetTip(_exBtn, _exLabel.Text);
-        _shakeLabel.Text = GbcaLoc.T("HudShakeBtn");
+        _shakeLabel.Text = MegaLoc.T("HudShakeBtn");
         ToolTip.SetTip(_shakeBtn, _shakeLabel.Text);
-        _fsExitBannerLabel.Text = GbcaLoc.T("HudExitFullscreenBanner");
+        _fsExitBannerLabel.Text = MegaLoc.T("HudExitFullscreenBanner");
         UpdateHardcoreHudButtons();
     }
 
     private void UpdateFastForwardLabel()
     {
         var emu = StormMegaUiState.Instance.Emulator;
-        string txt = GbcaLoc.Format("HudFastForwardFmt", emu.IsFastForward ? emu.FastForwardMultiplier : 1.0f);
+        string txt = MegaLoc.Format("HudFastForwardFmt", emu.IsFastForward ? emu.FastForwardMultiplier : 1.0f);
         _ffText.Text = txt;
         ToolTip.SetTip(_ffBtn, txt);
+        UpdateSpeedButtonVisuals();
+    }
+
+    private void UpdateSpeedButtonVisuals()
+    {
+        var emu = StormMegaUiState.Instance.Emulator;
+        Color rwColor = Color.Parse("#38BDF8");
+        Color ffColor = Color.Parse("#F59E0B");
+        bool rwOn = emu.IsRewindActive && !emu.IsHardcoreMode;
+        bool ffOn = emu.IsFastForward;
+
+        _rwBtn.Background = new SolidColorBrush(Color.FromArgb(rwOn ? (byte)115 : (byte)40, rwColor.R, rwColor.G, rwColor.B));
+        _rwBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(rwOn ? (byte)235 : (byte)100, rwColor.R, rwColor.G, rwColor.B));
+        _rwBtn.BorderThickness = new Thickness(rwOn ? 1.5 : 1.0);
+
+        _ffBtn.Background = new SolidColorBrush(Color.FromArgb(ffOn ? (byte)115 : (byte)40, ffColor.R, ffColor.G, ffColor.B));
+        _ffBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(ffOn ? (byte)235 : (byte)100, ffColor.R, ffColor.G, ffColor.B));
+        _ffBtn.BorderThickness = new Thickness(ffOn ? 1.5 : 1.0);
     }
 
     private void UpdateHardcoreHudButtons()
@@ -599,11 +704,11 @@ public class SingleScreenSessionView : Grid
         bool hc = StormMegaUiState.Instance.Emulator.IsHardcoreMode;
         _rwBtn.IsEnabled = !hc;
         _rwBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_rwBtn, hc ? GbcaLoc.T("CoreRewindHardcoreBlocked") : GbcaLoc.T("HudRewindBtn"));
+        ToolTip.SetTip(_rwBtn, hc ? MegaLoc.T("CoreRewindHardcoreBlocked") : MegaLoc.T("HudRewindBtn"));
 
         _ldBtn.IsEnabled = !hc;
         _ldBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_ldBtn, hc ? GbcaLoc.T("CoreLoadHardcoreBlocked") : GbcaLoc.T("HudLoadStateBtn"));
+        ToolTip.SetTip(_ldBtn, hc ? MegaLoc.T("CoreLoadHardcoreBlocked") : MegaLoc.T("HudLoadStateBtn"));
     }
 
     private void ShowStartupBanner(RaGameSessionInfo session, bool hardcore)
@@ -611,7 +716,7 @@ public class SingleScreenSessionView : Grid
         Color accent = hardcore ? Color.Parse("#FACC15") : Color.Parse("#38BDF8");
         _raBannerCard.BorderBrush = new SolidColorBrush(accent);
         _raBannerTitle.Foreground = new SolidColorBrush(accent);
-        _raBannerTitle.Text = hardcore ? GbcaLoc.T("RaBannerHardcore") : GbcaLoc.T("RaBannerCasual");
+        _raBannerTitle.Text = hardcore ? MegaLoc.T("RaBannerHardcore") : MegaLoc.T("RaBannerCasual");
         _raBannerSub.Text = $"{session.GameTitle}  |  {session.UnlockedCount} / {session.TotalCount}";
         _raBannerCard.IsVisible = true;
         _raBannerTimer.Stop();
@@ -624,8 +729,8 @@ public class SingleScreenSessionView : Grid
         Color accent = hardcore ? Color.Parse("#FACC15") : Color.Parse("#38BDF8");
         _raToastCard.BorderBrush = new SolidColorBrush(accent);
         _raToastBadge.Foreground = new SolidColorBrush(accent);
-        string modeTag = hardcore ? GbcaLoc.T("RaBadgeHardcore") : GbcaLoc.T("RaBadgeCasual");
-        _raToastBadge.Text = GbcaLoc.Format("RaTrophyUnlockedFmt", modeTag, ach.Points);
+        string modeTag = hardcore ? MegaLoc.T("RaBadgeHardcore") : MegaLoc.T("RaBadgeCasual");
+        _raToastBadge.Text = MegaLoc.Format("RaTrophyUnlockedFmt", modeTag, ach.Points);
         _raToastTitle.Text = ach.Title;
         _raToastDesc.Text = ach.Description;
         _raToastCard.IsVisible = true;
@@ -648,8 +753,8 @@ public class SingleScreenSessionView : Grid
             return;
         }
         _raChallengeText.Text = primed.Count > 1
-            ? GbcaLoc.Format("RaChallengeManyFmt", primed.Count, title)
-            : GbcaLoc.Format("RaChallengeSingleFmt", title);
+            ? MegaLoc.Format("RaChallengeManyFmt", primed.Count, title)
+            : MegaLoc.Format("RaChallengeSingleFmt", title);
         _raChallengePill.IsVisible = true;
     }
 
@@ -669,10 +774,10 @@ public class SingleScreenSessionView : Grid
         string valText = !string.IsNullOrWhiteSpace(fmt) ? fmt : score.ToString();
         _raLeaderboardText.Text = type switch
         {
-            StormRaEventType.LboardStarted => GbcaLoc.Format("RaLbBannerFmt", title),
+            StormRaEventType.LboardStarted => MegaLoc.Format("RaLbBannerFmt", title),
             StormRaEventType.LboardUpdated => $"{title}: {valText}",
-            StormRaEventType.LboardTriggered => GbcaLoc.Format("RaLbSubmittedFmt", title, valText),
-            StormRaEventType.LboardCanceled => GbcaLoc.Format("RaLbCanceledFmt", title),
+            StormRaEventType.LboardTriggered => MegaLoc.Format("RaLbSubmittedFmt", title, valText),
+            StormRaEventType.LboardCanceled => MegaLoc.Format("RaLbCanceledFmt", title),
             _ => $"{title}: {valText}",
         };
         _raLeaderboardPill.IsVisible = true;
@@ -705,17 +810,19 @@ public class SingleScreenSessionView : Grid
         }
 
         uint gpMask = emu.Gamepad.PollButtonMask(out _, out _);
+        bool gpConnected = emu.Gamepad.IsConnected;
         uint visualMask = _keyboardMask | _pointerOverlayMask | _hudShakeMask | gpMask;
-        if (visualMask != _lastOverlayMask)
+        if (visualMask != _lastOverlayMask || gpConnected != _lastGamepadConnected)
         {
             _lastOverlayMask = visualMask;
+            _lastGamepadConnected = gpConnected;
             RefreshOverlayBitmapOnly(visualMask);
         }
 
         var metrics = StormMegaUiState.Instance.LastMetrics;
         if (metrics.Width > 0)
         {
-            string rumbleTxt = metrics.RumbleIntensity > 0.05f ? GbcaLoc.T("HudRumbleSuffix") : string.Empty;
+            string rumbleTxt = metrics.RumbleIntensity > 0.05f ? MegaLoc.T("HudRumbleSuffix") : string.Empty;
             string fgTxt = StormMegaUiState.Instance.Settings.FrameGeneration ? " | FG 120" : string.Empty;
             _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){rumbleTxt}";
             if (_fpsHudOverlay.IsVisible)
@@ -830,10 +937,10 @@ public class SingleScreenSessionView : Grid
         int natW = _lcdW > 0 ? _lcdW : (plat == StormPlatform.GameGear ? 160 : (plat is StormPlatform.MasterSystem or StormPlatform.MarkIII or StormPlatform.Sg1000 or StormPlatform.Sc3000 ? 256 : 320));
         int natH = _lcdH > 0 ? _lcdH : (plat == StormPlatform.GameGear ? 144 : (plat is StormPlatform.MasterSystem or StormPlatform.MarkIII or StormPlatform.Sg1000 or StormPlatform.Sc3000 ? 192 : 224));
 
-        var palette = GbcaConsoleSkinRenderer.ResolvePalette(plat, settings);
-        _skinLabel.Text = palette.DisplayName == "None" ? GbcaLoc.T("SkinNoneLabel") : palette.DisplayName;
+        var palette = MegaConsoleSkinRenderer.ResolvePalette(plat, settings);
+        _skinLabel.Text = palette.DisplayName == "None" ? MegaLoc.T("SkinNoneLabel") : palette.DisplayName;
 
-        var vp = GbcaConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
+        var vp = MegaConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
         _lastViewportRect = vp;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);
         int rot = activeProf.ScreenRect?.RotationDeg ?? 0;
@@ -851,7 +958,7 @@ public class SingleScreenSessionView : Grid
         _lcdViewport.InvalidateVisual();
 
         var prof = settings.GetOverlayProfileForPlatform(plat);
-        bool hideSkin = GbcaConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
+        bool hideSkin = MegaConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
         bool showBezel = hideSkin &&
                          prof.BezelTheme != SystemBezelTheme.None &&
                          (prof.ScreenRect?.ScreenPreset ?? 0) != 2 &&
@@ -864,15 +971,15 @@ public class SingleScreenSessionView : Grid
             _lastSkinKey = skinKey;
             _lastSkinPlatform = plat;
             _chassisImage.Source = !hideSkin
-                ? GbcaConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming)
-                : GbcaBezelRenderer.RenderBezelBitmap(w, h, vp, plat, prof);
+                ? MegaConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming)
+                : MegaBezelRenderer.RenderBezelBitmap(w, h, vp, plat, prof);
         }
 
         string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowSixButtons}|{prof.ShowTurboButtons}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{prof.BezelTheme}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;
-            _hitboxes = GbcaOverlayRenderer.ComputeHitboxes(w, h, prof, plat);
+            _hitboxes = MegaOverlayRenderer.ComputeHitboxes(w, h, prof, plat);
             RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
         }
     }
@@ -890,7 +997,8 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: !settings.ShowTouchControls);
+        bool hideDeck = !settings.ShowTouchControls || (settings.HideTouchOnGamepad && StormMegaUiState.Instance.Emulator.Gamepad.IsConnected);
+        _overlayImage.Source = MegaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: hideDeck);
     }
 
     private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -899,7 +1007,9 @@ public class SingleScreenSessionView : Grid
         _isPointerDownOnOverlay = true;
         e.Pointer.Capture(_overlayImage);
         var pt = e.GetPosition(_overlayImage);
-        UpdatePointerHit(pt);
+        var s = StormMegaUiState.Instance.Settings;
+        bool deckHidden = !s.ShowTouchControls || (s.HideTouchOnGamepad && StormMegaUiState.Instance.Emulator.Gamepad.IsConnected);
+        if (!deckHidden) UpdatePointerHit(pt);
         DispatchPicoPen(pt, pressed: true);
     }
 
@@ -908,7 +1018,9 @@ public class SingleScreenSessionView : Grid
         if (_isPointerDownOnOverlay)
         {
             var pt = e.GetPosition(_overlayImage);
-            UpdatePointerHit(pt);
+            var s = StormMegaUiState.Instance.Settings;
+        bool deckHidden = !s.ShowTouchControls || (s.HideTouchOnGamepad && StormMegaUiState.Instance.Emulator.Gamepad.IsConnected);
+        if (!deckHidden) UpdatePointerHit(pt);
             DispatchPicoPen(pt, pressed: true);
         }
     }
@@ -1026,7 +1138,7 @@ public class SingleScreenSessionView : Grid
             settings.ShowFpsOverlay = !settings.ShowFpsOverlay;
             _fpsHudOverlay.IsVisible = settings.ShowFpsOverlay;
             StormMegaUiState.Instance.SaveSettings();
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.T(settings.ShowFpsOverlay ? "HudFpsOverlayOn" : "HudFpsOverlayOff"));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.T(settings.ShowFpsOverlay ? "HudFpsOverlayOn" : "HudFpsOverlayOff"));
             e.Handled = true;
             return;
         }
@@ -1038,15 +1150,15 @@ public class SingleScreenSessionView : Grid
         }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "SlotPrev", Key.F6))
         {
-            _activeSlot = (_activeSlot + GbcaEmulatorSession.SavestateSlotCount - 1) % GbcaEmulatorSession.SavestateSlotCount;
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+            _activeSlot = (_activeSlot + MegaEmulatorSession.SavestateSlotCount - 1) % MegaEmulatorSession.SavestateSlotCount;
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
             e.Handled = true;
             return;
         }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "SlotNext", Key.F7))
         {
-            _activeSlot = (_activeSlot + 1) % GbcaEmulatorSession.SavestateSlotCount;
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+            _activeSlot = (_activeSlot + 1) % MegaEmulatorSession.SavestateSlotCount;
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
             e.Handled = true;
             return;
         }
@@ -1072,7 +1184,7 @@ public class SingleScreenSessionView : Grid
         {
             settings.AudioMuted = !settings.AudioMuted;
             StormMegaUiState.Instance.SaveSettings();
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
             e.Handled = true;
             return;
         }
@@ -1082,7 +1194,7 @@ public class SingleScreenSessionView : Grid
             settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume + 0.1f, 2), 0.0f, 2.0f);
             settings.AudioMuted = false;
             StormMegaUiState.Instance.SaveSettings();
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
             e.Handled = true;
             return;
         }
@@ -1091,7 +1203,7 @@ public class SingleScreenSessionView : Grid
         {
             settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume - 0.1f, 2), 0.0f, 2.0f);
             StormMegaUiState.Instance.SaveSettings();
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
             e.Handled = true;
             return;
         }
@@ -1138,7 +1250,15 @@ public class SingleScreenSessionView : Grid
         }
         if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
         {
-            PerformRewind();
+            var emu = StormMegaUiState.Instance.Emulator;
+            if (emu.IsHardcoreMode || !StormMegaUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
+            {
+                StormMegaUiState.Instance.NotifyStatus(MegaLoc.T("CoreRewindHardcoreBlocked"));
+            }
+            else
+            {
+                emu.SetRewindHeld(true);
+            }
             e.Handled = true;
             return;
         }
@@ -1173,6 +1293,12 @@ public class SingleScreenSessionView : Grid
         {
             StormMegaUiState.Instance.Emulator.SetFastForward(false, 1.0f);
             UpdateFastForwardLabel();
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
+        {
+            StormMegaUiState.Instance.Emulator.SetRewindHeld(false);
             e.Handled = true;
             return;
         }
@@ -1306,6 +1432,7 @@ public class SingleScreenSessionView : Grid
         {
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
+            StormMegaUiState.Instance.Emulator.SetRewindHeld(false);
             PushMasks();
         }
         StormMegaUiState.Instance.SetPaused(open);
@@ -1343,7 +1470,7 @@ public class SingleScreenSessionView : Grid
         if (StormMegaUiState.Instance.Emulator.IsHardcoreMode ||
             !StormMegaUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
         {
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.T("CoreLoadHardcoreBlocked"));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.T("CoreLoadHardcoreBlocked"));
             return;
         }
         _activeSlot = slot;
@@ -1358,18 +1485,80 @@ public class SingleScreenSessionView : Grid
         }
     }
 
+    private void ExecuteHotkeyAction(string action)
+    {
+        if (string.Equals(action, "OpenMenu", StringComparison.OrdinalIgnoreCase))
+        {
+            TogglePauseMenu();
+            return;
+        }
+        if (_pauseOverlay.IsVisible) return;
+
+        var settings = StormMegaUiState.Instance.Settings;
+        var emu = StormMegaUiState.Instance.Emulator;
+        switch (action)
+        {
+            case "FastForward":
+                ToggleFastForward();
+                break;
+            case "QuickSave":
+                PerformQuickSave(_activeSlot);
+                break;
+            case "QuickLoad":
+                PerformQuickLoad(_activeSlot);
+                break;
+            case "SlotPrev":
+                _activeSlot = (_activeSlot + MegaEmulatorSession.SavestateSlotCount - 1) % MegaEmulatorSession.SavestateSlotCount;
+                StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+                break;
+            case "SlotNext":
+                _activeSlot = (_activeSlot + 1) % MegaEmulatorSession.SavestateSlotCount;
+                StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+                break;
+            case "Screenshot":
+                TakeScreenshot();
+                break;
+            case "Reset":
+                emu.Reset();
+                break;
+            case "Mute":
+                settings.AudioMuted = !settings.AudioMuted;
+                StormMegaUiState.Instance.SaveSettings();
+                StormMegaUiState.Instance.NotifyStatus(MegaLoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
+                break;
+            case "VolumeUp":
+                settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume + 0.1f, 2), 0.0f, 2.0f);
+                settings.AudioMuted = false;
+                StormMegaUiState.Instance.SaveSettings();
+                StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+                break;
+            case "VolumeDown":
+                settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume - 0.1f, 2), 0.0f, 2.0f);
+                StormMegaUiState.Instance.SaveSettings();
+                StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+                break;
+            case "ToggleTouchControls":
+                settings.ShowTouchControls = !settings.ShowTouchControls;
+                RefreshOverlayBitmapOnly(0);
+                break;
+            case "LockScreenView":
+                settings.ScreenViewLocked = !settings.ScreenViewLocked;
+                break;
+        }
+    }
+
     private void PerformRewind()
     {
         if (StormMegaUiState.Instance.Emulator.IsHardcoreMode ||
             !StormMegaUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
         {
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.T("CoreRewindHardcoreBlocked"));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.T("CoreRewindHardcoreBlocked"));
             return;
         }
         if (StormMegaUiState.Instance.Emulator.RewindStep())
         {
             PushFrameToViewport();
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.T("HudRewindDone"));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.T("HudRewindDone"));
         }
     }
 
@@ -1384,11 +1573,11 @@ public class SingleScreenSessionView : Grid
             string file = Path.Combine(StormMegaPaths.ScreenshotsDirectory, $"{key}_{DateTime.Now:yyyyMMdd_HHmmss}.png");
             BitmapHelper.SaveBgraPng(snap, w, h, file);
             AuroraTactileFeedbackService.Instance.PlayAchievementChime();
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudScreenshotSavedFmt", Path.GetFileName(file)));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudScreenshotSavedFmt", Path.GetFileName(file)));
         }
         catch (Exception ex)
         {
-            StormMegaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudScreenshotErrFmt", ex.Message));
+            StormMegaUiState.Instance.NotifyStatus(MegaLoc.Format("HudScreenshotErrFmt", ex.Message));
         }
     }
 

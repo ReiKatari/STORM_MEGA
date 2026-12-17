@@ -10,13 +10,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stormmega.emulator.R
 import com.stormmega.emulator.data.BoxArtRepository
-import com.stormmega.emulator.data.GbcaPrefs
+import com.stormmega.emulator.data.MegaPrefs
 import com.stormmega.emulator.model.RomEntry
 import com.stormmega.emulator.sgw.RomFileReplacementManager
 import com.stormmega.emulator.sgw.SgwCatalogRepository
 import com.stormmega.emulator.sgw.SgwCatalogSnapshot
 import com.stormmega.emulator.sgw.SgwDownloadProgress
 import com.stormmega.emulator.sgw.SgwGameEntry
+import com.stormmega.emulator.sgw.SgwPlatform
 import com.stormmega.emulator.sgw.SgwReplaceResult
 import com.stormmega.emulator.sgw.SgwUpdateCandidate
 import com.stormmega.emulator.sgw.SgwVersionMatcher
@@ -33,30 +34,30 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-enum class SgwStoreTab {
-    ALL,
-    GENESIS,
-    MEGA_DRIVE,
-    SEGA_CD,
-    MEGA_CD,
-    SEGA_32X,
-    MASTER_SYSTEM,
-    MARK_III,
-    GAME_GEAR,
-    SG_1000,
-    SG_1000_II,
-    SC_3000,
-    PICO,
-    BEENA,
-    NOMAD,
-    TERADRIVE,
-    SYSTEM_E,
-    SYSTEM_C,
-    SYSTEM_C2,
-    MEGA_TECH,
-    MEGA_PLAY,
-    TRANSLATIONS,
-    UPDATES,
+enum class SgwStoreTab(val platform: SgwPlatform? = null) {
+    ALL(null),
+    GENESIS(SgwPlatform.GENESIS),
+    MEGA_DRIVE(SgwPlatform.MEGA_DRIVE),
+    NOMAD(SgwPlatform.NOMAD),
+    TERADRIVE(SgwPlatform.TERADRIVE),
+    SEGA_CD(SgwPlatform.SEGA_CD),
+    MEGA_CD(SgwPlatform.MEGA_CD),
+    SEGA_32X(SgwPlatform.SEGA_32X),
+    MASTER_SYSTEM(SgwPlatform.MASTER_SYSTEM),
+    MARK_III(SgwPlatform.MARK_III),
+    GAME_GEAR(SgwPlatform.GAME_GEAR),
+    SG_1000(SgwPlatform.SG_1000),
+    SG_1000_II(SgwPlatform.SG_1000_II),
+    SC_3000(SgwPlatform.SC_3000),
+    PICO(SgwPlatform.PICO),
+    BEENA(SgwPlatform.BEENA),
+    SYSTEM_E(SgwPlatform.SYSTEM_E),
+    SYSTEM_C(SgwPlatform.SYSTEM_C),
+    SYSTEM_C2(SgwPlatform.SYSTEM_C2),
+    MEGA_TECH(SgwPlatform.MEGA_TECH),
+    MEGA_PLAY(SgwPlatform.MEGA_PLAY),
+    TRANSLATIONS(null),
+    UPDATES(null),
 }
 
 class StormGamesWorldViewModel(application: Application) : AndroidViewModel(application) {
@@ -81,10 +82,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     private val _lastReplaceResult = MutableStateFlow<SgwReplaceResult?>(null)
     val lastReplaceResult: StateFlow<SgwReplaceResult?> = _lastReplaceResult.asStateFlow()
 
-    private val _installedRoms = MutableStateFlow<List<RomEntry>>(GbcaPrefs.getCachedRoms())
+    private val _installedRoms = MutableStateFlow<List<RomEntry>>(MegaPrefs.getCachedRoms())
     val installedRoms: StateFlow<List<RomEntry>> = _installedRoms.asStateFlow()
 
-    private val _installedMetaByUri = MutableStateFlow(GbcaPrefs.getSgwInstalledMeta())
+    private val _installedMetaByUri = MutableStateFlow(MegaPrefs.getSgwInstalledMeta())
     val installedMetaByUri = _installedMetaByUri.asStateFlow()
 
     private val _coverFilesByKey = MutableStateFlow<Map<String, File?>>(emptyMap())
@@ -100,8 +101,8 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     init {
         viewModelScope.launch {
             combine(
-                GbcaPrefs.cachedRomsFlow,
-                GbcaPrefs.sgwInstalledMetaFlow,
+                MegaPrefs.cachedRomsFlow,
+                MegaPrefs.sgwInstalledMetaFlow,
             ) { roms, meta -> roms to meta }
                 .distinctUntilChanged()
                 .collect { (roms, meta) ->
@@ -175,10 +176,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
 
     suspend fun syncLocalLibraryFromDisk(context: Context = getApplication()): List<RomEntry> {
         val existing = withContext(Dispatchers.IO) {
-            GbcaPrefs.pruneMissingCachedRoms(context)
+            MegaPrefs.pruneMissingCachedRoms(context)
         }
         _installedRoms.value = existing
-        _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+        _installedMetaByUri.value = MegaPrefs.getSgwInstalledMeta()
         SgwCatalogRepository.recomputeUpdates(existing)
         return existing
     }
@@ -186,10 +187,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     fun refreshCatalog(force: Boolean = true) {
         viewModelScope.launch {
             val localRoms = withContext(Dispatchers.IO) {
-                GbcaPrefs.pruneMissingCachedRoms(getApplication())
+                MegaPrefs.pruneMissingCachedRoms(getApplication())
             }
             _installedRoms.value = localRoms
-            _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+            _installedMetaByUri.value = MegaPrefs.getSgwInstalledMeta()
             SgwCatalogRepository.refreshCatalog(localRoms, forceRefresh = force)
         }
     }

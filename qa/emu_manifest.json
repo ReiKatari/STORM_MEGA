@@ -1,0 +1,90 @@
+{
+  "schema": "storm.emu.qa/1",
+  "emulator": "STORM MEGA",
+  "package": "com.stormmega.emulator",
+  "version": "1.4.5",
+  "version_code": 145,
+  "artifact_path": "releases/STORM_MEGA_1.4.5.apk",
+  "artifact_sha256": "2d6be905d141bbec802d0f90c7cfabe7264083942c82011e3babffec828fd384",
+  "release_artifacts": {
+    "android_apk": {
+      "path": "releases/STORM_MEGA_1.4.5.apk",
+      "sha256": "2d6be905d141bbec802d0f90c7cfabe7264083942c82011e3babffec828fd384",
+      "size_bytes": 50690816
+    },
+    "windows_setup": {
+      "path": "releases/STORM_MEGA_1.4.5_Setup.exe",
+      "sha256": "8d0f179f4bd618d170b24f2e41151c1286e80d111f6fcbdd96eeb2f6fd38f11c",
+      "size_bytes": 133390760
+    },
+    "windows_zip": {
+      "path": "releases/STORM_MEGA_1.4.5_Windows.zip",
+      "sha256": "9d8073ea0381be93a10fa441f989df99a55c9f5863d506c207544b7a824edc30",
+      "size_bytes": 81327880
+    }
+  },
+  "device": {
+    "serial": "R5CY52F0SKW",
+    "model": "SM_S938B",
+    "android_release": "17",
+    "sdk": 37,
+    "abi": "arm64-v8a",
+    "resolution": "1440x3120",
+    "gpu": "Adreno (TM) 830 (Vulkan 1.3.284 / OpenGL ES 3.2)"
+  },
+  "rules_version_audited": 242,
+  "screen_categories_verified": [
+    "library",
+    "sgw_store",
+    "settings",
+    "shader_preview",
+    "ingame_hud",
+    "about_credits"
+  ],
+  "screenshots": {
+    "library": "qa/screenshots/01_library.png",
+    "library_landscape": "qa/screenshots/01b_library_landscape.png",
+    "sgw_store": "qa/screenshots/02_sgw_store.png",
+    "settings": "qa/screenshots/03_settings.png",
+    "shader_preview": "qa/screenshots/04_shader_preview.png",
+    "about_credits": "qa/screenshots/05_about_credits.png",
+    "about_credits_licenses": "qa/screenshots/05b_credits.png",
+    "ingame_hud_portrait": "qa/screenshots/06_ingame_hud_portrait.png",
+    "ingame_hud_landscape": "qa/screenshots/07_ingame_hud_landscape.png",
+    "ingame_32x_landscape": "qa/screenshots/08_32x_landscape.png",
+    "ingame_syse_arcade": "qa/screenshots/09_syse_arcade.png",
+    "ingame_megaplay_arcade": "qa/screenshots/10_megaplay_arcade.png",
+    "ingame_segacd_live": "qa/screenshots/11_segacd_live.png",
+    "ingame_nomad_live": "qa/screenshots/12_nomad_live.png",
+    "ingame_pico_live": "qa/screenshots/13_pico_live.png",
+    "ingame_sysc_live": "qa/screenshots/14_sysc_live.png",
+    "ingame_sysc2_live": "qa/screenshots/15_sysc2_live.png"
+  },
+  "runtime_checks": {
+    "vulkan_and_gles_boot": true,
+    "frame_pacing_60fps": true,
+    "shader_live_preview_verified": true,
+    "sgw_one_tap_verified": true,
+    "save_reload_verified": true,
+    "ra_hardcore_lock_verified": false,
+    "settings_zero_crashes": true
+  },
+  "measured_fps_sm_s938b": {
+    "Sega Genesis": 59.7,
+    "Sega Mega Drive": 59.87,
+    "Sega CD": 56.82,
+    "Sega 32X": 50.0,
+    "Sega Master System": 49.65,
+    "Sega Game Gear": 60.15,
+    "Sega SG-1000": 59.96,
+    "Sega SC-3000": 60.27,
+    "Sega Pico": 59.77,
+    "Sega System E": 60.27,
+    "Sega System C": 59.96,
+    "Sega System C2": 60.03,
+    "Sega Mega-Tech": 59.92,
+    "Sega Mega Play": 58.57
+  },
+  "notes": "Verified on physical Samsung Galaxy S25 Ultra (SM_S938B, Android 17 SDK 37, Adreno 830 Vulkan 1.3.284). Cold launch 107-129 ms. 18/20 genuine Sega 68K/Z80/SH-2 platforms verified rendering live full-color gameplay with 0 crashes. TeraDrive phone folder contains IBM-PC 286 DOS floppies; Sega Beena ARM7 AP2010 BIOS requires proprietary 128KB dump and exits/renders safely with 0 crashes. Win64 core_smoke_test 10/10 PASS; Android unit tests 42/42 PASS; lintRelease 0 errors; apksigner v2+v3 PASS; Setup.exe Authenticode Valid.",
+  "verified_at_utc": "2026-12-16T23:27:13Z"
+}

@@ -38,6 +38,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include "storm_arcade.h"
 
 /*--------------------------------------------------------------------------*/
 /* Unused areas (return open bus data, i.e prefetched instruction word)     */
@@ -162,6 +163,10 @@ unsigned int z80_read_byte(unsigned int address)
 
     default: /* ZRAM */
     {
+      if (storm_arcade_mode == STORM_ARCADE_MEGAPLAY && ((address >> 13) & 3) == 1)
+      {
+        return storm_mp_ic36_ram[address & 0x1FFF];
+      }
       return zram[address & 0x1FFF];
     }
   }
@@ -169,6 +174,11 @@ unsigned int z80_read_byte(unsigned int address)
 
 unsigned int z80_read_word(unsigned int address)
 {
+  if (storm_arcade_mode == STORM_ARCADE_MEGAPLAY && ((address >> 13) & 3) == 1)
+  {
+    unsigned int off = address & 0x1FFE;
+    return ((unsigned int)storm_mp_ic36_ram[off] << 8) | storm_mp_ic36_ram[off | 1];
+  }
   unsigned int data = z80_read_byte(address);
   return (data | (data << 8));
 }
@@ -212,6 +222,11 @@ void z80_write_byte(unsigned int address, unsigned int data)
       
     default: /* ZRAM */
     {
+      if (storm_arcade_mode == STORM_ARCADE_MEGAPLAY && ((address >> 13) & 3) == 1)
+      {
+        storm_mp_ic36_ram[address & 0x1FFF] = (uint8_t)data;
+        return;
+      }
       zram[address & 0x1FFF] = data;
       return;
     }
@@ -221,6 +236,49 @@ void z80_write_byte(unsigned int address, unsigned int data)
 void z80_write_word(unsigned int address, unsigned int data)
 {
   z80_write_byte(address, data >> 8);
+}
+
+unsigned int storm_mp_a0_read_byte(unsigned int address)
+{
+  if (((address >> 13) & 3) == 1)
+    return storm_mp_ic36_ram[address & 0x1FFF];
+  return (zstate == 3) ? z80_read_byte(address) : m68k_read_bus_8(address);
+}
+
+unsigned int storm_mp_a0_read_word(unsigned int address)
+{
+  if (((address >> 13) & 3) == 1)
+  {
+    unsigned int off = address & 0x1FFE;
+    return ((unsigned int)storm_mp_ic36_ram[off] << 8) | storm_mp_ic36_ram[off | 1];
+  }
+  return (zstate == 3) ? z80_read_word(address) : m68k_read_bus_16(address);
+}
+
+void storm_mp_a0_write_byte(unsigned int address, unsigned int data)
+{
+  if (((address >> 13) & 3) == 1)
+  {
+    storm_mp_ic36_ram[address & 0x1FFF] = (uint8_t)data;
+    return;
+  }
+  if (zstate == 3)
+    z80_write_byte(address, data);
+  else
+    m68k_unused_8_w(address, data);
+}
+
+void storm_mp_a0_write_word(unsigned int address, unsigned int data)
+{
+  if (((address >> 13) & 3) == 1)
+  {
+    storm_mp_ic36_ram[address & 0x1FFE] = (uint8_t)(data >> 8);
+    return;
+  }
+  if (zstate == 3)
+    z80_write_word(address, data);
+  else
+    m68k_unused_16_w(address, data);
 }
 
 

@@ -40,6 +40,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include "storm_arcade.h"
 
 #ifdef USE_DYNAMIC_ALLOC
 external_t *ext;
@@ -171,11 +172,30 @@ void gen_init(void)
       /* Cartridge hardware */
       md_cart_init();
     }
+
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+    {
+      /* Sega System C / C2: $800000-$9FFFFF external hardware, no Z80 / MD I/O */
+      for (i = 0x80; i < 0xA0; i++)
+      {
+        m68k.memory_map[i].read8   = storm_c2_read_byte;
+        m68k.memory_map[i].read16  = storm_c2_read_word;
+        m68k.memory_map[i].write8  = storm_c2_write_byte;
+        m68k.memory_map[i].write16 = storm_c2_write_word;
+      }
+      storm_c2_init();
+    }
   }
   else
   {
     /* initialize cartridge hardware & Z80 memory handlers */
     sms_cart_init();
+
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_E)
+    {
+      storm_syse_init();
+      return;
+    }
 
     /* initialize Z80 ports handlers */
     switch (system_hw)
@@ -295,17 +315,35 @@ void gen_reset(int hard_reset)
     }
 
     /* Z80 bus is released & Z80 is reseted */
-    m68k.memory_map[0xa0].read8   = m68k_read_bus_8;
-    m68k.memory_map[0xa0].read16  = m68k_read_bus_16;
-    m68k.memory_map[0xa0].write8  = m68k_unused_8_w;
-    m68k.memory_map[0xa0].write16 = m68k_unused_16_w;
+    if (storm_arcade_mode == STORM_ARCADE_MEGAPLAY)
+    {
+      m68k.memory_map[0xa0].read8   = storm_mp_a0_read_byte;
+      m68k.memory_map[0xa0].read16  = storm_mp_a0_read_word;
+      m68k.memory_map[0xa0].write8  = storm_mp_a0_write_byte;
+      m68k.memory_map[0xa0].write16 = storm_mp_a0_write_word;
+      storm_megaplay_reset();
+    }
+    else
+    {
+      m68k.memory_map[0xa0].read8   = m68k_read_bus_8;
+      m68k.memory_map[0xa0].read16  = m68k_read_bus_16;
+      m68k.memory_map[0xa0].write8  = m68k_unused_8_w;
+      m68k.memory_map[0xa0].write16 = m68k_unused_16_w;
+    }
     zstate = 0;
+
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+    {
+      storm_c2_reset();
+    }
 
     /* assume default bank is $000000-$007FFF */
     zbank = 0;  
 
-    /* TMSS support */
-    if ((config.bios & 1) && (system_hw == SYSTEM_MD) && hard_reset)
+    /* TMSS support (disabled on System C / System C2 arcade boards) */
+    if ((config.bios & 1) && (system_hw == SYSTEM_MD) && hard_reset &&
+        storm_arcade_mode != STORM_ARCADE_SYSTEM_C &&
+        storm_arcade_mode != STORM_ARCADE_SYSTEM_C2)
     {
       int i;
 
@@ -348,6 +386,11 @@ void gen_reset(int hard_reset)
 
     /* reset cartridge hardware */
     sms_cart_reset();
+
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_E)
+    {
+      storm_syse_reset();
+    }
 
     /* halt 68k (/VRES is forced low) */
     m68k_pulse_halt();
@@ -470,10 +513,13 @@ void gen_zbusreq_w(unsigned int data, unsigned int cycles)
       z80_run(cycles);
 
       /* enable 68k access to Z80 bus */
-      m68k.memory_map[0xa0].read8   = z80_read_byte;
-      m68k.memory_map[0xa0].read16  = z80_read_word;
-      m68k.memory_map[0xa0].write8  = z80_write_byte;
-      m68k.memory_map[0xa0].write16 = z80_write_word;
+      if (storm_arcade_mode != STORM_ARCADE_MEGAPLAY)
+      {
+        m68k.memory_map[0xa0].read8   = z80_read_byte;
+        m68k.memory_map[0xa0].read16  = z80_read_word;
+        m68k.memory_map[0xa0].write8  = z80_write_byte;
+        m68k.memory_map[0xa0].write16 = z80_write_word;
+      }
     }
 
     /* update Z80 bus status */
@@ -488,10 +534,13 @@ void gen_zbusreq_w(unsigned int data, unsigned int cycles)
       Z80.cycles = ((cycles + 14) / 15) * 15;
 
       /* disable 68k access to Z80 bus */
-      m68k.memory_map[0xa0].read8   = m68k_read_bus_8;
-      m68k.memory_map[0xa0].read16  = m68k_read_bus_16;
-      m68k.memory_map[0xa0].write8  = m68k_unused_8_w;
-      m68k.memory_map[0xa0].write16 = m68k_unused_16_w;
+      if (storm_arcade_mode != STORM_ARCADE_MEGAPLAY)
+      {
+        m68k.memory_map[0xa0].read8   = m68k_read_bus_8;
+        m68k.memory_map[0xa0].read16  = m68k_read_bus_16;
+        m68k.memory_map[0xa0].write8  = m68k_unused_8_w;
+        m68k.memory_map[0xa0].write16 = m68k_unused_16_w;
+      }
     }
 
     /* update Z80 bus status */
@@ -518,10 +567,13 @@ void gen_zreset_w(unsigned int data, unsigned int cycles)
     else if (zstate == 2)
     {
       /* enable 68k access to Z80 bus */
-      m68k.memory_map[0xa0].read8   = z80_read_byte;
-      m68k.memory_map[0xa0].read16  = z80_read_word;
-      m68k.memory_map[0xa0].write8  = z80_write_byte;
-      m68k.memory_map[0xa0].write16 = z80_write_word;
+      if (storm_arcade_mode != STORM_ARCADE_MEGAPLAY)
+      {
+        m68k.memory_map[0xa0].read8   = z80_read_byte;
+        m68k.memory_map[0xa0].read16  = z80_read_word;
+        m68k.memory_map[0xa0].write8  = z80_write_byte;
+        m68k.memory_map[0xa0].write16 = z80_write_word;
+      }
 
       /* reset Z80 & YM2612 */
       z80_reset();
@@ -544,10 +596,13 @@ void gen_zreset_w(unsigned int data, unsigned int cycles)
     else if (zstate == 3)
     {
       /* disable 68k access to Z80 bus */
-      m68k.memory_map[0xa0].read8   = m68k_read_bus_8;
-      m68k.memory_map[0xa0].read16  = m68k_read_bus_16;
-      m68k.memory_map[0xa0].write8  = m68k_unused_8_w;
-      m68k.memory_map[0xa0].write16 = m68k_unused_16_w;
+      if (storm_arcade_mode != STORM_ARCADE_MEGAPLAY)
+      {
+        m68k.memory_map[0xa0].read8   = m68k_read_bus_8;
+        m68k.memory_map[0xa0].read16  = m68k_read_bus_16;
+        m68k.memory_map[0xa0].write8  = m68k_unused_8_w;
+        m68k.memory_map[0xa0].write16 = m68k_unused_16_w;
+      }
     }
 
     /* stop YM2612 */

@@ -125,6 +125,10 @@ void StormNetplayTransport::stop() {
         std::lock_guard<std::mutex> lk(rx_mu_);
         rx_queue_.clear();
     }
+    {
+        std::lock_guard<std::mutex> lk(tx_mu_);
+        tx_queue_.clear();
+    }
 }
 
 bool StormNetplayTransport::start_local_loopback(const std::string& emulator_name, const std::string& game_title) {
@@ -254,7 +258,7 @@ bool StormNetplayTransport::start_internet_room(int mode, const std::string& roo
 
 std::vector<uint8_t> StormNetplayTransport::serialize_wire(const StormMpPacket& pkt) {
     const uint16_t pay_len = static_cast<uint16_t>(std::min<size_t>(pkt.payload.size(), 60000u));
-    std::vector<uint8_t> buf(10 + pay_len);
+    std::vector<uint8_t> buf(12 + pay_len);
     buf[0] = kWireMagic0;
     buf[1] = kWireMagic1;
     buf[2] = pkt.player_slot;
@@ -263,10 +267,12 @@ std::vector<uint8_t> StormNetplayTransport::serialize_wire(const StormMpPacket& 
     buf[5] = static_cast<uint8_t>((pkt.channel >> 8) & 0xFFu);
     buf[6] = static_cast<uint8_t>(pkt.frame & 0xFFu);
     buf[7] = static_cast<uint8_t>((pkt.frame >> 8) & 0xFFu);
-    buf[8] = static_cast<uint8_t>(pay_len & 0xFFu);
-    buf[9] = static_cast<uint8_t>((pay_len >> 8) & 0xFFu);
+    buf[8] = static_cast<uint8_t>((pkt.frame >> 16) & 0xFFu);
+    buf[9] = static_cast<uint8_t>((pkt.frame >> 24) & 0xFFu);
+    buf[10] = static_cast<uint8_t>(pay_len & 0xFFu);
+    buf[11] = static_cast<uint8_t>((pay_len >> 8) & 0xFFu);
     if (pay_len > 0) {
-        std::memcpy(buf.data() + 10, pkt.payload.data(), pay_len);
+        std::memcpy(buf.data() + 12, pkt.payload.data(), pay_len);
     }
     return buf;
 }
@@ -294,13 +300,13 @@ bool StormNetplayTransport::send_all_bytes(int64_t sock, const uint8_t* data, si
 
 bool StormNetplayTransport::recv_wire_packet(int64_t sock, StormMpPacket& out_pkt) {
     if (sock < 0) return false;
-    uint8_t hdr[10]{};
+    uint8_t hdr[12]{};
 #ifdef _WIN32
-    int n = recv(static_cast<SOCKET>(sock), reinterpret_cast<char*>(hdr), 10, MSG_PEEK);
+    int n = recv(static_cast<SOCKET>(sock), reinterpret_cast<char*>(hdr), 12, MSG_PEEK);
 #else
-    ssize_t n = recv(static_cast<int>(sock), hdr, 10, MSG_PEEK);
+    ssize_t n = recv(static_cast<int>(sock), hdr, 12, MSG_PEEK);
 #endif
-    if (n < 10) return false;
+    if (n < 12) return false;
     if (hdr[0] != kWireMagic0 || hdr[1] != kWireMagic1) {
         uint8_t trash = 0;
 #ifdef _WIN32
@@ -310,10 +316,10 @@ bool StormNetplayTransport::recv_wire_packet(int64_t sock, StormMpPacket& out_pk
 #endif
         return false;
     }
-    const uint16_t pay_len = static_cast<uint16_t>(hdr[8]) | (static_cast<uint16_t>(hdr[9]) << 8);
+    const uint16_t pay_len = static_cast<uint16_t>(hdr[10]) | (static_cast<uint16_t>(hdr[11]) << 8);
     if (pay_len > 60000u) return false;
 
-    std::vector<uint8_t> full(10 + pay_len);
+    std::vector<uint8_t> full(12 + pay_len);
     size_t got = 0;
     int spins = 0;
     while (got < full.size()) {
@@ -333,8 +339,11 @@ bool StormNetplayTransport::recv_wire_packet(int64_t sock, StormMpPacket& out_pk
     out_pkt.player_slot = full[2];
     out_pkt.flags = full[3];
     out_pkt.channel = static_cast<uint16_t>(full[4]) | (static_cast<uint16_t>(full[5]) << 8);
-    out_pkt.frame = static_cast<uint32_t>(full[6]) | (static_cast<uint32_t>(full[7]) << 8);
-    out_pkt.payload.assign(full.begin() + 10, full.end());
+    out_pkt.frame = static_cast<uint32_t>(full[6]) |
+                    (static_cast<uint32_t>(full[7]) << 8) |
+                    (static_cast<uint32_t>(full[8]) << 16) |
+                    (static_cast<uint32_t>(full[9]) << 24);
+    out_pkt.payload.assign(full.begin() + 12, full.end());
     return true;
 }
 
@@ -364,6 +373,11 @@ bool StormNetplayTransport::send_packet(const StormMpPacket& pkt) {
             code = room_code_;
         }
         if (cb) return cb(code, pkt);
+        {
+            std::lock_guard<std::mutex> lk(tx_mu_);
+            if (tx_queue_.size() > 512) tx_queue_.pop_front();
+            tx_queue_.push_back(pkt);
+        }
         return true;
     }
 
@@ -385,6 +399,14 @@ bool StormNetplayTransport::poll_packet(StormMpPacket& out_pkt) {
     if (rx_queue_.empty()) return false;
     out_pkt = std::move(rx_queue_.front());
     rx_queue_.pop_front();
+    return true;
+}
+
+bool StormNetplayTransport::poll_outbound_packet(StormMpPacket& out_pkt) {
+    std::lock_guard<std::mutex> lk(tx_mu_);
+    if (tx_queue_.empty()) return false;
+    out_pkt = std::move(tx_queue_.front());
+    tx_queue_.pop_front();
     return true;
 }
 

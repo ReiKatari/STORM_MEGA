@@ -126,6 +126,7 @@
  *****************************************************************************/
 #include "shared.h"
 #include "z80.h"
+#include "storm_arcade.h"
 
 /* execute main opcodes inside a big switch statement */
 #define BIG_SWITCH 1
@@ -138,7 +139,7 @@
 #define LOG(x)
 #endif
 
-#define cpu_readop(a)     z80_readmap[(a) >> 10][(a) & 0x03FF]
+#define cpu_readop(a)     ((storm_syse_dec_op && ((a) < 0x8000)) ? storm_syse_dec_op[(a)] : z80_readmap[(a) >> 10][(a) & 0x03FF])
 #define cpu_readop_arg(a) z80_readmap[(a) >> 10][(a) & 0x03FF]
 
 #define CF  0x01

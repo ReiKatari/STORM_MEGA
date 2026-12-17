@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "uniqueAssets": [
+    {
+      "assetPath": "32X_G_BIOS.BIN",
+      "canonicalName": "32X_G_BIOS.BIN",
+      "system": "Sega 32X (Genesis Boot)",
+      "sha256": "a2d6b6e1544467e27d404634de6e6b0a54ed4b3babb6b71739a260e1be04ebfc",
+      "crc32": "5c12eae8",
+      "sizeBytes": 256,
+      "targetPaths": [
+        "32X_G_BIOS.BIN",
+        "32x_g_bios.bin"
+      ],
+      "aliases": [
+        "32x_g_bios.bin"
+      ]
+    },
+    {
+      "assetPath": "32X_M_BIOS.BIN",
+      "canonicalName": "32X_M_BIOS.BIN",
+      "system": "Sega 32X (Master SH-2)",
+      "sha256": "4c6128229bd24dae5f11d3f569ca592665f141bef26cef937e2ce4d9b548cc3b",
+      "crc32": "dd9c46b8",
+      "sizeBytes": 2048,
+      "targetPaths": [
+        "32X_M_BIOS.BIN",
+        "32x_m_bios.bin"
+      ],
+      "aliases": [
+        "32x_m_bios.bin"
+      ]
+    },
+    {
+      "assetPath": "32X_S_BIOS.BIN",
+      "canonicalName": "32X_S_BIOS.BIN",
+      "system": "Sega 32X (Slave SH-2)",
+      "sha256": "7bde4245ce00c51a23a1ce73a881752e7b14dc12416e175352a3807338e04745",
+      "crc32": "bfda1fe5",
+      "sizeBytes": 1024,
+      "targetPaths": [
+        "32X_S_BIOS.BIN",
+        "32x_s_bios.bin"
+      ],
+      "aliases": [
+        "32x_s_bios.bin"
+      ]
+    },
+    {
+      "assetPath": "areplay.bin",
+      "canonicalName": "areplay.bin",
+      "system": "Pro Action Replay Cartridge",
+      "sha256": "bd9fd9a63b6a631b57bfb952913b1236851ada491343e72f06b9d8f96edb544e",
+      "crc32": "95ff7c3e",
+      "sizeBytes": 32768,
+      "targetPaths": [
+        "areplay.bin"
+      ],
+      "aliases": [
+        "action_replay.bin"
+      ]
+    },
+    {
+      "assetPath": "bios.gg",
+      "canonicalName": "bios.gg",
+      "system": "Sega Game Gear",
+      "sha256": "8c8a21335038285cfa03dc076100c1f0bfadf3e4ff70796f11f3dfaaab60eee2",
+      "crc32": "0ebea9d4",
+      "sizeBytes": 1024,
+      "targetPaths": [
+        "bios.gg",
+        "bios_gg.bin"
+      ],
+      "aliases": [
+        "bios_gg.bin",
+        "Game Gear (World).gg"
+      ]
+    },
+    {
+      "assetPath": "bios_CD_E.bin",
+      "canonicalName": "bios_CD_E.bin",
+      "system": "Mega-CD (PAL-E)",
+      "sha256": "c6e3f0ade45b913a657cb373a9721c5843ac85b85e384a6cff9a1c443df56ca9",
+      "crc32": "2fc129b1",
+      "sizeBytes": 131072,
+      "targetPaths": [
+        "bios_CD_E.bin",
+        "eu_mcd1_9210.bin",
+        "eu_mcd2_9306.bin",
+        "scd_E.bin"
+      ],
+      "aliases": [
+        "eu_mcd1_9210.bin",
+        "eu_mcd2_9306.bin",
+        "scd_E.bin",
+        "Mega CD (E).bin"
+      ]
+    },
+    {
+      "assetPath": "bios_CD_J.bin",
+      "canonicalName": "bios_CD_J.bin",
+      "system": "Mega-CD (NTSC-J)",
+      "sha256": "1fe86fb6aa3ae01f7773241bf0da4086a52239cbcc528a81ce85cfe65f9b049a",
+      "crc32": "d9f0c533",
+      "sizeBytes": 131072,
+      "targetPaths": [
+        "bios_CD_J.bin",
+        "jp_mcd1_9112.bin",
+        "jp_mcd2_9212.bin",
+        "scd_J.bin"
+      ],
+      "aliases": [
+        "jp_mcd1_9112.bin",
+        "jp_mcd2_9212.bin",
+        "scd_J.bin",
+        "Mega CD (J).bin"
+      ]
+    },
+    {
+      "assetPath": "bios_CD_U.bin",
+      "canonicalName": "bios_CD_U.bin",
+      "system": "Sega CD (NTSC-U)",
+      "sha256": "6cf7ab0f85cfbc52fbe806546c8e37d223112b02378e3f5bc21cd4a9c9958879",
+      "crc32": "467d011a",
+      "sizeBytes": 131072,
+      "targetPaths": [
+        "bios_CD_U.bin",
+        "us_scd1_9210.bin",
+        "us_scd2_9306.bin",
+        "scd_U.bin"
+      ],
+      "aliases": [
+        "us_scd1_9210.bin",
+        "us_scd2_9306.bin",
+        "scd_U.bin",
+        "Sega CD (U).bin"
+      ]
+    },
+    {
+      "assetPath": "bios_E.sms",
+      "canonicalName": "bios_E.sms",
+      "system": "Sega Master System (PAL-E)",
+      "sha256": "477617917a12a30f9f43844909dc2de6e6a617430f5c9a36306c86414a670d50",
+      "crc32": "0072ed54",
+      "sizeBytes": 8192,
+      "targetPaths": [
+        "bios_E.sms"
+      ],
+      "aliases": [
+        "Master System (E).sms"
+      ]
+    },
+    {
+      "assetPath": "bios_J.sms",
+      "canonicalName": "bios_J.sms",
+      "system": "Sega Master System / Mark III (NTSC-J)",
+      "sha256": "67846e26764bd862f19179294347f7353a4166b62ac4198a5ec32933b7da486e",
+      "crc32": "48d44a13",
+      "sizeBytes": 8192,
+      "targetPaths": [
+        "bios_J.sms"
+      ],
+      "aliases": [
+        "Master System (J).sms"
+      ]
+    },
+    {
+      "assetPath": "bios_MD.bin",
+      "canonicalName": "bios_MD.bin",
+      "system": "Sega Mega Drive / Genesis TMSS",
+      "sha256": "5a5497f47bf3892d60476151494b8e5b7949e6db728ed513d162095d54de1b9a",
+      "crc32": "3f888cf4",
+      "sizeBytes": 2048,
+      "targetPaths": [
+        "bios_MD.bin",
+        "tmss.bin",
+        "genesis_tmss.bin"
+      ],
+      "aliases": [
+        "tmss.bin",
+        "genesis_tmss.bin"
+      ]
+    },
+    {
+      "assetPath": "bios_U.sms",
+      "canonicalName": "bios_U.sms",
+      "system": "Sega Master System (NTSC-U)",
+      "sha256": "477617917a12a30f9f43844909dc2de6e6a617430f5c9a36306c86414a670d50",
+      "crc32": "0072ed54",
+      "sizeBytes": 8192,
+      "targetPaths": [
+        "bios_U.sms",
+        "bios.sms"
+      ],
+      "aliases": [
+        "bios.sms",
+        "Master System (U).sms"
+      ]
+    },
+    {
+      "assetPath": "ggenie.bin",
+      "canonicalName": "ggenie.bin",
+      "system": "Game Genie Cartridge",
+      "sha256": "017c9bbe4f4b2a6eea9c2f7bc3b03900097168c1aa2f3e2899e625a0f5ca20e7",
+      "crc32": "14dbce4a",
+      "sizeBytes": 32768,
+      "targetPaths": [
+        "ggenie.bin"
+      ],
+      "aliases": [
+        "game_genie.bin"
+      ]
+    },
+    {
+      "assetPath": "megaplay.zip",
+      "canonicalName": "megaplay.zip",
+      "system": "Sega Mega Play Arcade",
+      "sha256": "1fe14ebe80a1078cb969f5c7892132fbd05e7f50dd400223d4336e4590b14aaf",
+      "crc32": "98aac149",
+      "sizeBytes": 50159,
+      "targetPaths": [
+        "megaplay.zip"
+      ],
+      "aliases": [
+        "mp_bios.zip"
+      ]
+    },
+    {
+      "assetPath": "megatech.zip",
+      "canonicalName": "megatech.zip",
+      "system": "Sega Mega-Tech Arcade",
+      "sha256": "3aec5b510dff864087012665f66696f92c82dcedcb3b5c6ca30c7204855a808d",
+      "crc32": "db99806a",
+      "sizeBytes": 24842,
+      "targetPaths": [
+        "megatech.zip"
+      ],
+      "aliases": [
+        "mt_bios.zip"
+      ]
+    }
+  ]
+}

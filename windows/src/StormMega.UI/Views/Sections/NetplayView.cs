@@ -58,7 +58,7 @@ public class NetplayView : ScrollViewer
     private readonly List<TextBlock> _btnLabels = [];
     private static readonly string[] BtnKeys = ["MpBtnConnect", "MpBtnDisconnect", "MpBtnScanLan", "NavSettings"];
 
-    private readonly List<GbcaLanRoomInfo> _discoveredRooms = [];
+    private readonly List<MegaLanRoomInfo> _discoveredRooms = [];
     private StormLinkMode _selectedMode = StormLinkMode.LanHost;
     private bool _suppressInputEvents;
 
@@ -76,7 +76,7 @@ public class NetplayView : ScrollViewer
 
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         titleRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.WifiGlobe, Size = 22, VerticalAlignment = VerticalAlignment.Center });
-        _titleBlock = new TextBlock { Text = GbcaLoc.T("MpSectionTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
+        _titleBlock = new TextBlock { Text = MegaLoc.T("MpSectionTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
         titleRow.Children.Add(_titleBlock);
         stack.Children.Add(titleRow);
 
@@ -95,7 +95,7 @@ public class NetplayView : ScrollViewer
             MaxWidth = 340,
             Width = 300
         };
-        inputsPanel.Children.Add(CreateInputRow(GbcaLoc.T("MpUiLinkModeLabel"), _modeCombo, out _modeLabel));
+        inputsPanel.Children.Add(CreateInputRow(MegaLoc.T("MpUiLinkModeLabel"), _modeCombo, out _modeLabel));
         _modeCombo.SelectionChanged += (_, _) =>
         {
             if (_suppressInputEvents || _modeCombo.SelectedIndex < 0 || _modeCombo.SelectedIndex >= LinkModes.Length) return;
@@ -105,24 +105,24 @@ public class NetplayView : ScrollViewer
 
         _roomBox = new TextBox { HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 220, MaxWidth = 340, Width = 300, Height = 30 };
         _roomBox.LostFocus += (_, _) => PersistInputs();
-        inputsPanel.Children.Add(CreateInputRow(GbcaLoc.T("MpUiRoomNameLabel"), _roomBox, out _roomLabel));
+        inputsPanel.Children.Add(CreateInputRow(MegaLoc.T("MpUiRoomNameLabel"), _roomBox, out _roomLabel));
 
         _hostIpBox = new TextBox { HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 220, MaxWidth = 340, Width = 300, Height = 30 };
         _hostIpBox.LostFocus += (_, _) => PersistInputs();
-        inputsPanel.Children.Add(CreateInputRow(GbcaLoc.T("MpUiHostIpLabel"), _hostIpBox, out _hostIpLabel));
+        inputsPanel.Children.Add(CreateInputRow(MegaLoc.T("MpUiHostIpLabel"), _hostIpBox, out _hostIpLabel));
 
         _portBox = new TextBox { HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 220, MaxWidth = 340, Width = 300, Height = 30 };
         _portBox.LostFocus += (_, _) => PersistInputs();
-        inputsPanel.Children.Add(CreateInputRow(GbcaLoc.T("MpUiPortLabel"), _portBox, out _portLabel));
+        inputsPanel.Children.Add(CreateInputRow(MegaLoc.T("MpUiPortLabel"), _portBox, out _portLabel));
 
         _clockPortBox = new TextBox { HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 220, MaxWidth = 340, Width = 300, Height = 30 };
-        _clockPortRow = CreateInputRow(GbcaLoc.T("MpUiPortLabel"), _clockPortBox, out _clockPortLabel);
+        _clockPortRow = CreateInputRow(MegaLoc.T("MpUiPortLabel"), _clockPortBox, out _clockPortLabel);
         _clockPortRow.IsVisible = false;
 
         stack.Children.Add(inputsPanel);
 
         var btnRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.LanMesh, GbcaLoc.T("MpBtnConnect"), async () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.LanMesh, MegaLoc.T("MpBtnConnect"), async () =>
         {
             PersistInputs();
             StormMegaUiState.Instance.SaveSettings();
@@ -131,36 +131,36 @@ public class NetplayView : ScrollViewer
             int port = s.MultiplayerPort;
             int clk = 0;
 
-            _actionNoteText.Text = GbcaLoc.Format("MpUiConnectingFmt", _selectedMode);
+            _actionNoteText.Text = MegaLoc.Format("MpUiConnectingFmt", _selectedMode);
             bool ok = await StormMegaUiState.Instance.Emulator.StartLinkAsync(_selectedMode, ip, port, clk, s.MultiplayerRoomName);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                _actionNoteText.Text = ok ? GbcaLoc.Format("MpUiStartedFmt", _selectedMode) : GbcaLoc.T("MpUiStartHint");
+                _actionNoteText.Text = ok ? MegaLoc.Format("MpUiStartedFmt", _selectedMode) : MegaLoc.T("MpUiStartHint");
                 RefreshData();
             });
         }, isHero: true));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.StopOctagon, GbcaLoc.T("MpBtnDisconnect"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.StopOctagon, MegaLoc.T("MpBtnDisconnect"), () =>
         {
             StormMegaUiState.Instance.Emulator.StopLink();
-            _actionNoteText.Text = GbcaLoc.T("MpDisconnected");
+            _actionNoteText.Text = MegaLoc.T("MpDisconnected");
             RefreshData();
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.ResetCycle, GbcaLoc.T("MpBtnScanLan"), async () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.ResetCycle, MegaLoc.T("MpBtnScanLan"), async () =>
         {
-            _actionNoteText.Text = GbcaLoc.T("MpUiScanningLan");
+            _actionNoteText.Text = MegaLoc.T("MpUiScanningLan");
             var found = await Task.Run(() => StormMegaUiState.Instance.Emulator.DiscoverLanRooms(1200));
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 _discoveredRooms.Clear();
                 _discoveredRooms.AddRange(found);
-                _actionNoteText.Text = found.Count > 0 ? GbcaLoc.Format("MpUiFoundRoomsFmt", found.Count) : GbcaLoc.T("MpUiNoRooms");
+                _actionNoteText.Text = found.Count > 0 ? MegaLoc.Format("MpUiFoundRoomsFmt", found.Count) : MegaLoc.T("MpUiNoRooms");
                 RefreshData();
             });
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GbcaLoc.T("NavSettings"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, MegaLoc.T("NavSettings"), () =>
         {
             StormMegaUiState.Instance.RequestSettingsTab(5);
         }));
@@ -174,7 +174,7 @@ public class NetplayView : ScrollViewer
         // Card 2: Discovered LAN Rooms
         var roomsCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
         var roomsRoot = new StackPanel { Spacing = 8 };
-        _roomsHeader = new TextBlock { Text = GbcaLoc.T("NetplayRoomsHeader"), FontSize = 11, FontWeight = FontWeight.Bold };
+        _roomsHeader = new TextBlock { Text = MegaLoc.T("NetplayRoomsHeader"), FontSize = 11, FontWeight = FontWeight.Bold };
         roomsRoot.Children.Add(_roomsHeader);
         _roomsStack = new StackPanel { Spacing = 6 };
         roomsRoot.Children.Add(_roomsStack);
@@ -183,7 +183,7 @@ public class NetplayView : ScrollViewer
 
         Content = rootStack;
 
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        MegaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormMegaUiState.Instance.SettingsSaved += () => Dispatcher.UIThread.Post(RefreshData);
         StormMegaUiState.Instance.StateChanged += () => Dispatcher.UIThread.Post(RefreshData);
         StormThemeBrushes.BindTheme(this, ApplyThemeAndRefresh);
@@ -214,22 +214,22 @@ public class NetplayView : ScrollViewer
 
     private void ApplyLocalization()
     {
-        _titleBlock.Text = GbcaLoc.T("MpSectionTitle");
-        _roomsHeader.Text = GbcaLoc.T("NetplayRoomsHeader");
-        _modeLabel.Text = GbcaLoc.T("MpUiLinkModeLabel");
-        _roomLabel.Text = GbcaLoc.T("MpUiRoomNameLabel");
-        _hostIpLabel.Text = GbcaLoc.T("MpUiHostIpLabel");
-        _portLabel.Text = GbcaLoc.T("MpUiPortLabel");
-        _clockPortLabel.Text = GbcaLoc.T("MpUiPortLabel");
+        _titleBlock.Text = MegaLoc.T("MpSectionTitle");
+        _roomsHeader.Text = MegaLoc.T("NetplayRoomsHeader");
+        _modeLabel.Text = MegaLoc.T("MpUiLinkModeLabel");
+        _roomLabel.Text = MegaLoc.T("MpUiRoomNameLabel");
+        _hostIpLabel.Text = MegaLoc.T("MpUiHostIpLabel");
+        _portLabel.Text = MegaLoc.T("MpUiPortLabel");
+        _clockPortLabel.Text = MegaLoc.T("MpUiPortLabel");
 
         for (int i = 0; i < _btnLabels.Count && i < BtnKeys.Length; i++)
         {
-            _btnLabels[i].Text = GbcaLoc.T(BtnKeys[i]);
+            _btnLabels[i].Text = MegaLoc.T(BtnKeys[i]);
         }
 
         _suppressInputEvents = true;
         int curIdx = Math.Max(0, Array.IndexOf(LinkModes, _selectedMode));
-        _modeCombo.ItemsSource = LinkModeLocKeys.Select(GbcaLoc.T).ToArray();
+        _modeCombo.ItemsSource = LinkModeLocKeys.Select(MegaLoc.T).ToArray();
         _modeCombo.SelectedIndex = curIdx;
         _suppressInputEvents = false;
 
@@ -281,14 +281,14 @@ public class NetplayView : ScrollViewer
 
         var status = StormMegaUiState.Instance.Emulator.GetLinkStatus();
         _linkStatusText.Text = status.Mode == StormLinkMode.None
-            ? GbcaLoc.Format("MpUiStatusFmt", GbcaLoc.T("MpDisconnected"))
-            : GbcaLoc.Format("MpUiActiveLineFmt", status.Mode, status.PlayerCount, status.Port, status.PingMs);
+            ? MegaLoc.Format("MpUiStatusFmt", MegaLoc.T("MpDisconnected"))
+            : MegaLoc.Format("MpUiActiveLineFmt", status.Mode, status.PlayerCount, status.Port, status.PingMs);
         _linkStatusText.Foreground = status.Connected
             ? new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#34D399") : Color.Parse("#047857"))
             : StormThemeBrushes.PrimaryText;
 
         _modeSummaryText.Text = string.IsNullOrWhiteSpace(status.StatusText)
-            ? GbcaLoc.T("MpUiBannerDesc")
+            ? MegaLoc.T("MpUiBannerDesc")
             : status.StatusText;
 
         _roomsStack.Children.Clear();
@@ -296,7 +296,7 @@ public class NetplayView : ScrollViewer
         {
             _roomsStack.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("MpUiNoRooms"),
+                Text = MegaLoc.T("MpUiNoRooms"),
                 FontSize = 12,
                 Foreground = StormThemeBrushes.SecondaryText,
                 TextWrapping = TextWrapping.Wrap
@@ -329,7 +329,7 @@ public class NetplayView : ScrollViewer
             });
             var joinLbl = new TextBlock
             {
-                Text = GbcaLoc.T("MpUiJoinArrow"),
+                Text = MegaLoc.T("MpUiJoinArrow"),
                 FontSize = 11.5,
                 FontWeight = FontWeight.Bold,
                 Foreground = StormThemeBrushes.Accent,
@@ -357,7 +357,7 @@ public class NetplayView : ScrollViewer
                 bool ok = await StormMegaUiState.Instance.Emulator.StartLinkAsync(_selectedMode, captured.HostIp, captured.Port, 0, captured.RoomName);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    _actionNoteText.Text = ok ? GbcaLoc.Format("MpUiStartedFmt", _selectedMode) : GbcaLoc.T("MpUiStartHint");
+                    _actionNoteText.Text = ok ? MegaLoc.Format("MpUiStartedFmt", _selectedMode) : MegaLoc.T("MpUiStartHint");
                     RefreshData();
                 });
             };

@@ -3,8 +3,13 @@ package com.stormmega.emulator.ui
 import androidx.compose.ui.unit.dp
 import com.stormmega.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormmega.emulator.ui.common.StormBackButtonIconSize
+import com.stormmega.emulator.ui.common.StormBackButtonLandscapeBottomPadding
+import com.stormmega.emulator.ui.common.StormBackButtonLandscapeIconSize
+import com.stormmega.emulator.ui.common.StormBackButtonLandscapeSize
+import com.stormmega.emulator.ui.common.StormBackButtonLandscapeTopPadding
 import com.stormmega.emulator.ui.common.StormBackButtonSize
 import com.stormmega.emulator.ui.common.StormBackButtonTopPadding
+import com.stormmega.emulator.ui.common.StormModalBackBarLandscapeReservedHeight
 import com.stormmega.emulator.ui.common.StormModalBackBarReservedHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,11 +43,16 @@ class ImmersiveUiAndBackBarInvariantTest {
 
     @Test
     fun canonicalBackButtonMetricsMatchStormDs() {
-        assertEquals(44.dp, StormBackButtonSize)
+        assertEquals(42.dp, StormBackButtonSize)
+        assertEquals(38.dp, StormBackButtonLandscapeSize)
         assertEquals(20.dp, StormBackButtonIconSize)
-        assertEquals(12.dp, StormBackButtonTopPadding)
-        assertEquals(16.dp, StormBackButtonBottomPadding)
-        assertEquals(76.dp, StormModalBackBarReservedHeight)
+        assertEquals(19.dp, StormBackButtonLandscapeIconSize)
+        assertEquals(5.dp, StormBackButtonTopPadding)
+        assertEquals(4.dp, StormBackButtonLandscapeTopPadding)
+        assertEquals(6.dp, StormBackButtonBottomPadding)
+        assertEquals(4.dp, StormBackButtonLandscapeBottomPadding)
+        assertEquals(56.dp, StormModalBackBarReservedHeight)
+        assertEquals(48.dp, StormModalBackBarLandscapeReservedHeight)
     }
 
     @Test

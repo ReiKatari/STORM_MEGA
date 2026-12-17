@@ -39,6 +39,7 @@
 
 #include <ctype.h>
 #include "shared.h"
+#include "storm_arcade.h"
 
 /*** ROM Information ***/
 #define ROMCONSOLE    256
@@ -619,9 +620,9 @@ int load_rom(char *filename)
     *(uint32 *)(extension) &= 0xdfdfdfdf;
 
     /* auto-detect system hardware from ROM file extension */
-    if (!memcmp("SMS", &extension[0], 3))
+    if (storm_arcade_mode == STORM_ARCADE_SYSTEM_E || !memcmp("SMS", &extension[0], 3))
     {
-      /* Master System II hardware */
+      /* Master System II / System E hardware (8-bit Z80, never byte-swap) */
       system_hw = SYSTEM_SMS2;
     }
     else if (!memcmp("GG", &extension[1], 2))

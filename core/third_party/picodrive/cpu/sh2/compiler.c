@@ -5268,6 +5268,7 @@ end_op:
 */
 
   plat_drc_jit_protect(0); // returning to generated code
+  { extern uint64_t storm_sh2_drc_blocks_compiled; storm_sh2_drc_blocks_compiled++; }
   return block_entry_ptr;
 }
 
@@ -5733,9 +5734,19 @@ void sh2_drc_wcheck_da(u32 a, unsigned len, SH2 *sh2)
   plat_drc_jit_protect(0);
 }
 
+uint64_t storm_sh2_drc_blocks_compiled = 0;
+static uint64_t storm_sh2_drc_blocks_executed = 0;
+
+void storm_sh2_drc_get_counters(uint64_t *compiled, uint64_t *executed)
+{
+  if (compiled) *compiled = storm_sh2_drc_blocks_compiled;
+  if (executed) *executed = storm_sh2_drc_blocks_executed;
+}
+
 int sh2_execute_drc(SH2 *sh2c, int cycles)
 {
   int ret_cycles;
+  storm_sh2_drc_blocks_executed++;
 
   // cycles are kept in SHR_SR unused bits (upper 20)
   // bit11 contains T saved for delay slot
@@ -5997,6 +6008,10 @@ int sh2_drc_init(SH2 *sh2)
     memset(blink_free, 0, sizeof(blink_free));
 
     drc_cmn_init();
+    if (tcache == NULL || !(PicoIn.opt & POPT_EN_DRC)) {
+      plat_drc_jit_protect(0);
+      goto fail;
+    }
     rcache_init();
 
     tcache_ptr = tcache;

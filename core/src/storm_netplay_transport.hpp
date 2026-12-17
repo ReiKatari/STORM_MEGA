@@ -121,6 +121,7 @@ public:
 
     bool send_packet(const StormMpPacket& pkt);
     bool poll_packet(StormMpPacket& out_pkt);
+    bool poll_outbound_packet(StormMpPacket& out_pkt);
 
     // Convenience helper for deterministic 32-bit pad exchange per frame
     bool send_input_state(uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
@@ -170,6 +171,8 @@ private:
 
     std::mutex rx_mu_;
     std::deque<StormMpPacket> rx_queue_;
+    std::mutex tx_mu_;
+    std::deque<StormMpPacket> tx_queue_;
 
     std::thread net_thread_;
     std::thread beacon_thread_;

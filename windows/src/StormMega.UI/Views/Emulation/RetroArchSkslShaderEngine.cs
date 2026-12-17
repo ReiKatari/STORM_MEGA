@@ -44,49 +44,157 @@ public static partial class RetroArchSkslShaderEngine
         }
     }
 
-    public static List<string> DiscoverAllShaders()
+    public sealed record CatalogShaderEntry(
+        string Id,
+        string Name,
+        string Category,
+        string FullPath,
+        bool IsCustom);
+
+    private static readonly HashSet<string> s_builtinMirrorStems = new(StringComparer.OrdinalIgnoreCase)
     {
-        var dirs = new[]
+        "nearest",
+        "bilinear",
+        "crt-scanlines",
+        "sharp-bilinear",
+        "fsr1-easu-rcas",
+        "fsr3-temporal-rcas",
+        "xbrz-smooth",
+        "lcd3x-sharp",
+    };
+
+    public static string NormalizeShaderPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        string trimmed = path.Trim();
+        try
+        {
+            return Path.GetFullPath(trimmed).Replace('\\', '/').ToLowerInvariant();
+        }
+        catch
+        {
+            return trimmed.Replace('\\', '/').ToLowerInvariant();
+        }
+    }
+
+    public static string CanonicalShaderEffectKey(string pathOrId)
+    {
+        string norm = (pathOrId ?? string.Empty).Trim().Replace('\\', '/');
+        string file = Path.GetFileNameWithoutExtension(norm).ToLowerInvariant();
+        return file switch
+        {
+            "dot_glsl" or "dot_matrix_slang" or "dot" => "dot",
+            "ra_lcd3x" or "lcd3x" or "lcd3x-sharp" or "storm_lcd3x_sharp" => "lcd3x",
+            "ra_lcd_grid_v2" or "ds_builtin_lcd" or "lcd-grid-v2" => "lcd-grid-v2",
+            "ra_hq2x" or "ds_builtin_hq4x" or "hq2x" or "hq4x" => "hqx",
+            "ra_xbrz_freescale" or "xbrz-freescale" or "xbrz-smooth" or "storm_xbrz_smooth" => "xbrz",
+            "ra_sabr" or "sabr" or "sabr-v3" => "sabr",
+            "ra_vhs" or "vhs" or "vhs-retro" => "vhs",
+            "ds_builtin_scanlines" or "storm_crt_scanlines" or "crt-scanlines" => "crt-scanlines",
+            "ds_builtin_ai_upscale" or "ra_adaptive_sharpen" or "adaptive-sharpen" => "adaptive-sharpen",
+            _ => file,
+        };
+    }
+
+    public static List<CatalogShaderEntry> DiscoverCatalogShaderEntries()
+    {
+        var assetDirs = new[]
         {
             Path.Combine(AppContext.BaseDirectory, "shaders"),
             Path.Combine(AppContext.BaseDirectory, "assets", "shaders"),
             @"F:\STORM MEGA\windows\assets\shaders",
-            CustomShadersDirectory,
         };
 
-        var found = new List<string>();
-        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var entries = new List<CatalogShaderEntry>();
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenEffects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var d in dirs)
+        static string MapGalleryCategory(string raw)
         {
-            if (!Directory.Exists(d)) continue;
-            bool isCustom = string.Equals(d, CustomShadersDirectory, StringComparison.OrdinalIgnoreCase);
-            var opt = isCustom ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            foreach (var ext in new[] { "*.slangp", "*.glslp" })
+            string c = (raw ?? string.Empty).ToLowerInvariant();
+            if (c.Contains("handheld") || c.Contains("lcd")) return "handheld";
+            if (c.Contains("crt")) return "crt";
+            if (c.Contains("upscale") || c.Contains("fsr") || c.Contains("aa") || c.Contains("xbr")) return "upscale";
+            if (c.Contains("pixel") || c.Contains("sharp")) return "pixel";
+            return "pixel";
+        }
+
+        string? assetRoot = assetDirs.FirstOrDefault(Directory.Exists);
+        if (assetRoot != null)
+        {
+            string catJsonPath = Path.Combine(assetRoot, "shaders_catalog.json");
+            if (File.Exists(catJsonPath))
             {
-                foreach (var f in Directory.EnumerateFiles(d, ext, opt).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+                try
                 {
-                    string name = Path.GetFileName(f);
-                    if (isCustom || seenNames.Add(name))
+                    using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(catJsonPath));
+                    if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
                     {
-                        found.Add(f);
+                        foreach (var el in doc.RootElement.EnumerateArray())
+                        {
+                            string rel = el.TryGetProperty("slangpFallback", out var sf) && !string.IsNullOrWhiteSpace(sf.GetString())
+                                ? sf.GetString()!
+                                : (el.TryGetProperty("presetPath", out var pp) ? pp.GetString() ?? string.Empty : string.Empty);
+                            if (string.IsNullOrWhiteSpace(rel)) continue;
+                            string full = Path.Combine(assetRoot, rel.Replace('/', Path.DirectorySeparatorChar));
+                            if (!File.Exists(full)) continue;
+                            string stem = Path.GetFileNameWithoutExtension(full);
+                            if (s_builtinMirrorStems.Contains(stem)) continue;
+                            string id = el.TryGetProperty("id", out var idEl) && !string.IsNullOrWhiteSpace(idEl.GetString())
+                                ? idEl.GetString()!
+                                : rel;
+                            string name = el.TryGetProperty("name", out var nmEl) && !string.IsNullOrWhiteSpace(nmEl.GetString())
+                                ? nmEl.GetString()!
+                                : stem;
+                            string rawCat = el.TryGetProperty("group", out var grEl) && !string.IsNullOrWhiteSpace(grEl.GetString())
+                                ? grEl.GetString()!
+                                : (el.TryGetProperty("category", out var catEl) ? catEl.GetString() ?? "pixel" : "pixel");
+                            string normPath = NormalizeShaderPath(full);
+                            string effectKey = CanonicalShaderEffectKey(rel);
+                            if (!seenIds.Add(id) || !seenPaths.Add(normPath) || !seenEffects.Add(effectKey)) continue;
+                            entries.Add(new CatalogShaderEntry(id, name, MapGalleryCategory(rawCat), full, IsCustom: false));
+                        }
                     }
                 }
+                catch { }
             }
-            // Standalone dot.glsl / standalone custom .glsl if no matching .slangp/.glslp
-            foreach (var f in Directory.EnumerateFiles(d, "*.glsl", opt).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+
+            foreach (var ext in new[] { "*.slangp", "*.glslp" })
             {
-                string name = Path.GetFileName(f);
-                if (!seenNames.Contains(Path.GetFileNameWithoutExtension(f) + ".slangp") &&
-                    !seenNames.Contains(Path.GetFileNameWithoutExtension(f) + ".glslp") &&
-                    (isCustom || seenNames.Add(name)))
+                foreach (var f in Directory.EnumerateFiles(assetRoot, ext, SearchOption.AllDirectories).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
                 {
-                    found.Add(f);
+                    string stem = Path.GetFileNameWithoutExtension(f);
+                    if (s_builtinMirrorStems.Contains(stem)) continue;
+                    string normPath = NormalizeShaderPath(f);
+                    string effectKey = CanonicalShaderEffectKey(f);
+                    string relId = Path.GetRelativePath(assetRoot, f).Replace('\\', '/');
+                    if (!seenEffects.Add(effectKey) || !seenPaths.Add(normPath) || !seenIds.Add(relId)) continue;
+                    entries.Add(new CatalogShaderEntry(relId, stem, "pixel", f, IsCustom: false));
                 }
             }
         }
-        return found;
+
+        if (Directory.Exists(CustomShadersDirectory))
+        {
+            foreach (var ext in new[] { "*.slangp", "*.glslp", "*.glsl" })
+            {
+                foreach (var f in Directory.EnumerateFiles(CustomShadersDirectory, ext, SearchOption.AllDirectories).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+                {
+                    string normPath = NormalizeShaderPath(f);
+                    if (!seenPaths.Add(normPath)) continue;
+                    string relId = "custom:" + Path.GetRelativePath(CustomShadersDirectory, f).Replace('\\', '/');
+                    if (!seenIds.Add(relId)) continue;
+                    entries.Add(new CatalogShaderEntry(relId, Path.GetFileNameWithoutExtension(f), "custom", f, IsCustom: true));
+                }
+            }
+        }
+
+        return entries;
     }
+
+    public static List<string> DiscoverAllShaders() =>
+        DiscoverCatalogShaderEntries().Select(e => e.FullPath).ToList();
 
     public static string? ImportCustomShader(string sourcePath)
     {

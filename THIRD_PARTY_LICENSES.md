@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions
 
-This application's original wrapper and user interface code is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and incorporates open-source emulation cores and supporting libraries listed below. See [LICENSE](LICENSE) for complete terms.
+This application's original wrapper and user interface code is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and incorporates open-source emulation cores, artwork, shaders, and supporting libraries listed below. See [LICENSE](LICENSE) for complete terms.
 
 ---
 
@@ -18,6 +18,8 @@ This application's original wrapper and user interface code is distributed under
 | --- | --- | --- | --- | --- |
 | **Genesis Plus GX** | Genesis / Mega Drive / Sega CD / Master System / Mark III / Game Gear / SG-1000 / SC-3000 / Pico emulation core | **Non-commercial / Open-Source (BSD-style + MAME/FM components)** | Charles MacDonald, Eke-Eke & libretro contributors | https://github.com/ekeeke/Genesis-Plus-GX |
 | **PicoDrive** | Sega 32X / Mega Drive / Sega CD dynarec & SH-2 core | **MAME-like / GPL / BSD-compatible components** | notaz, Dave & libretro contributors | https://github.com/irixdeveloper/PicoDrive |
+| **Nuked OPN2 (`YM2612`)** | Cycle-accurate Yamaha YM2612 FM sound synthesis core | **LGPL-2.1** | Alexey Khokholov (Nuke.YKT) | https://github.com/nukeykt/Nuked-OPN2 |
+| **Blargg `md_ntsc`** | Sega Genesis / Mega Drive composite, S-Video, and RGB NTSC filter | **LGPL-2.1** | Shay Green (blargg) | https://github.com/ekeeke/Genesis-Plus-GX |
 | **libchdr** | `.chd` compressed disc image parser | **BSD-3-Clause** | Ryan Holtz & libretro contributors | https://github.com/rtissera/libchdr |
 | **Zstandard (`zstd`)** | High-ratio CHD decompression codec | **BSD-3-Clause** | Meta Platforms, Inc. and affiliates | https://github.com/facebook/zstd |
 | **zlib** | Deflate / ZIP / CHD decompression | **zlib License** | Jean-loup Gailly & Mark Adler | https://github.com/madler/zlib |
@@ -32,7 +34,17 @@ All unmodified and modified sources for the bundled C/C++ emulation cores and de
 
 ---
 
-## 2. Windows Desktop Dependencies (`windows/`)
+## 2. Shaders, Bezels & Artwork Assets
+
+| Component | Purpose | License | Copyright Holder / Maintainers | Upstream Repository |
+| --- | --- | --- | --- | --- |
+| **Duimon-Mega-Bezel & HSM Mega Bezel** | 4K Sega console hardware bezel graphics (landscape & portrait) | **GPL-3.0** | Duimon & HyperspaceMadness | https://github.com/Duimon/Duimon-Mega-Bezel |
+| **Libretro Slang Shaders (`slang-shaders`)** | CRT, handheld LCD, edge-smoothing, and analog shader presets | **GPL-3.0 / MIT / Public Domain** | Libretro & RetroArch shader contributors | https://github.com/libretro/slang-shaders |
+| **Libretro Thumbnails** | Public boxart index for classic Sega platforms | **MIT / Public Artwork** | Libretro Contributors | https://github.com/libretro-thumbnails |
+
+---
+
+## 3. Windows Desktop Dependencies (`windows/`)
 
 | Component | Version | License | Copyright Holder | Upstream Repository |
 | --- | --- | --- | --- | --- |
@@ -42,7 +54,7 @@ All unmodified and modified sources for the bundled C/C++ emulation cores and de
 
 ---
 
-## 3. Android Application Dependencies (`app/build.gradle.kts` & `gradle/libs.versions.toml`)
+## 4. Android Application Dependencies (`app/build.gradle.kts` & `gradle/libs.versions.toml`)
 
 | Component | Version | License | Copyright Holder | Upstream Repository |
 | --- | --- | --- | --- | --- |
@@ -55,4 +67,3 @@ All unmodified and modified sources for the bundled C/C++ emulation cores and de
 | **Apache Commons Compress** | 1.27.1 | **Apache-2.0** | The Apache Software Foundation | https://github.com/apache/commons-compress |
 | **XZ for Java** | 1.11 | **0BSD (Public Domain)** | Lasse Collin | https://tukaani.org/xz/java.html |
 | **Markwon** | 4.6.2 | **Apache-2.0** | Dimitry Ivanov | https://github.com/noties/Markwon |
-| **Libretro Thumbnails** | Public Index | **MIT / Public Artwork** | Libretro Contributors | https://github.com/libretro-thumbnails |

@@ -9,9 +9,14 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
-import com.stormmega.emulator.data.GbcaPrefs
+import com.stormmega.emulator.data.MegaPrefs
+import com.stormmega.emulator.data.ShaderRepository
 import com.stormmega.emulator.ui.theme.AppOrientationManager
 import com.stormmega.emulator.ui.theme.AppThemeManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class StormMegaApplication : Application() {
     companion object {
@@ -38,13 +43,18 @@ class StormMegaApplication : Application() {
         }
     }
 
+    private val appInitScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override fun onCreate() {
         super.onCreate()
         instance = this
-        GbcaPrefs.init(this)
+        MegaPrefs.init(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()
+        appInitScope.launch {
+            ShaderRepository.ensureExtractedAsync(this@StormMegaApplication)
+        }
     }
 
     private fun createNotificationChannels() {
@@ -52,7 +62,7 @@ class StormMegaApplication : Application() {
             val manager = getSystemService(NotificationManager::class.java) ?: return
             val updatesChannel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID_APP_UPDATES,
-                getString(R.string.update_notif_channel_name),
+                appString(R.string.update_notif_channel_name),
                 NotificationManager.IMPORTANCE_LOW,
             )
             manager.createNotificationChannel(updatesChannel)

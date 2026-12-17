@@ -10,21 +10,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.documentfile.provider.DocumentFile
 import com.stormmega.emulator.R
 import com.stormmega.emulator.StormMegaApplication
+import com.stormmega.emulator.model.ArcadeTitleResolver
 import com.stormmega.emulator.model.RomEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.archivers.sevenz.SevenZFile
 import ru.stormgames.mega.NativeCore
 import java.io.File
-import java.io.FileOutputStream
 import java.security.MessageDigest
-import java.util.zip.ZipInputStream
+import java.util.Locale
 
 object RomRepository {
     val ROM_EXTENSIONS = setOf(
         "md", "gen", "smd", "bin", "32x",
         "chd", "cue", "iso", "m3u",
-        "sms", "gg", "sg", "sc", "pico", "bna"
+        "sms", "gg", "sg", "sc", "pico", "bna",
     )
     private val DISC_EXTENSIONS = setOf("chd", "cue", "iso", "m3u")
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
@@ -94,12 +93,12 @@ object RomRepository {
         val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "roms")
         if (!dir.isDirectory) return false
         return dir.listFiles()?.any { f ->
-            f.isFile && f.extension.lowercase() in (ROM_EXTENSIONS + ARCHIVE_EXTENSIONS)
+            f.isFile && f.extension.lowercase(Locale.ROOT) in (ROM_EXTENSIONS + ARCHIVE_EXTENSIONS)
         } == true
     }
 
     private fun resolveFolderPlatformOverride(folderHint: String?, detected: Int): Int {
-        val low = folderHint?.lowercase().orEmpty()
+        val low = folderHint?.lowercase(Locale.ROOT).orEmpty()
         if (low.isBlank()) return detected
         return when {
             "sega nomad" in low || "/nomad" in low -> NativeCore.PLATFORM_NOMAD
@@ -134,7 +133,7 @@ object RomRepository {
                 add(File(ext, "Games"))
                 add(File(ext, "GAMES"))
             }
-        }.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath).lowercase() }
+        }.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath).lowercase(Locale.ROOT) }
 
         val out = mutableListOf<File>()
         val seenPaths = HashSet<String>()
@@ -143,7 +142,7 @@ object RomRepository {
             for (rel in AUTO_DISCOVERY_SUBDIRS) {
                 val dir = File(root, rel)
                 if (dir.isDirectory && dir.canRead()) {
-                    val key = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath).lowercase()
+                    val key = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath).lowercase(Locale.ROOT)
                     if (seenPaths.add(key)) out.add(dir)
                 }
             }
@@ -152,31 +151,45 @@ object RomRepository {
     }
 
     fun hasAnyScanSource(context: Context): Boolean =
-        GbcaPrefs.getRomFolders().isNotEmpty() ||
+        MegaPrefs.getRomFolders().isNotEmpty() ||
             hasLocalFallbackRoms(context) ||
             getAutoDiscoveredDirs().isNotEmpty()
 
     suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
-        val existingByUri = GbcaPrefs.getCachedRoms().associateBy { it.uriString }
+        val cachedRoms = MegaPrefs.getCachedRoms()
+        val existingByUri = cachedRoms.associateBy { it.uriString }
         val result = mutableListOf<RomEntry>()
-        val folders = GbcaPrefs.getRomFolders()
+        val folders = MegaPrefs.getRomFolders()
         val scannedLocalDirKeys = HashSet<String>()
+        val unreachableFolders = mutableListOf<String>()
 
         for (folderStr in folders) {
-            val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
-            if (treeUri.scheme == "file") {
-                val dir = treeUri.path?.let { File(it) } ?: continue
-                if (dir.isDirectory && dir.canRead()) {
+            val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull()
+            if (treeUri == null) {
+                unreachableFolders.add(folderStr)
+                continue
+            }
+            if (treeUri.scheme == "file" || treeUri.scheme == null) {
+                val dir = treeUri.path?.let { File(it) }
+                if (dir != null && dir.isDirectory && dir.canRead()) {
                     val canonical = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
                     if (scannedLocalDirKeys.add(canonical)) {
                         scanLocalDir(context, dir, existingByUri, result, depth = 0, forceRescan = forceRescan)
                     }
+                } else {
+                    unreachableFolders.add(folderStr)
                 }
                 continue
             }
-            val rootDoc = DocumentFile.fromTreeUri(context, treeUri) ?: continue
-            if (!rootDoc.exists() || !rootDoc.isDirectory) continue
-            scanDocumentDir(context, rootDoc, existingByUri, result, depth = 0, forceRescan = forceRescan)
+            val rootDoc = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull()
+            if (rootDoc == null || !rootDoc.exists() || !rootDoc.isDirectory) {
+                unreachableFolders.add(folderStr)
+                continue
+            }
+            val ok = scanDocumentDir(context, rootDoc, existingByUri, result, depth = 0, forceRescan = forceRescan)
+            if (!ok) {
+                unreachableFolders.add(folderStr)
+            }
         }
 
         val fallbackDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "roms")
@@ -194,6 +207,14 @@ object RomRepository {
             }
         }
 
+        if (unreachableFolders.isNotEmpty()) {
+            for (prev in cachedRoms) {
+                if (RomDeletionHelper.belongsToUnreachableFolder(prev.uriString, unreachableFolders)) {
+                    result.add(prev)
+                }
+            }
+        }
+
         val seenUris = HashSet<String>(result.size)
         val seenPhysicalKeys = HashSet<String>(result.size)
         val deduped = ArrayList<RomEntry>(result.size)
@@ -203,7 +224,7 @@ object RomRepository {
             if (physicalKey != null && !seenPhysicalKeys.add(physicalKey)) continue
             deduped.add(entry)
         }
-        GbcaPrefs.saveCachedRoms(deduped)
+        MegaPrefs.saveCachedRoms(deduped)
         deduped
     }
 
@@ -234,36 +255,35 @@ object RomRepository {
     ) {
         if (depth > 8) return
         val children = dir.listFiles() ?: return
+        // Pass 1: collect .cue / .m3u referenced tracks to hide companion .bin/.iso/.wav files
+        val hiddenTracks = RomArchiveHelper.collectHiddenTrackNamesLocal(children)
+
+        // Pass 2: inspect visible ROMs and recurse subdirectories
         for (child in children) {
             if (child.isDirectory) {
                 scanLocalDir(context, child, existingByUri, out, depth + 1, forceRescan)
                 continue
             }
             val name = child.name
-            val ext = name.substringAfterLast('.', "").lowercase()
+            if (name.lowercase(Locale.ROOT) in hiddenTracks) continue
+            val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
+
             val uri = Uri.fromFile(child)
             val uriStr = uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
             val folderHint = child.parentFile?.absolutePath ?: dir.absolutePath
             val prev = existingByUri[uriStr]
-            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
+            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() &&
+                (isArchive || childSize <= 0L || prev.romSize == childSize)
+            ) {
                 val fixedPlat = resolveFolderPlatformOverride(folderHint, prev.platform)
                 out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
             val inspected = inspectUri(context, uri, name, folderHint)?.let { fresh ->
-                if (prev != null) {
-                    fresh.copy(
-                        isFavorite = prev.isFavorite,
-                        coreOverride = prev.coreOverride,
-                        softPatchUri = prev.softPatchUri,
-                        customName = prev.customName,
-                        lastPlayedEpochMs = prev.lastPlayedEpochMs,
-                        totalPlaySeconds = prev.totalPlaySeconds,
-                    )
-                } else fresh
+                mergePrevUserMetadata(fresh, prev)
             }
             if (inspected != null) out.add(inspected)
         }
@@ -276,16 +296,21 @@ object RomRepository {
         out: MutableList<RomEntry>,
         depth: Int,
         forceRescan: Boolean,
-    ) {
-        if (depth > 8) return
-        val children = dir.listFiles()
+    ): Boolean {
+        if (depth > 8) return true
+        val children = runCatching { dir.listFiles() }.getOrNull() ?: return false
+        // Pass 1: collect .cue / .m3u referenced tracks to hide companion .bin/.iso/.wav files
+        val hiddenTracks = RomArchiveHelper.collectHiddenTrackNamesDocument(context, children)
+
+        // Pass 2: inspect visible ROMs and recurse subdirectories
         for (child in children) {
             val childName = child.name ?: continue
             if (child.isDirectory) {
                 scanDocumentDir(context, child, existingByUri, out, depth + 1, forceRescan)
                 continue
             }
-            val ext = childName.substringAfterLast('.', "").lowercase()
+            if (childName.lowercase(Locale.ROOT) in hiddenTracks) continue
+            val ext = childName.substringAfterLast('.', "").lowercase(Locale.ROOT)
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
 
             val uriStr = child.uri.toString()
@@ -293,26 +318,32 @@ object RomRepository {
             val childSize = child.length()
             val folderHint = dir.name ?: child.uri.path
             val prev = existingByUri[uriStr]
-            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
+            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() &&
+                (isArchive || childSize <= 0L || prev.romSize == childSize)
+            ) {
                 val fixedPlat = resolveFolderPlatformOverride(folderHint, prev.platform)
                 out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
 
             val inspected = inspectUri(context, child.uri, childName, folderHint)?.let { fresh ->
-                if (prev != null) {
-                    fresh.copy(
-                        isFavorite = prev.isFavorite,
-                        coreOverride = prev.coreOverride,
-                        softPatchUri = prev.softPatchUri,
-                        customName = prev.customName,
-                        lastPlayedEpochMs = prev.lastPlayedEpochMs,
-                        totalPlaySeconds = prev.totalPlaySeconds,
-                    )
-                } else fresh
+                mergePrevUserMetadata(fresh, prev)
             }
             if (inspected != null) out.add(inspected)
         }
+        return true
+    }
+
+    private fun mergePrevUserMetadata(fresh: RomEntry, prev: RomEntry?): RomEntry {
+        if (prev == null) return fresh
+        return fresh.copy(
+            isFavorite = prev.isFavorite,
+            coreOverride = prev.coreOverride,
+            softPatchUri = prev.softPatchUri,
+            customName = prev.customName,
+            lastPlayedEpochMs = prev.lastPlayedEpochMs,
+            totalPlaySeconds = prev.totalPlaySeconds,
+        )
     }
 
     fun inspectUri(
@@ -323,24 +354,23 @@ object RomRepository {
     ): RomEntry? {
         val effectiveFolderHint = folderHint ?: uri.path
         val name = fileNameHint ?: resolveFileName(context, uri)
-        val ext = name.substringAfterLast('.', "").lowercase()
+        val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
 
         if (ext in DISC_EXTENSIONS) {
-            val fileLen = runCatching {
-                if (uri.scheme == "file") File(uri.path ?: "").length()
-                else DocumentFile.fromSingleUri(context, uri)?.length() ?: 0L
-            }.getOrDefault(0L)
-            val raHash = if (uri.scheme == "file" && uri.path != null) {
-                NativeCore.nativeComputeRaHash(uri.path!!, NativeCore.PLATFORM_SEGA_CD) ?: ""
-            } else ""
+            val physical = RomArchiveHelper.resolvePhysicalFile(context, uri)
+            val fileLen = physical?.length() ?: RomArchiveHelper.resolveSafFileSize(context, uri)
+            val raHash = physical?.let { f ->
+                runCatching { NativeCore.nativeComputeRaHash(f.absolutePath, NativeCore.PLATFORM_SEGA_CD) }.getOrNull()
+            }.orEmpty()
             val md5Hex = raHash.ifBlank {
                 MessageDigest.getInstance("MD5").digest(name.toByteArray()).joinToString("") { "%02x".format(it) }
             }
+            val discPlatform = resolveFolderPlatformOverride(effectiveFolderHint, NativeCore.PLATFORM_SEGA_CD)
             return RomEntry(
                 uriString = uri.toString(),
                 fileName = name,
                 internalTitle = name.substringBeforeLast('.'),
-                platform = NativeCore.PLATFORM_SEGA_CD,
+                platform = discPlatform,
                 gameCode = "",
                 region = resolveNormalizedRomRegion("WW", name),
                 crc32 = 0L,
@@ -350,21 +380,51 @@ object RomRepository {
             )
         }
 
-        val romBytesPair = runCatching { extractRomBytes(context, uri, name, ext) }.getOrNull() ?: return null
+        val arcadeKnownPlatform = if (ext == "zip") ArcadeTitleResolver.detectArcadePlatform(name) else null
+        val romBytesPair = runCatching {
+            RomArchiveHelper.extractRomBytesForInspect(context, uri, name, ext, ROM_EXTENSIONS)
+        }.getOrNull()
+
+        if (romBytesPair == null) {
+            if (arcadeKnownPlatform != null) {
+                val fileLen = RomArchiveHelper.resolveSafFileSize(context, uri)
+                val md5Hex = MessageDigest.getInstance("MD5").digest(name.toByteArray())
+                    .joinToString("") { "%02x".format(it) }
+                return RomEntry(
+                    uriString = uri.toString(),
+                    fileName = name,
+                    internalTitle = ArcadeTitleResolver.resolveOrNull(name) ?: name.substringBeforeLast('.'),
+                    platform = resolveFolderPlatformOverride(effectiveFolderHint, arcadeKnownPlatform),
+                    gameCode = "",
+                    region = resolveNormalizedRomRegion("WW", name),
+                    crc32 = 0L,
+                    md5 = md5Hex,
+                    romSize = fileLen,
+                    hwFlags = NativeCore.HW_6BTN,
+                )
+            }
+            return null
+        }
+
         val (bytes, innerName) = romBytesPair
-        val info = NativeCore.inspectRomBuffer(bytes, innerName) ?: return null
-        if (info.platform == NativeCore.PLATFORM_NONE) return null
+        val info = runCatching { NativeCore.inspectRomBuffer(bytes, innerName) }.getOrNull()
+        val basePlatform = when {
+            arcadeKnownPlatform != null -> arcadeKnownPlatform
+            info != null && info.platform != NativeCore.PLATFORM_NONE -> info.platform
+            else -> return null
+        }
 
         val resolvedPlatform = when {
-            ext == "zip" && info.platform !in listOf(
+            ext == "zip" && basePlatform !in listOf(
                 NativeCore.PLATFORM_SEGA_32X,
                 NativeCore.PLATFORM_GAME_GEAR,
                 NativeCore.PLATFORM_MASTER_SYSTEM,
+                NativeCore.PLATFORM_MARK_III,
                 NativeCore.PLATFORM_SG_1000,
                 NativeCore.PLATFORM_SC_3000,
                 NativeCore.PLATFORM_PICO,
             ) -> {
-                val lowName = name.lowercase()
+                val lowName = name.lowercase(Locale.ROOT)
                 when {
                     "megaplay" in lowName || "mega play" in lowName || "mega-play" in lowName -> NativeCore.PLATFORM_MEGA_PLAY
                     "megatech" in lowName || "mega-tech" in lowName || "mega tech" in lowName -> NativeCore.PLATFORM_MEGA_TECH
@@ -372,136 +432,75 @@ object RomRepository {
                     "system c" in lowName || "system-c" in lowName || "system_c" in lowName -> NativeCore.PLATFORM_SYSTEM_C
                     "system e" in lowName || "system-e" in lowName || "system_e" in lowName -> NativeCore.PLATFORM_SYSTEM_E
                     "arcade" in lowName -> NativeCore.PLATFORM_MEGA_TECH
-                    else -> info.platform
+                    else -> basePlatform
                 }
             }
-            else -> info.platform
+            else -> basePlatform
         }.let { base -> resolveFolderPlatformOverride(effectiveFolderHint, base) }
+
+        val fallbackMd5 = if (info == null || info.md5.isBlank()) {
+            MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
+        } else {
+            info.md5
+        }
 
         return RomEntry(
             uriString = uri.toString(),
             fileName = name,
-            internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
+            internalTitle = info?.title?.ifBlank { name.substringBeforeLast('.') } ?: name.substringBeforeLast('.'),
             platform = resolvedPlatform,
-            gameCode = info.gameCode,
-            region = resolveNormalizedRomRegion(info.region, name),
-            crc32 = info.crc32,
-            md5 = info.md5,
-            romSize = info.romSize,
-            hwFlags = info.hwFlags,
+            gameCode = info?.gameCode.orEmpty(),
+            region = resolveNormalizedRomRegion(info?.region.orEmpty(), name),
+            crc32 = info?.crc32 ?: 0L,
+            md5 = fallbackMd5,
+            romSize = info?.romSize?.takeIf { it > 0L } ?: bytes.size.toLong(),
+            hwFlags = info?.hwFlags ?: 0,
         )
     }
 
     fun resolveFileName(context: Context, uri: Uri): String {
-        DocumentFile.fromSingleUri(context, uri)?.name?.let { return it }
+        runCatching { DocumentFile.fromSingleUri(context, uri)?.name }.getOrNull()?.let { return it }
         return uri.lastPathSegment?.substringAfterLast('/') ?: "game.md"
     }
 
     suspend fun materializeRomToCache(context: Context, rom: RomEntry): File? = withContext(Dispatchers.IO) {
-        val uri = Uri.parse(rom.uriString)
-        val ext = rom.fileName.substringAfterLast('.', "").lowercase()
-        if (ext in DISC_EXTENSIONS && uri.scheme == "file" && !uri.path.isNullOrBlank()) {
-            val f = File(uri.path!!)
-            if (f.isFile) return@withContext f
+        val uri = runCatching { Uri.parse(rom.uriString) }.getOrNull() ?: return@withContext null
+        val ext = rom.fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val activeRoot = File(context.cacheDir, "active_roms").apply { mkdirs() }
+        val romCacheDir = File(activeRoot, getRomStorageKey(rom))
+
+        val result = if (ext in DISC_EXTENSIONS) {
+            RomArchiveHelper.materializeDiscOrCueBundle(context, uri, rom, romCacheDir)
+        } else {
+            RomArchiveHelper.materializeArchiveToCache(context, uri, rom, romCacheDir, ROM_EXTENSIONS)
         }
-        if (ext in DISC_EXTENSIONS) {
-            return@withContext materializeUriToCache(context, uri, "active_roms")
+        if (romCacheDir.isDirectory) {
+            runCatching { romCacheDir.setLastModified(System.currentTimeMillis()) }
+            val maxCacheBytes = if (MegaConfigDefaults.is64BitProcess()) 512L * 1024L * 1024L else 256L * 1024L * 1024L
+            RomArchiveHelper.trimActiveRomsCache(activeRoot, maxCacheBytes, romCacheDir)
         }
-        val pair = runCatching { extractRomBytes(context, uri, rom.fileName, ext) }.getOrNull() ?: return@withContext null
-        val (bytes, innerName) = pair
-        val cacheDir = File(context.cacheDir, "active_roms").apply { mkdirs() }
-        val safeName = innerName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val outFile = File(cacheDir, safeName)
-        FileOutputStream(outFile).use { it.write(bytes) }
-        outFile
+        result
     }
 
     suspend fun materializeUriToCache(context: Context, uri: Uri, prefix: String): File? = withContext(Dispatchers.IO) {
-        val name = resolveFileName(context, uri).replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val name = RomArchiveHelper.sanitizeCacheFileName(resolveFileName(context, uri))
         val dir = File(context.cacheDir, prefix).apply { mkdirs() }
         val outFile = File(dir, name)
         runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(outFile).use { output -> input.copyTo(output) }
-            } ?: return@withContext null
-            outFile
+            val ok = RomArchiveHelper.openUriStream(context, uri)?.use { input ->
+                RomArchiveHelper.streamToFileBounded(input, outFile, 2L * 1024L * 1024L * 1024L)
+            } ?: false
+            if (ok) outFile else null
         }.getOrNull()
     }
 
-    private fun extractRomBytes(context: Context, uri: Uri, name: String, ext: String): Pair<ByteArray, String>? {
-        if (ext == "zip") {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                ZipInputStream(stream).use { zis ->
-                    while (true) {
-                        val entry = zis.nextEntry ?: break
-                        if (entry.isDirectory) continue
-                        val eExt = entry.name.substringAfterLast('.', "").lowercase()
-                        if (eExt in ROM_EXTENSIONS || eExt == "rom") {
-                            return zis.readBytes() to entry.name.substringAfterLast('/')
-                        }
-                    }
-                }
-            }
-            // Fallback for Sega arcade MAME archives (Mega-Tech .ic1, Mega Play, System E/C/C2)
-            var bestBytes: ByteArray? = null
-            var bestName: String? = null
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                ZipInputStream(stream).use { zis ->
-                    while (true) {
-                        val entry = zis.nextEntry ?: break
-                        if (entry.isDirectory) continue
-                        val base = entry.name.substringAfterLast('/')
-                        val low = base.lowercase()
-                        if (low.endsWith(".prm") || low.endsWith(".txt") || low.endsWith(".nv")) continue
-                        val data = zis.readBytes()
-                        if (data.size >= 16384 && (bestBytes == null || data.size > bestBytes!!.size)) {
-                            bestBytes = data
-                            bestName = "$name/$base"
-                        }
-                    }
-                }
-            }
-            if (bestBytes != null && bestName != null) {
-                return bestBytes!! to bestName!!
-            }
-            return null
-        }
-
-        if (ext == "7z") {
-            val tmpArchive = File.createTempFile("storm_mega_", ".7z", context.cacheDir)
-            try {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(tmpArchive).use { output -> input.copyTo(output) }
-                } ?: return null
-                SevenZFile.builder().setFile(tmpArchive).get().use { sz ->
-                    while (true) {
-                        val entry = sz.nextEntry ?: break
-                        if (entry.isDirectory) continue
-                        val eExt = entry.name.substringAfterLast('.', "").lowercase()
-                        if (eExt in ROM_EXTENSIONS || eExt == "rom") {
-                            val bytes = ByteArray(entry.size.toInt())
-                            var offset = 0
-                            while (offset < bytes.size) {
-                                val rd = sz.read(bytes, offset, bytes.size - offset)
-                                if (rd <= 0) break
-                                offset += rd
-                            }
-                            return bytes to entry.name.substringAfterLast('/')
-                        }
-                    }
-                }
-            } finally {
-                tmpArchive.delete()
-            }
-            return null
-        }
-
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-        return bytes to name
-    }
-
     fun getRomStorageKey(rom: RomEntry): String {
-        val seed = if (rom.md5.isNotBlank()) rom.md5 else rom.uriString
+        val seed = when {
+            (rom.isCloudSgw || rom.uriString.startsWith("sgw://")) && rom.sgwGameId > 0 ->
+                "sgw_${rom.platform}_${rom.sgwGameId}"
+            rom.md5.isNotBlank() -> rom.md5
+            else -> rom.uriString
+        }
         val md = MessageDigest.getInstance("SHA-1").digest(seed.toByteArray())
         return md.take(12).joinToString("") { "%02x".format(it) }
     }
@@ -512,8 +511,23 @@ object RomRepository {
     fun getStateDir(context: Context): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "states").apply { mkdirs() }
 
-    fun getSramFile(context: Context, rom: RomEntry): File =
-        File(getSaveDir(context), "${getRomStorageKey(rom)}.sav")
+    fun getSramFile(context: Context, rom: RomEntry): File {
+        val saveDir = getSaveDir(context)
+        val key = getRomStorageKey(rom)
+        if (rom.consoleSystem.isCdSystem) {
+            val brm = File(saveDir, "$key.brm")
+            if (brm.isFile) return brm
+            val legacySav = File(saveDir, "$key.sav")
+            return if (legacySav.isFile) legacySav else brm
+        }
+        val srm = File(saveDir, "$key.srm")
+        if (srm.isFile) return srm
+        val legacySav = File(saveDir, "$key.sav")
+        return if (legacySav.isFile) legacySav else srm
+    }
+
+    fun getCdCartBramFile(context: Context, rom: RomEntry): File =
+        File(getSaveDir(context), "${getRomStorageKey(rom)}_cart.brm")
 
     fun getStateFile(context: Context, rom: RomEntry, slot: Int): File =
         File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.ss")
@@ -522,16 +536,16 @@ object RomRepository {
         File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.png")
 
     fun updateRomInCache(uriString: String, transform: (RomEntry) -> RomEntry): List<RomEntry> {
-        val current = GbcaPrefs.getCachedRoms()
+        val current = MegaPrefs.getCachedRoms()
         val updated = current.map { entry ->
             if (entry.uriString == uriString) transform(entry) else entry
         }
-        GbcaPrefs.saveCachedRoms(updated)
+        MegaPrefs.saveCachedRoms(updated)
         return updated
     }
 
     @StringRes
-    fun regionRes(rawRegion: String): Int? = when (rawRegion.trim().lowercase()) {
+    fun regionRes(rawRegion: String): Int? = when (rawRegion.trim().lowercase(Locale.ROOT)) {
         "usa", "us", "u" -> R.string.region_usa
         "europe", "eur", "eu", "e" -> R.string.region_europe
         "japan", "jpn", "jp", "j" -> R.string.region_japan
@@ -540,7 +554,7 @@ object RomRepository {
         else -> null
     }
 
-    private fun canonicalRegionCode(rawRegion: String): String = when (rawRegion.trim().uppercase()) {
+    private fun canonicalRegionCode(rawRegion: String): String = when (rawRegion.trim().uppercase(Locale.ROOT)) {
         "USA", "US", "U" -> "USA"
         "EUROPE", "EUR", "EU", "E" -> "EUR"
         "JAPAN", "JPN", "JP", "J" -> "JPN"
@@ -554,7 +568,7 @@ object RomRepository {
         "AUSTRALIA", "AUS", "AU" -> "AUS"
         "TAIWAN", "TWN", "TW" -> "TWN"
         "WORLD", "WW", "WLD", "W", "" -> "WW"
-        else -> rawRegion.trim().uppercase()
+        else -> rawRegion.trim().uppercase(Locale.ROOT)
     }
 
     fun localizeRegion(rawRegion: String): String {
@@ -569,18 +583,19 @@ object RomRepository {
     }
 
     internal fun resolveNormalizedRomRegion(headerRegion: String, fileName: String): String {
-        val u = fileName.uppercase()
+        val u = fileName.uppercase(Locale.ROOT)
         if ("[RUS]" in u || "[M. RUS]" in u || "(RU)" in u || "[RU]" in u || "(RUSSIA)" in u) return "RUS"
         val clean = headerRegion.trim()
         if (clean.isBlank() || clean.equals("WW", ignoreCase = true) ||
-            clean.equals("WLD", ignoreCase = true) || clean.equals("World", ignoreCase = true)) {
+            clean.equals("WLD", ignoreCase = true) || clean.equals("World", ignoreCase = true)
+        ) {
             return detectRegionFallback(fileName)
         }
         return clean
     }
 
     private fun detectRegionFallback(fileName: String): String {
-        val u = fileName.uppercase()
+        val u = fileName.uppercase(Locale.ROOT)
         return when {
             "[RUS]" in u || "[M. RUS]" in u || "(RU)" in u || "[RU]" in u || "(RUS" in u || "(RUSSIA" in u -> "RUS"
             "(USA" in u || "(U)" in u || "[U]" in u || "[US]" in u -> "USA"

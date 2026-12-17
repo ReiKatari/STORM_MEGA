@@ -40,6 +40,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include "storm_arcade.h"
 
 
 /*--------------------------------------------------------------------------*/
@@ -116,9 +117,17 @@ unsigned char z80_memory_r(unsigned int address)
 {
   switch((address >> 13) & 7)
   {
-    case 0: /* $0000-$3FFF: Z80 RAM (8K mirrored) */
-    case 1:
+    case 0: /* $0000-$1FFF: Z80 RAM (8K) */
     {
+      return zram[address & 0x1FFF];
+    }
+
+    case 1: /* $2000-$3FFF: Z80 RAM mirror (or Mega Play shared IC36 RAM) */
+    {
+      if (storm_arcade_mode == STORM_ARCADE_MEGAPLAY)
+      {
+        return storm_mp_ic36_ram[address & 0x1FFF];
+      }
       return zram[address & 0x1FFF];
     }
 
@@ -161,9 +170,19 @@ void z80_memory_w(unsigned int address, unsigned char data)
 {
   switch((address >> 13) & 7)
   {
-    case 0: /* $0000-$3FFF: Z80 RAM (8K mirrored) */
-    case 1: 
+    case 0: /* $0000-$1FFF: Z80 RAM (8K) */
     {
+      zram[address & 0x1FFF] = data;
+      return;
+    }
+
+    case 1: /* $2000-$3FFF: Z80 RAM mirror (or Mega Play shared IC36 RAM) */
+    {
+      if (storm_arcade_mode == STORM_ARCADE_MEGAPLAY)
+      {
+        storm_mp_ic36_ram[address & 0x1FFF] = data;
+        return;
+      }
       zram[address & 0x1FFF] = data;
       return;
     }

@@ -174,6 +174,18 @@ static u8 vdp_hcounter(int cycles)
 // row 10:                  CTL  control
 // row 11:               FN SFT  func shift
 static unsigned char kbd_matrix[12];
+static unsigned char storm_kbd_down[256];
+
+void storm_pico_sms_set_kbd_key(int pevb_key, int pressed)
+{
+  if (pevb_key >= 0 && pevb_key < (int)sizeof(storm_kbd_down))
+    storm_kbd_down[pevb_key] = pressed ? 1 : 0;
+}
+
+void storm_pico_sms_clear_kbd(void)
+{
+  memset(storm_kbd_down, 0, sizeof(storm_kbd_down));
+}
 
 // row | col
 static unsigned char kbd_map[] = {
@@ -251,15 +263,25 @@ static void kbd_update(void)
 {
   u32 key = (PicoIn.kbd & 0x00ff);
   u32 sft = (PicoIn.kbd & 0xff00) >> 8;
+  size_t i;
 
   memset(kbd_matrix, 0, sizeof(kbd_matrix));
-  if (sft) {
+  if (sft && sft < ARRAY_SIZE(kbd_map)) {
     int rc = kbd_map[sft];
-    kbd_matrix[rc>>4] = (1 << (rc&0x7));
+    if (rc || sft == PEVB_KBD_1)
+      kbd_matrix[rc>>4] |= (1 << (rc&0x7));
   }
-  if (key) {
+  if (key && key < ARRAY_SIZE(kbd_map)) {
     int rc = kbd_map[key];
-    kbd_matrix[rc>>4] = (1 << (rc&0x7));
+    if (rc || key == PEVB_KBD_1)
+      kbd_matrix[rc>>4] |= (1 << (rc&0x7));
+  }
+  for (i = 0; i < ARRAY_SIZE(kbd_map); i++) {
+    if (storm_kbd_down[i]) {
+      int rc = kbd_map[i];
+      if (rc || i == PEVB_KBD_1)
+        kbd_matrix[rc>>4] |= (1 << (rc&0x7));
+    }
   }
 }
 

@@ -24,7 +24,7 @@ public enum NavSectionKind
     Stats = 8,
 }
 
-public enum GbcaViewMode
+public enum MegaViewMode
 {
     BentoCards = 0,
     CollectorTable = 1,
@@ -35,10 +35,10 @@ public sealed class StormMegaUiState
     private static readonly Lazy<StormMegaUiState> s_instance = new(() => new StormMegaUiState());
     public static StormMegaUiState Instance => s_instance.Value;
 
-    public GbcaAppSettings Settings { get; }
-    public GbcaRomLibrary Library { get; }
-    public GbcaEmulatorSession Emulator { get; }
-    public GbcaCheatService Cheats { get; }
+    public MegaAppSettings Settings { get; }
+    public MegaRomLibrary Library { get; }
+    public MegaEmulatorSession Emulator { get; }
+    public MegaCheatService Cheats { get; }
     public RetroAchievementsService RetroAchievements { get; }
     public SgwCatalogService CatalogService { get; }
 
@@ -47,29 +47,29 @@ public sealed class StormMegaUiState
         new Dictionary<string, SgwGameUpdateInfo>(StringComparer.OrdinalIgnoreCase);
 
     public NavSectionKind ActiveNavSection { get; private set; } = NavSectionKind.Library;
-    public GbcaPlatformFilter ActiveFilter { get; private set; } = GbcaPlatformFilter.All;
+    public MegaPlatformFilter ActiveFilter { get; private set; } = MegaPlatformFilter.All;
     public string? ActiveModFilter { get; private set; }
-    public GbcaSortMode ActiveSort { get; private set; } = GbcaSortMode.Title;
-    public GbcaViewMode ActiveViewMode { get; private set; } = GbcaViewMode.BentoCards;
+    public MegaSortMode ActiveSort { get; private set; } = MegaSortMode.Title;
+    public MegaViewMode ActiveViewMode { get; private set; } = MegaViewMode.BentoCards;
     public string SearchQuery { get; private set; } = string.Empty;
 
     private readonly object _metricsLock = new();
-    private GbcaFrameMetrics _lastMetrics;
+    private MegaFrameMetrics _lastMetrics;
 
-    public GbcaRomRecord? SelectedRom { get; private set; }
+    public MegaRomRecord? SelectedRom { get; private set; }
     public bool IsEmulationActive { get; private set; }
     public bool IsPaused { get; private set; }
     public bool IsHiddenToTray { get; private set; }
     public bool IsFullscreen { get; private set; }
-    public GbcaFrameMetrics LastMetrics
+    public MegaFrameMetrics LastMetrics
     {
         get { lock (_metricsLock) return _lastMetrics; }
         set { lock (_metricsLock) _lastMetrics = value; }
     }
 
     public event Action? StateChanged;
-    public event Action<GbcaRomRecord?>? RomSelected;
-    public event Action<GbcaRomRecord>? EmulationStarted;
+    public event Action<MegaRomRecord?>? RomSelected;
+    public event Action<MegaRomRecord>? EmulationStarted;
     public event Action? EmulationStopped;
     public event Action<NavSectionKind>? NavSectionChanged;
     public event Action? FilterChanged;
@@ -78,21 +78,40 @@ public sealed class StormMegaUiState
     public event Action? FullscreenToggled;
     public event Action<bool>? FullscreenChanged;
     public event Action<bool>? UpdateCheckRequested;
-    public event Action<GbcaRomRecord, int>? RomModalRequested;
-    public event Action<GbcaRomRecord>? CoverViewerRequested;
+    public event Action<MegaRomRecord, int>? RomModalRequested;
+    public event Action<MegaRomRecord>? CoverViewerRequested;
     public event Action<bool>? HiddenToTrayChanged;
     public event Action? SettingsSaved;
     public event Action<string>? StatusNotification;
     public event Action? RomUpdatesChanged;
     public event Action<int>? SettingsTabRequested;
+    public event Action<int?>? OpenSettingsWindowRequested;
+    public void RequestOpenSettingsWindow(int? tabIndex = null) => OpenSettingsWindowRequested?.Invoke(tabIndex);
     public event Action? CatalogUpdatesRequested;
+    public event Action<MegaRomRecord>? DeleteRomRequested;
+    public event Action<MegaRomRecord>? CloudLaunchRequested;
+
+    public void RequestDeleteRom(MegaRomRecord rom) => DeleteRomRequested?.Invoke(rom);
+    public void RequestCloudLaunch(MegaRomRecord rom) => CloudLaunchRequested?.Invoke(rom);
+
+    public void SetSgwDirectPlayEnabled(bool enabled)
+    {
+        Settings.SgwDirectPlayEnabled = enabled;
+        MegaSettingsStore.Save(Settings);
+        if (enabled && CatalogGames.Count == 0)
+        {
+            _ = RefreshCatalogAndUpdatesAsync(forceRefresh: false);
+        }
+        FilterChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
 
     private StormMegaUiState()
     {
-        Settings = GbcaSettingsStore.Load();
-        Library = new GbcaRomLibrary();
-        Emulator = new GbcaEmulatorSession();
-        Cheats = new GbcaCheatService();
+        Settings = MegaSettingsStore.Load();
+        Library = new MegaRomLibrary();
+        Emulator = new MegaEmulatorSession();
+        Cheats = new MegaCheatService();
         RetroAchievements = new RetroAchievementsService();
         CatalogService = new SgwCatalogService();
 
@@ -110,7 +129,11 @@ public sealed class StormMegaUiState
             {
                 if (SelectedRom == null && Library.AllRoms.Count > 0)
                 {
-                    SelectRom(Library.AllRoms[0]);
+                    var continueRom = Library.AllRoms
+                        .Where(r => r.LastPlayedUtc.HasValue)
+                        .OrderByDescending(r => r.LastPlayedUtc!.Value)
+                        .FirstOrDefault() ?? Library.AllRoms[0];
+                    SelectRom(continueRom);
                 }
                 RecomputeLibraryUpdates();
                 StateChanged?.Invoke();
@@ -156,7 +179,7 @@ public sealed class StormMegaUiState
             Settings.RetroAchievementsUnofficial = false;
         }
         SyncServicesFromSettings();
-        GbcaSettingsStore.Save(Settings);
+        MegaSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
             Emulator.SetHardcoreMode(enabled, Settings, Cheats, RetroAchievements);
@@ -167,7 +190,7 @@ public sealed class StormMegaUiState
 
     public void SaveSettings(bool notify = false)
     {
-        GbcaSettingsStore.Save(Settings);
+        MegaSettingsStore.Save(Settings);
         SyncServicesFromSettings();
         if (IsEmulationActive)
         {
@@ -175,12 +198,12 @@ public sealed class StormMegaUiState
         }
         SettingsSaved?.Invoke();
         SkinOrOverlayChanged?.Invoke();
-        if (notify) NotifyStatus(GbcaLoc.T("UiConfigSaved"));
+        if (notify) NotifyStatus(MegaLoc.T("UiConfigSaved"));
     }
 
     public void NotifyStatus(string message) => StatusNotification?.Invoke(message ?? string.Empty);
 
-    public void SelectRom(GbcaRomRecord? rom)
+    public void SelectRom(MegaRomRecord? rom)
     {
         SelectedRom = rom;
         if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
@@ -214,22 +237,22 @@ public sealed class StormMegaUiState
         ActiveNavSection = section;
         if (section == NavSectionKind.Favorites)
         {
-            ActiveFilter = GbcaPlatformFilter.Favorites;
+            ActiveFilter = MegaPlatformFilter.Favorites;
             FilterChanged?.Invoke();
         }
-        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == GbcaPlatformFilter.Favorites)
+        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == MegaPlatformFilter.Favorites)
         {
-            ActiveFilter = GbcaPlatformFilter.All;
+            ActiveFilter = MegaPlatformFilter.All;
             FilterChanged?.Invoke();
         }
         NavSectionChanged?.Invoke(section);
         StateChanged?.Invoke();
     }
 
-    public void SetFilter(GbcaPlatformFilter filter)
+    public void SetFilter(MegaPlatformFilter filter)
     {
         ActiveFilter = filter;
-        if (filter == GbcaPlatformFilter.All)
+        if (filter == MegaPlatformFilter.All)
         {
             ActiveModFilter = null;
         }
@@ -246,14 +269,14 @@ public sealed class StormMegaUiState
         StateChanged?.Invoke();
     }
 
-    public void SetSort(GbcaSortMode sort)
+    public void SetSort(MegaSortMode sort)
     {
         ActiveSort = sort;
         FilterChanged?.Invoke();
         StateChanged?.Invoke();
     }
 
-    public void SetViewMode(GbcaViewMode mode)
+    public void SetViewMode(MegaViewMode mode)
     {
         ActiveViewMode = mode;
         StateChanged?.Invoke();
@@ -266,37 +289,101 @@ public sealed class StormMegaUiState
         StateChanged?.Invoke();
     }
 
-    public void ToggleFavorite(GbcaRomRecord rom)
+    public void ToggleFavorite(MegaRomRecord rom)
     {
+        if (rom.IsCloudSgw)
+        {
+            bool next = !rom.IsFavorite;
+            rom.IsFavorite = next;
+            Settings.CloudFavoriteKeys.RemoveAll(k => string.Equals(k, rom.FilePath, StringComparison.OrdinalIgnoreCase));
+            if (next) Settings.CloudFavoriteKeys.Add(rom.FilePath);
+            MegaSettingsStore.Save(Settings);
+            StateChanged?.Invoke();
+            return;
+        }
         Library.ToggleFavorite(rom, Settings);
-        GbcaSettingsStore.Save(Settings);
+        MegaSettingsStore.Save(Settings);
         StateChanged?.Invoke();
     }
 
-    public bool StartEmulation(GbcaRomRecord? rom = null)
+    public bool DeleteLocalRom(MegaRomRecord rom)
+    {
+        if (rom.IsCloudSgw || rom.FilePath.StartsWith("sgw://", StringComparison.OrdinalIgnoreCase))
+        {
+            NotifyStatus(MegaLoc.T("ErrDeleteCloudBlocked"));
+            return false;
+        }
+        if (IsEmulationActive && string.Equals(Emulator.ActiveRomKey, rom.StorageKey, StringComparison.OrdinalIgnoreCase))
+        {
+            StopEmulation();
+        }
+        string title = rom.GetDisplayTitle();
+        bool wasSelected = SelectedRom != null && string.Equals(SelectedRom.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase);
+        if (!Library.DeleteLocalRom(rom, Settings, out var err))
+        {
+            NotifyStatus(string.IsNullOrWhiteSpace(err) ? MegaLoc.T("ErrDeleteCloudBlocked") : err);
+            return false;
+        }
+        if (wasSelected)
+        {
+            SelectRom(Library.AllRoms.FirstOrDefault());
+        }
+        RecomputeLibraryUpdates();
+        NotifyStatus(MegaLoc.Format("ToastGameDeletedFmt", title));
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    public bool StartEmulation(MegaRomRecord? rom = null)
     {
         var target = rom ?? SelectedRom;
         if (target == null)
         {
-            NotifyStatus(GbcaLoc.T("UiSelectOrDropRom"));
+            NotifyStatus(MegaLoc.T("UiSelectOrDropRom"));
             return false;
         }
 
+        if (target.IsCloudSgw || target.FilePath.StartsWith("sgw://", StringComparison.OrdinalIgnoreCase))
+        {
+            SelectRom(target);
+            if (CloudLaunchRequested != null)
+            {
+                CloudLaunchRequested.Invoke(target);
+                return true;
+            }
+            return false;
+        }
+
+        return StartEmulationInternal(target, overrideRomPath: null);
+    }
+
+    public bool StartStreamedEmulation(MegaRomRecord cloudRom, string streamedLocalPath)
+    {
+        SelectRom(cloudRom);
+        return StartEmulationInternal(cloudRom, overrideRomPath: streamedLocalPath);
+    }
+
+    private bool StartEmulationInternal(MegaRomRecord target, string? overrideRomPath)
+    {
         SelectRom(target);
-        bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements);
+        bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements, overrideRomPath);
         if (!ok)
         {
-            NotifyStatus(GbcaLoc.Format("UiLaunchFailedFmt", target.FileName));
+            NotifyStatus(MegaLoc.Format("UiLaunchFailedFmt", target.FileName));
             return false;
         }
 
-        Library.RecordPlay(target, Settings);
+        if (!target.IsCloudSgw)
+        {
+            Library.RecordPlay(target, Settings);
+        }
+        string hashPath = !string.IsNullOrWhiteSpace(overrideRomPath) ? overrideRomPath : target.FilePath;
         string raHash = !string.IsNullOrWhiteSpace(Emulator.LoadedRaHash)
             ? Emulator.LoadedRaHash
             : target.RaHash;
-        if (string.IsNullOrWhiteSpace(raHash))
+        if (string.IsNullOrWhiteSpace(raHash) && File.Exists(hashPath))
         {
-            raHash = RetroAchievements.ComputeRomHash(target.FilePath, target.Platform);
+            raHash = RetroAchievements.ComputeRomHash(hashPath, target.Platform);
         }
         if (!string.IsNullOrWhiteSpace(raHash))
         {
@@ -310,12 +397,12 @@ public sealed class StormMegaUiState
                 if (session != null && IsEmulationActive)
                 {
                     await Emulator.ActivateRaSessionAsync(session, raHash).ConfigureAwait(false);
-                    NotifyStatus(GbcaLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
+                    NotifyStatus(MegaLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
                 }
             });
         }
 
-        GbcaSettingsStore.Save(Settings);
+        MegaSettingsStore.Save(Settings);
         IsEmulationActive = true;
         IsPaused = false;
         EmulationStarted?.Invoke(target);
@@ -332,7 +419,7 @@ public sealed class StormMegaUiState
         }
         else
         {
-            NotifyStatus(GbcaLoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
+            NotifyStatus(MegaLoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
         }
     }
 
@@ -382,7 +469,7 @@ public sealed class StormMegaUiState
 
     public void NotifySkinOrOverlayChanged()
     {
-        GbcaSettingsStore.Save(Settings);
+        MegaSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
             Emulator.ApplySettings(Settings, RetroAchievements.IsHardcoreMode);
@@ -406,12 +493,12 @@ public sealed class StormMegaUiState
         SetNavSection(NavSectionKind.Catalog);
         CatalogUpdatesRequested?.Invoke();
     }
-    public void RequestRomModal(GbcaRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
-    public void RequestCoverViewer(GbcaRomRecord rom) => CoverViewerRequested?.Invoke(rom);
+    public void RequestRomModal(MegaRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
+    public void RequestCoverViewer(MegaRomRecord rom) => CoverViewerRequested?.Invoke(rom);
 
-    public SgwGameUpdateInfo? GetUpdateForRom(GbcaRomRecord? rom)
+    public SgwGameUpdateInfo? GetUpdateForRom(MegaRomRecord? rom)
     {
-        if (rom == null || string.IsNullOrWhiteSpace(rom.FilePath)) return null;
+        if (rom == null || rom.IsCloudSgw || string.IsNullOrWhiteSpace(rom.FilePath)) return null;
         return AvailableRomUpdates.TryGetValue(rom.FilePath, out var info) ? info : null;
     }
 
@@ -442,7 +529,7 @@ public sealed class StormMegaUiState
 
     public async Task<SgwDownloadResult> DownloadCatalogGameAsync(
         SgwCatalogGame game,
-        GbcaRomRecord? replacingRom = null,
+        MegaRomRecord? replacingRom = null,
         IProgress<SgwDownloadProgress>? progress = null,
         CancellationToken ct = default)
     {
@@ -472,7 +559,7 @@ public sealed class StormMegaUiState
                 RomUpdatesChanged?.Invoke();
                 StateChanged?.Invoke();
                 NotifyStatus(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    StormMega.Core.Localization.GbcaLoc.T("CatalogDoneMsgFmt"),
+                    StormMega.Core.Localization.MegaLoc.T("CatalogDoneMsgFmt"),
                     res.NewRecord?.GetDisplayTitle() ?? game.Title));
             });
         }
@@ -482,9 +569,10 @@ public sealed class StormMegaUiState
     public (int TotalModCount, List<(string Tag, int Count)> Options) GetAvailableModOptions()
         => RomModTagExtractor.CollectAvailableModOptions(Library.AllRoms);
 
-    public IReadOnlyList<GbcaRomRecord> GetFilteredRoms()
+    public IReadOnlyList<MegaRomRecord> GetFilteredRoms()
     {
-        var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
+        var source = SgwDirectPlayService.MergeCatalogWithLocalRoms(Library.AllRoms, CatalogGames, CatalogService, Settings);
+        var list = MegaRomLibrary.ApplyQuery(source, SearchQuery, ActiveFilter, ActiveSort);
         if (!string.IsNullOrWhiteSpace(ActiveModFilter))
         {
             list = list.Where(r => RomModTagExtractor.MatchesFilter(r.FileName, r.Title, ActiveModFilter)).ToList();

@@ -121,7 +121,7 @@ fun Console3DBootScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(24.dp),
         ) {
-            // 3D Rotating GBA + GB/GBC Console Silhouette
+            // 3D Rotating Sega Console Silhouette
             Box(
                 modifier = Modifier
                     .width(304.dp)
@@ -228,7 +228,7 @@ fun Console3DBootScreen(
                             )
                         }
                         Text(
-                            text = "GAME BOY  |  GBC  |  GBA",
+                            text = "MEGA DRIVE  |  CD  |  32X",
                             color = Color(0xFF94A3B8),
                             fontFamily = WatermelonMono,
                             fontSize = 8.sp,

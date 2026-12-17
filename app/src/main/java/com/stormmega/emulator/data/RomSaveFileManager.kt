@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 object RomSaveFileManager {
-    private const val MAX_SAVE_BYTES = 2 * 1024 * 1024 // 2 MB max (GBA Flash/SRAM max is 128 KB)
+    private const val MAX_SAVE_BYTES = 2 * 1024 * 1024 // 2 MiB cap (Sega SRAM + Sega CD BRAM / Cart RAM)
 
     enum class ImportResult {
         SUCCESS,
@@ -23,14 +23,30 @@ object RomSaveFileManager {
     fun getSaveFile(context: Context, rom: RomEntry): File =
         RomRepository.getSramFile(context, rom)
 
+    fun getCdCartBramFile(context: Context, rom: RomEntry): File =
+        RomRepository.getCdCartBramFile(context, rom)
+
     fun hasSaveFile(context: Context, rom: RomEntry): Boolean {
-        val file = getSaveFile(context, rom)
-        return file.isFile && file.length() > 0L
+        val main = getSaveFile(context, rom)
+        if (main.isFile && main.length() > 0L) return true
+        if (rom.consoleSystem.isCdSystem) {
+            val cart = getCdCartBramFile(context, rom)
+            if (cart.isFile && cart.length() > 0L) return true
+        }
+        return false
     }
 
+    fun preferredSaveExtension(rom: RomEntry): String =
+        if (rom.consoleSystem.isCdSystem) "brm" else "srm"
+
     fun shareSaveFile(context: Context, rom: RomEntry): Boolean {
-        val src = getSaveFile(context, rom)
-        if (!src.isFile || src.length() <= 0L) {
+        val src = getSaveFile(context, rom).takeIf { it.isFile && it.length() > 0L }
+            ?: if (rom.consoleSystem.isCdSystem) {
+                getCdCartBramFile(context, rom).takeIf { it.isFile && it.length() > 0L }
+            } else {
+                null
+            }
+        if (src == null) {
             Toast.makeText(context, context.getString(R.string.rom_save_file_missing), Toast.LENGTH_SHORT).show()
             return false
         }
@@ -40,8 +56,12 @@ object RomSaveFileManager {
                 .replace(Regex("""[^\w\-. ]+"""), "_")
                 .trim()
                 .ifBlank { RomRepository.getRomStorageKey(rom) }
-            val outFile = File(shareDir, "$safeBase.sav")
-            src.copyTo(outFile, overwrite = true)
+            val ext = preferredSaveExtension(rom)
+            val outFile = File(shareDir, "$safeBase.$ext")
+            val bytes = src.readBytes()
+            if (!StormAtomicFile.writeBytesAtomic(outFile, bytes)) {
+                return false
+            }
 
             val uri = UpdateContentProvider.getUpdateFileUri(context, outFile)
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -70,24 +90,19 @@ object RomSaveFileManager {
         sourceUri: Uri,
     ): ImportResult = withContext(Dispatchers.IO) {
         runCatching {
-            val bytes = context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                val buffer = input.readNBytes(MAX_SAVE_BYTES + 1)
-                buffer
-            } ?: return@withContext ImportResult.FAILED
+            val bytes = RomArchiveHelper.openUriStream(context, sourceUri)?.use { input ->
+                RomArchiveHelper.readBoundedBytes(input, MAX_SAVE_BYTES.toLong())
+            } ?: return@withContext ImportResult.INVALID_FILE
 
             if (bytes.isEmpty() || bytes.size > MAX_SAVE_BYTES) {
                 return@withContext ImportResult.INVALID_FILE
             }
 
-            val dest = getSaveFile(context, rom)
-            dest.parentFile?.mkdirs()
-            val temp = File(dest.parentFile, "${dest.name}.tmp")
-            temp.writeBytes(bytes)
-            if (!temp.renameTo(dest)) {
-                temp.copyTo(dest, overwrite = true)
-                temp.delete()
-            }
-            ImportResult.SUCCESS
+            val saveDir = RomRepository.getSaveDir(context)
+            val key = RomRepository.getRomStorageKey(rom)
+            val dest = File(saveDir, "$key.${preferredSaveExtension(rom)}")
+            val ok = StormAtomicFile.writeBytesAtomic(dest, bytes)
+            if (ok) ImportResult.SUCCESS else ImportResult.FAILED
         }.getOrElse {
             ImportResult.FAILED
         }

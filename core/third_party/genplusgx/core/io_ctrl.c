@@ -40,6 +40,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include "storm_arcade.h"
 #include "gamepad.h"
 #include "lightgun.h"
 #include "mouse.h"
@@ -390,6 +391,11 @@ void io_68k_write(unsigned int offset, unsigned int data)
         D0 : D0 pin output level (1=high, 0=low)
       */
       io_reg[offset] = data;
+      if (offset == 0x03 && storm_arcade_mode == STORM_ARCADE_MEGAPLAY)
+      {
+        storm_megaplay_exp_write(data);
+        return;
+      }
       port[offset-1].data_w(data, io_reg[offset + 3]);
       return;
     }
@@ -466,6 +472,10 @@ unsigned int io_68k_read(unsigned int offset)
         D1 : D1 pin input level (1=high, 0=low)
         D0 : D0 pin input level (1=high, 0=low)
       */
+      if (offset == 0x03 && storm_arcade_mode == STORM_ARCADE_MEGAPLAY)
+      {
+        return storm_megaplay_exp_read(io_reg[offset], io_reg[offset + 3]);
+      }
       unsigned int mask = 0x80 | io_reg[offset + 3];
       unsigned int data = port[offset-1].data_r();
       return (io_reg[offset] & mask) | (data & ~mask);

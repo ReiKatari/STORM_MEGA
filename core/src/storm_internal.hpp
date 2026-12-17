@@ -26,21 +26,21 @@ struct VideoPostProcessor {
     int prev_w = 0;
     int prev_h = 0;
     int lut_cc_mode = -1;
-    bool lut_is_gba = false;
+    bool lut_is_handheld_lcd = false;
     int lut_pixel_format = -1;
 
     void reset();
-    void ensure_lut(int color_correction_mode, bool is_gba, int pixel_format);
+    void ensure_lut(int color_correction_mode, bool is_handheld_lcd, int pixel_format);
     void process_frame(const uint32_t* src_rgba, int w, int h,
                        int color_correction_mode,
                        int ghosting_pct,
                        int video_filter,
-                       bool is_gba,
+                       bool is_handheld_lcd,
                        uint32_t* dst, int dst_stride_px, int pixel_format,
                        bool use_simd = true);
 };
 
-// Wait-free lock-free SPSC Audio DSP ring buffer (3-mode high-pass + Hermite interp + auto-DRC + WSOLA FF + anti-pop fade)
+// Wait-free lock-free SPSC Audio DSP ring buffer (3-mode high-pass + Hermite interp + OutputPacer DRC + WSOLA FF + anti-pop fade)
 struct AudioDsp {
     static constexpr size_t kRingFrames = 65536;
     static constexpr size_t kRingMask = kRingFrames - 1;
@@ -48,7 +48,7 @@ struct AudioDsp {
     static constexpr size_t kWsolaOverlap = 512;
     static constexpr size_t kWsolaHopOut = 512;
     static constexpr size_t kWsolaSeek = 256;
-    static constexpr int kFadeFrames = 128;
+    static constexpr int kFadeFrames = 64;
 
     float hp_prev_in_l = 0.0f;
     float hp_prev_in_r = 0.0f;
@@ -75,6 +75,10 @@ struct AudioDsp {
     int16_t last_out_l_ = 0;
     int16_t last_out_r_ = 0;
     float gain_ = 1.0f;
+    // OutputPacer (1d395bf8) jitter-adaptive PI controller state
+    double fill_ema_ = 0.5;
+    double drc_integral_ = 0.0;
+    double drc_smooth_adj_ = 1.0;
 
     // Producer-side stereo WSOLA time-scaler buffers (48 kHz interleaved stereo)
     std::vector<float> resamp_scratch_;

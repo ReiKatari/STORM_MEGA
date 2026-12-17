@@ -42,10 +42,10 @@ public class RomInspectorPane : Border
     private readonly List<Border> _dividers = [];
     private readonly List<TextBlock> _metaLabels = [];
     private readonly List<(Button Btn, TextBlock Label)> _tabButtons = [];
-    private readonly Action<GbcaRomRecord, int>? _onOpenModalTab;
-    private GbcaRomRecord? _currentRom;
+    private readonly Action<MegaRomRecord, int>? _onOpenModalTab;
+    private MegaRomRecord? _currentRom;
 
-    public RomInspectorPane(Action<GbcaRomRecord, int>? onOpenModalTab = null)
+    public RomInspectorPane(Action<MegaRomRecord, int>? onOpenModalTab = null)
     {
         _onOpenModalTab = onOpenModalTab;
         Width = 330;
@@ -63,7 +63,7 @@ public class RomInspectorPane : Border
 
         _headerTitle = new TextBlock
         {
-            Text = GbcaLoc.T("InspectorTitle"),
+            Text = MegaLoc.T("InspectorTitle"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -88,12 +88,12 @@ public class RomInspectorPane : Border
         {
             if (_currentRom != null) StormMegaUiState.Instance.RequestCoverViewer(_currentRom);
         };
-        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
+        ToolTip.SetTip(_coverFrame, MegaLoc.T("HeroViewFullCoverTip"));
         stack.Children.Add(_coverFrame);
 
         _titleText = new TextBlock
         {
-            Text = GbcaLoc.T("InspectorSelectGame"),
+            Text = MegaLoc.T("InspectorSelectGame"),
             FontSize = 14,
             FontWeight = FontWeight.Bold,
             TextAlignment = TextAlignment.Center,
@@ -118,7 +118,7 @@ public class RomInspectorPane : Border
         var playBtn = new AuroraVolumetricButton { IsHero = true, Height = 42, HorizontalAlignment = HorizontalAlignment.Stretch };
         var playStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         playStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlayPrism, Size = 16, VerticalAlignment = VerticalAlignment.Center });
-        _playBtnText = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        _playBtnText = new TextBlock { Text = MegaLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         playStack.Children.Add(_playBtnText);
         playBtn.Content = playStack;
         playBtn.Click += async (_, _) =>
@@ -134,13 +134,13 @@ public class RomInspectorPane : Border
             {
                 var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                 {
-                    Title = GbcaLoc.T("MenuOpenRom"),
+                    Title = MegaLoc.T("MenuOpenRom"),
                     AllowMultiple = false,
                     FileTypeFilter =
                     [
-                        new FilePickerFileType(GbcaLoc.T("DialogRomFilterName"))
+                        new FilePickerFileType(MegaLoc.T("DialogRomFilterName"))
                         {
-                            Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.min", "*.pocket", "*.zip", "*.7z"]
+                            Patterns = ["*.md", "*.gen", "*.smd", "*.bin", "*.32x", "*.chd", "*.cue", "*.iso", "*.m3u", "*.sms", "*.gg", "*.sg", "*.sc", "*.pico", "*.bna", "*.zip", "*.7z"]
                         },
                         FilePickerFileTypes.All
                     ]
@@ -162,7 +162,7 @@ public class RomInspectorPane : Border
         };
         var updStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         updStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.UpdateRocket, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        _sgwUpdateBtnText = new TextBlock { Text = GbcaLoc.T("BtnUpdateFromSgw"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        _sgwUpdateBtnText = new TextBlock { Text = MegaLoc.T("BtnUpdateFromSgw"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         updStack.Children.Add(_sgwUpdateBtnText);
         _sgwUpdateBtn.Content = updStack;
         _sgwUpdateBtn.Click += async (_, _) => await RunSgwUpdateAsync();
@@ -184,7 +184,7 @@ public class RomInspectorPane : Border
 
         _slotsHeader = new TextBlock
         {
-            Text = GbcaLoc.T("InspectorQuickSlots"),
+            Text = MegaLoc.T("InspectorQuickSlots"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.SecondaryText
@@ -199,20 +199,20 @@ public class RomInspectorPane : Border
 
         _profileHeader = new TextBlock
         {
-            Text = GbcaLoc.T("InspectorSystemProfile"),
+            Text = MegaLoc.T("InspectorSystemProfile"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.SecondaryText
         };
         stack.Children.Add(_profileHeader);
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorActiveCore"), out _coreVal));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorSkin"), out _skinVal));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorOverlay"), out _overlayVal));
+        stack.Children.Add(CreateMetaRow(MegaLoc.T("InspectorActiveCore"), out _coreVal));
+        stack.Children.Add(CreateMetaRow(MegaLoc.T("InspectorSkin"), out _skinVal));
+        stack.Children.Add(CreateMetaRow(MegaLoc.T("InspectorOverlay"), out _overlayVal));
 
         var tabsRow = new UniformGrid { Columns = 3, Margin = new Thickness(0, 6, 0, 0) };
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.InfoCrystal, GbcaLoc.T("InspectorBtnProps"), 0));
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.CheatMatrix, GbcaLoc.T("InspectorBtnCheats"), 1));
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.TrophyCrown, GbcaLoc.T("RomDetailsTabAchievements"), 2));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.InfoCrystal, MegaLoc.T("InspectorBtnProps"), 0));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.CheatMatrix, MegaLoc.T("InspectorBtnCheats"), 1));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.TrophyCrown, MegaLoc.T("RomDetailsTabAchievements"), 2));
         stack.Children.Add(tabsRow);
 
         scroll.Content = stack;
@@ -221,11 +221,11 @@ public class RomInspectorPane : Border
         void OnLanguageChanged(string _) => ApplyLocalization();
         AttachedToVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            MegaLoc.LanguageChanged -= OnLanguageChanged;
+            MegaLoc.LanguageChanged += OnLanguageChanged;
             ApplyLocalization();
         };
-        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
+        DetachedFromVisualTree += (_, _) => MegaLoc.LanguageChanged -= OnLanguageChanged;
 
         StormMegaUiState.Instance.RomSelected += UpdatePane;
         StormMegaUiState.Instance.RomUpdatesChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => UpdatePane(_currentRom));
@@ -312,27 +312,27 @@ public class RomInspectorPane : Border
             Avalonia.Threading.Dispatcher.UIThread.Post(ApplyLocalization);
             return;
         }
-        _headerTitle.Text = GbcaLoc.T("InspectorTitle");
-        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
-        _playBtnText.Text = GbcaLoc.T("HeroLaunchGame");
-        _slotsHeader.Text = GbcaLoc.T("InspectorQuickSlots");
-        _profileHeader.Text = GbcaLoc.T("InspectorSystemProfile");
+        _headerTitle.Text = MegaLoc.T("InspectorTitle");
+        ToolTip.SetTip(_coverFrame, MegaLoc.T("HeroViewFullCoverTip"));
+        _playBtnText.Text = MegaLoc.T("HeroLaunchGame");
+        _slotsHeader.Text = MegaLoc.T("InspectorQuickSlots");
+        _profileHeader.Text = MegaLoc.T("InspectorSystemProfile");
         if (_metaLabels.Count >= 3)
         {
-            _metaLabels[0].Text = GbcaLoc.T("InspectorActiveCore");
-            _metaLabels[1].Text = GbcaLoc.T("InspectorSkin");
-            _metaLabels[2].Text = GbcaLoc.T("InspectorOverlay");
+            _metaLabels[0].Text = MegaLoc.T("InspectorActiveCore");
+            _metaLabels[1].Text = MegaLoc.T("InspectorSkin");
+            _metaLabels[2].Text = MegaLoc.T("InspectorOverlay");
         }
         if (_tabButtons.Count >= 3)
         {
-            _tabButtons[0].Label.Text = GbcaLoc.T("InspectorBtnProps");
-            _tabButtons[1].Label.Text = GbcaLoc.T("InspectorBtnCheats");
-            _tabButtons[2].Label.Text = GbcaLoc.T("RomDetailsTabAchievements");
+            _tabButtons[0].Label.Text = MegaLoc.T("InspectorBtnProps");
+            _tabButtons[1].Label.Text = MegaLoc.T("InspectorBtnCheats");
+            _tabButtons[2].Label.Text = MegaLoc.T("RomDetailsTabAchievements");
         }
         UpdatePane(_currentRom);
     }
 
-    private void UpdatePane(GbcaRomRecord? rom)
+    private void UpdatePane(MegaRomRecord? rom)
     {
         if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
         {
@@ -350,11 +350,11 @@ public class RomInspectorPane : Border
         _coreVal.Text = "STORM MEGA";
         string skinRaw = StormMegaSkinCatalog.GetDisplayName(s.GetSkinKey(plat));
         _skinVal.Text = string.Equals(skinRaw, "None", StringComparison.OrdinalIgnoreCase)
-            ? GbcaLoc.T("SkinNoneLabel")
+            ? MegaLoc.T("SkinNoneLabel")
             : skinRaw;
         string overlayRaw = s.GetOverlayProfileForPlatform(plat).ButtonStyle.ToString();
         _overlayVal.Text = string.Equals(overlayRaw, "None", StringComparison.OrdinalIgnoreCase)
-            ? GbcaLoc.T("SkinNoneLabel")
+            ? MegaLoc.T("SkinNoneLabel")
             : overlayRaw;
 
         for (int i = 0; i < 4; i++)
@@ -364,8 +364,8 @@ public class RomInspectorPane : Border
 
         if (rom == null)
         {
-            _titleText.Text = $"STORM MEGA {GbcaLoc.AppVersion}";
-            _metaText.Text = GbcaLoc.T("InspectorSelectInList");
+            _titleText.Text = $"STORM MEGA {MegaLoc.AppVersion}";
+            _metaText.Text = MegaLoc.T("InspectorSelectInList");
             _coverImage.Source = null;
             _coverFrame.IsVisible = false;
             _sgwUpdateBtn.IsVisible = false;
@@ -373,17 +373,17 @@ public class RomInspectorPane : Border
             return;
         }
 
-        var upd = StormMegaUiState.Instance.GetUpdateForRom(rom);
+        var upd = rom.IsCloudSgw ? null : StormMegaUiState.Instance.GetUpdateForRom(rom);
         if (upd != null)
         {
             _sgwUpdateBtn.IsVisible = true;
             _sgwUpdateBtn.IsEnabled = true;
             _sgwUpdateBtn.BorderBrush = new SolidColorBrush(Color.Parse("#10B981"));
-            _sgwUpdateBtnText.Text = GbcaLoc.T("BtnUpdateFromSgw");
+            _sgwUpdateBtnText.Text = MegaLoc.T("BtnUpdateFromSgw");
             _sgwUpdateBtnText.Foreground = StormThemeBrushes.PrimaryText;
             _sgwUpdateHint.IsVisible = true;
-            _sgwUpdateHint.Text = $"{upd.LocalVersion} -> {upd.RemoteVersion} | {GbcaLoc.T("SgwSaveMigrationNote")}";
-            ToolTip.SetTip(_sgwUpdateBtn, GbcaLoc.T("CatalogUpdateTooltip"));
+            _sgwUpdateHint.Text = $"{upd.LocalVersion} -> {upd.RemoteVersion} | {MegaLoc.T("SgwSaveMigrationNote")}";
+            ToolTip.SetTip(_sgwUpdateBtn, MegaLoc.T("CatalogUpdateTooltip"));
         }
         else
         {
@@ -391,9 +391,9 @@ public class RomInspectorPane : Border
             _sgwUpdateHint.IsVisible = false;
         }
 
-        if (s.ShowPlatformBadge)
+        if (rom.IsCloudSgw)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, BentoRomCard.GetPlatformBadgeColor(rom.Platform), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(MegaLoc.T("BadgeCloud"), Color.Parse("#06B6D4"), true));
         }
         if (s.ShowRegionBadge)
         {
@@ -405,7 +405,7 @@ public class RomInspectorPane : Border
         }
         if (s.ShowRaBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
 
@@ -418,11 +418,11 @@ public class RomInspectorPane : Border
 
     private Control CreateSlotTile(int slotIdx)
     {
-        string timeText = GbcaLoc.T("SlotEmptyWord");
+        string timeText = MegaLoc.T("SlotEmptyWord");
         bool hasFile = false;
         if (_currentRom != null)
         {
-            string key = !string.IsNullOrWhiteSpace(_currentRom.FileName) ? _currentRom.FileName : _currentRom.GameCode;
+            string key = !string.IsNullOrWhiteSpace(_currentRom.StorageKey) ? _currentRom.StorageKey : _currentRom.GameCode;
             string path = StormMegaPaths.GetSaveStateFilePath(key, slotIdx);
             if (File.Exists(path))
             {
@@ -443,7 +443,7 @@ public class RomInspectorPane : Border
         };
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var sp = new StackPanel { Spacing = 2 };
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("SlotNumberFmt", slotIdx + 1), FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
+        sp.Children.Add(new TextBlock { Text = MegaLoc.Format("SlotNumberFmt", slotIdx + 1), FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
         sp.Children.Add(new TextBlock { Text = timeText, FontSize = 9.5, Foreground = StormThemeBrushes.SecondaryText });
         row.Children.Add(sp);
         Grid.SetColumn(sp, 0);

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_MEGA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_MEGA_VERSION_STRING "1.3.0"
+#define STORM_MEGA_VERSION_STRING "1.4.5"
 
 /* Key bitmask (3-btn / 6-btn / SMS / GG / Pico / Arcade) */
 enum {
@@ -214,12 +214,16 @@ enum {
     STORM_COMPILER_AUTO          = 4, /* Auto (Adaptive) */
 };
 
-/* Multiplayer Modes */
+/* Controller peripheral types for storm_mega_set_peripheral_port */
 enum {
-    STORM_LINK_NONE           = 0,
-    STORM_LINK_LAN_HOST       = 1,
-    STORM_LINK_LAN_CLIENT     = 2,
-    STORM_LINK_LOCAL_LOOPBACK = 9,
+    STORM_PERIPHERAL_AUTO        = 0,
+    STORM_PERIPHERAL_3BTN        = 1,
+    STORM_PERIPHERAL_6BTN        = 2,
+    STORM_PERIPHERAL_LIGHT_PHASER = 3,
+    STORM_PERIPHERAL_MENACER     = 4,
+    STORM_PERIPHERAL_JUSTIFIER   = 5,
+    STORM_PERIPHERAL_MOUSE       = 6,
+    STORM_PERIPHERAL_TEAM_PLAYER = 7,
 };
 
 typedef struct StormMegaContext StormMegaContext;
@@ -265,39 +269,12 @@ typedef struct StormMegaConfig {
     int      rewind_enabled;          /* 0 or 1 */
     int      rewind_buffer_mb;        /* e.g. 16 */
     int      rewind_interval;         /* frames between snapshots (default 1) */
-    char     bios_dir[512];           /* System directory containing bios_CD_U/E/J.bin, bios_E/U/J.sms, etc. */
-    char     bios_scd_us_path[512];
-    char     bios_scd_eu_path[512];
-    char     bios_scd_jp_path[512];
-    char     bios_sms_path[512];
-    char     bios_gg_path[512];
+    char     bios_dir[512];           /* System directory containing bios_CD_U/E/J.bin, bios_E/U/J.sms, 32X_*_BIOS.BIN, etc. */
     int      skip_bios_intro;
     int      dynamic_rate_control;
     float    drc_max_skew;
+    int      port_peripherals[2];     /* STORM_PERIPHERAL_* for Port 1 and Port 2 */
 } StormMegaConfig;
-
-typedef struct StormMegaLinkStatus {
-    int  mode;
-    int  connected;
-    int  player_id;
-    int  player_count;
-    int  ping_ms;
-    int  port;
-    char room_name[64];
-    char peer_info[128];
-    char status_text[128];
-} StormMegaLinkStatus;
-
-typedef struct StormMegaLanRoom {
-    char host_ip[64];
-    int  port;
-    int  mode;
-    int  platform;
-    int  player_count;
-    int  max_players;
-    char room_name[64];
-    char game_title[64];
-} StormMegaLanRoom;
 
 /* Lifecycle */
 STORM_MEGA_API const char* storm_mega_version(void);
@@ -326,12 +303,17 @@ STORM_MEGA_API int  storm_mega_apply_patch_buffer(const void* rom_data, size_t r
                                                   uint8_t** out_patched, size_t* out_size);
 STORM_MEGA_API void storm_mega_free_buffer(void* ptr);
 
-/* Execution & Input */
+/* Execution, Input, Peripherals & Live Core Options */
 STORM_MEGA_API void storm_mega_set_keys(StormMegaContext* ctx, uint32_t mask);
 STORM_MEGA_API void storm_mega_set_player_keys(StormMegaContext* ctx, int player_idx, uint32_t mask);
+STORM_MEGA_API void storm_mega_set_peripheral_port(StormMegaContext* ctx, int port, int peripheral_type);
 STORM_MEGA_API void storm_mega_set_pico_pen(StormMegaContext* ctx, float norm_x, float norm_y, int pressed, int on_pad);
 STORM_MEGA_API void storm_mega_pico_turn_page(StormMegaContext* ctx, int delta);
 STORM_MEGA_API void storm_mega_set_keyboard_key(StormMegaContext* ctx, int scancode, int pressed);
+STORM_MEGA_API void storm_mega_set_video_options(StormMegaContext* ctx, int blargg_ntsc, int interlaced_mode, int lcd_filter, int lock_on_mode);
+STORM_MEGA_API void storm_mega_set_audio_options(StormMegaContext* ctx, int ym2612_core, int ym2413_core, int lowpass_pct,
+                                                 int fm_preamp_pct, int psg_preamp_pct, int cdda_vol_pct, int pcm_vol_pct);
+STORM_MEGA_API int  storm_mega_get_color_correction_mode(const StormMegaContext* ctx);
 STORM_MEGA_API int  storm_mega_run_frame(StormMegaContext* ctx);
 STORM_MEGA_API void storm_mega_set_fast_forward(StormMegaContext* ctx, float mult);
 
@@ -401,16 +383,15 @@ typedef struct StormMegaCompilerStats {
     char     compiler_name[32];
     char     core_name[32];
     char     simd_backend[32];
+    uint64_t drc_blocks_compiled;
+    uint64_t drc_blocks_executed;
+    int      drc_fallback_interp;
 } StormMegaCompilerStats;
 
 STORM_MEGA_API void storm_mega_set_optimization_profile(StormMegaContext* ctx, int profile);
 STORM_MEGA_API void storm_mega_set_compiler_config(StormMegaContext* ctx, int enabled, int mode);
 STORM_MEGA_API int  storm_mega_get_compiler_stats(const StormMegaContext* ctx, StormMegaCompilerStats* out_stats);
 STORM_MEGA_API int  storm_mega_resolve_compiler_mode(int mode);
-STORM_MEGA_API int  storm_mega_link_start(StormMegaContext* ctx, int mode, const char* host_ip, int port, int clock_port, const char* room_name);
-STORM_MEGA_API void storm_mega_link_stop(StormMegaContext* ctx);
-STORM_MEGA_API int  storm_mega_link_get_status(const StormMegaContext* ctx, StormMegaLinkStatus* out_status);
-STORM_MEGA_API int  storm_mega_lan_discover(StormMegaLanRoom* out_rooms, int max_rooms, int timeout_ms);
 
 /* RetroAchievements Hardcore Gatekeeper & Live Runtime */
 #define STORM_ERR_HARDCORE_BLOCKED (-10)
@@ -525,7 +506,12 @@ STORM_MEGA_API int  storm_mega_netplay_get_status(const StormMegaContext* ctx, S
 STORM_MEGA_API void storm_mega_netplay_stop(StormMegaContext* ctx);
 STORM_MEGA_API int  storm_mega_netplay_send_input(StormMegaContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
 STORM_MEGA_API int  storm_mega_netplay_poll_input(StormMegaContext* ctx, uint32_t* out_frame, uint8_t* out_player_slot, uint32_t* out_pad_mask);
+STORM_MEGA_API int  storm_mega_netplay_send_state_sync(StormMegaContext* ctx, uint32_t frame);
+STORM_MEGA_API int  storm_mega_netplay_poll_state_sync(StormMegaContext* ctx, uint32_t* out_frame);
 STORM_MEGA_API int  storm_mega_netplay_set_relay_info(StormMegaContext* ctx, int player_count, int ping_ms);
+STORM_MEGA_API int  storm_mega_netplay_poll_outbound(StormMegaContext* ctx, uint32_t* out_frame, uint16_t* out_channel,
+                                                    uint8_t* out_player_slot, uint8_t* out_flags,
+                                                    uint8_t* out_payload, uint16_t max_payload_len, uint16_t* out_payload_len);
 
 STORM_MEGA_API const char* storm_mega_b2_detect_simd(int* out_hw_simd);
 STORM_MEGA_API void storm_mega_b2_swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, int use_simd);

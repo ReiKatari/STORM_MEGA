@@ -227,7 +227,7 @@ static void init_frameskip(void)
 
 void cache_flush_d_inval_i(void *start, void *end)
 {
-#ifdef __arm__
+#if defined(__arm__) || defined(__aarch64__)
    size_t len = (char *)end - (char *)start;
 #if defined(__BLACKBERRY_QNX__)
    msync(start, len, MS_SYNC | MS_CACHE_ONLY | MS_INVALIDATE_ICACHE);
@@ -241,7 +241,7 @@ void cache_flush_d_inval_i(void *start, void *end)
    sceKernelSyncVMDomain(sceBlock, start, len);
 #else
    (void)len;
-   __clear_cache(start, end);
+   __builtin___clear_cache((char *)start, (char *)end);
 #endif
 #endif
 }
@@ -485,6 +485,11 @@ void plat_munmap(void *ptr, size_t size)
 }
 #endif
 
+static void *s_drc_tcache = NULL;
+static size_t s_drc_tcache_size = 0;
+static int s_drc_wx_active = 0;
+int pico_drc_exec_blocked = 0;
+
 // if NULL is returned, static buffer is used
 void *plat_mem_get_for_drc(size_t size)
 {
@@ -498,6 +503,18 @@ void *plat_mem_get_for_drc(size_t size)
 #elif defined __PS3__
    ps3mapi_process_page_allocate(sysProcessGetPid(), size, PAGE_SIZE_AUTO, 0x2F, 1, page_table);
    mem = (void *)page_table[0];
+#elif !defined(_WIN32) && !defined(_3DS) && (defined(__linux__) || defined(__ANDROID__))
+   if (s_drc_tcache != NULL && s_drc_tcache_size >= size) {
+      return s_drc_tcache;
+   }
+   size_t align = 65536u;
+   size_t aligned = (size + align - 1u) & ~(align - 1u);
+   void *m = mmap(NULL, aligned, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+   if (m != MAP_FAILED) {
+      s_drc_tcache = m;
+      s_drc_tcache_size = aligned;
+      mem = m;
+   }
 #endif
    return mem;
 }
@@ -532,6 +549,13 @@ int plat_mem_set_exec(void *ptr, size_t size)
 #elif defined(VITA)
    ret = sceKernelOpenVMDomain();
 #else
+   s_drc_tcache = ptr;
+   s_drc_tcache_size = size;
+   if (mprotect(ptr, size, PROT_READ | PROT_EXEC) == 0) {
+      s_drc_wx_active = 1;
+      return 0;
+   }
+   s_drc_wx_active = 0;
    ret = mprotect(ptr, size, PROT_READ | PROT_WRITE | PROT_EXEC);
    if (ret != 0 && log_cb)
       log_cb(RETRO_LOG_ERROR, "mprotect(%p, %zd) failed: %d\n", ptr, size, errno);
@@ -546,7 +570,14 @@ int plat_drc_jit_set_exec(void *ptr, size_t size)
 
 void plat_drc_jit_protect(int writable)
 {
+#if !defined(_WIN32) && !defined(_3DS) && !defined(VITA)
+   if (s_drc_wx_active && s_drc_tcache != NULL && s_drc_tcache_size > 0) {
+      mprotect(s_drc_tcache, s_drc_tcache_size,
+               writable ? (PROT_READ | PROT_WRITE) : (PROT_READ | PROT_EXEC));
+   }
+#else
    (void)writable;
+#endif
 }
 
 static void apply_renderer()
@@ -2098,10 +2129,12 @@ static void update_variables(bool first_run)
    var.value = NULL;
    var.key = "picodrive_drc";
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value) {
-      if (strcmp(var.value, "enabled") == 0)
+      if (strcmp(var.value, "enabled") == 0 && !pico_drc_exec_blocked)
          PicoIn.opt |= POPT_EN_DRC;
       else
          PicoIn.opt &= ~POPT_EN_DRC;
+   } else if (pico_drc_exec_blocked) {
+      PicoIn.opt &= ~POPT_EN_DRC;
    }
 #endif
 #ifdef _3DS

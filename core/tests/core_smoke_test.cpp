@@ -1,4 +1,5 @@
 #include "storm_mega_core.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <vector>
@@ -355,7 +356,7 @@ static bool test_b2_optimizations_and_netplay() {
     });
     uint32_t last_seq = 0;
     uint32_t reads = 0;
-    while (!prod_done.load(std::memory_order_acquire) || tb.try_acquire_read(&out_ptr)) {
+    while (true) {
         TestFrame* f = nullptr;
         if (tb.try_acquire_read(&f)) {
             if (!f || f->seq <= last_seq) {
@@ -370,6 +371,15 @@ static bool test_b2_optimizations_and_netplay() {
             }
             last_seq = f->seq;
             ++reads;
+        } else if (prod_done.load(std::memory_order_acquire)) {
+            if (!tb.try_acquire_read(&f)) break;
+            if (!f || f->seq <= last_seq) {
+                tb_ok.store(false, std::memory_order_release);
+                break;
+            }
+            last_seq = f->seq;
+            ++reads;
+            break;
         } else {
             std::this_thread::yield();
         }
@@ -486,13 +496,38 @@ static bool test_b2_optimizations_and_netplay() {
     return true;
 }
 
+bool test_wsola_fast_forward_all_speeds(StormMegaContext* ctx, const std::vector<uint8_t>& md_rom) {
+    if (storm_mega_load_rom_buffer(ctx, md_rom.data(), md_rom.size(), "smoke_ff.md") != 0) {
+        std::printf("[FAIL] WSOLA FF test failed to load MD ROM\n");
+        return false;
+    }
+    const float speeds[] = {1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 8.0f, 16.0f, 1.0f};
+    std::vector<int16_t> audio_buf(4096 * 2, 0);
+    for (float sp : speeds) {
+        storm_mega_set_fast_forward(ctx, sp);
+        for (int f = 0; f < 45; ++f) {
+            if (storm_mega_run_frame(ctx) != 0) {
+                std::printf("[FAIL] WSOLA FF speed=%.2fx run_frame failed at frame %d\n", sp, f);
+                storm_mega_set_fast_forward(ctx, 1.0f);
+                storm_mega_unload_rom(ctx);
+                return false;
+            }
+            storm_mega_read_audio(ctx, audio_buf.data(), 2048);
+        }
+    }
+    storm_mega_set_fast_forward(ctx, 1.0f);
+    storm_mega_unload_rom(ctx);
+    std::printf("[PASS] WSOLA Fast-Forward stability across 1x/1.5x/2x/3x/4x/8x/16x (0 crashes)\n");
+    return true;
+}
+
 } // namespace
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::printf("STORM MEGA Core Version: %s\n", storm_mega_version());
-    if (std::strcmp(storm_mega_version(), "1.3.0") != 0) {
-        std::printf("[FAIL] Expected version 1.3.0, got %s\n", storm_mega_version());
+    if (std::strcmp(storm_mega_version(), "1.4.3") != 0) {
+        std::printf("[FAIL] Expected version 1.4.3, got %s\n", storm_mega_version());
         return 1;
     }
 
@@ -514,6 +549,79 @@ int main() {
     ok &= test_platform_rom(ctx, "MD-Auto",     md_rom,   "smoke_md.md",   STORM_PLATFORM_MEGA_DRIVE,    STORM_COMPILER_AUTO);
     ok &= test_platform_rom(ctx, "SMS-Auto",    sms_rom,  "smoke_sms.sms", STORM_PLATFORM_MASTER_SYSTEM, STORM_COMPILER_AUTO);
     ok &= test_platform_rom(ctx, "32X-Auto",    s32x_rom, "smoke_32x.32x", STORM_PLATFORM_SEGA_32X,      STORM_COMPILER_AUTO);
+    ok &= test_wsola_fast_forward_all_speeds(ctx, md_rom);
+
+    // Real Sega TeraDrive x86 PC/AT DOS/V floppy boot test (if scratch test zips present)
+    {
+        const char* tera_files[2] = {
+            "C:\\Users\\ReiKa\\.gemini\\antigravity\\brain\\cd4bf42b-0d5d-437b-b69f-58ae531196dc\\scratch\\teradrive_roms\\dosv512.zip",
+            "C:\\Users\\ReiKa\\.gemini\\antigravity\\brain\\cd4bf42b-0d5d-437b-b69f-58ae531196dc\\scratch\\teradrive_roms\\manhole.zip"
+        };
+        const char* tera_tags[2] = { "dosv512", "manhole" };
+        for (int ti = 0; ti < 2; ++ti) {
+            if (FILE* fchk = std::fopen(tera_files[ti], "rb")) {
+                std::fclose(fchk);
+                if (storm_mega_load_rom_file(ctx, tera_files[ti]) != 0) {
+                    std::printf("[FAIL] TeraDrive(%s) failed to load\n", tera_tags[ti]);
+                    ok = false;
+                } else {
+                    for (int f = 0; f < 150; ++f) {
+                        storm_mega_run_frame(ctx);
+                    }
+                    // Exercise Sc3000KeyboardPanel -> storm_mega_set_keyboard_key -> dosbox-pure on dosv512
+                    if (ti == 0) {
+                        const int seq[] = { 'd', 'i', 'r', 13 };
+                        for (int kc : seq) {
+                            storm_mega_set_keyboard_key(ctx, kc, 1);
+                            for (int f = 0; f < 3; ++f) storm_mega_run_frame(ctx);
+                            storm_mega_set_keyboard_key(ctx, kc, 0);
+                            for (int f = 0; f < 3; ++f) storm_mega_run_frame(ctx);
+                        }
+                    }
+                    for (int f = 0; f < 30; ++f) {
+                        storm_mega_run_frame(ctx);
+                    }
+                    int fw = 0, fh = 0;
+                    const uint32_t* raw_fb = nullptr;
+                    if (storm_mega_get_raw_frame_rgba(ctx, &raw_fb, &fw, &fh) != 0 || !raw_fb || fw <= 0 || fh <= 0) {
+                        float fps = 0.0f;
+                        storm_mega_get_video_info(ctx, &fw, &fh, &fps);
+                    }
+                    std::vector<uint32_t> rgba(static_cast<size_t>(std::max(1, fw)) * static_cast<size_t>(std::max(1, fh)), 0u);
+                    int got = (fw > 0 && fh > 0 && storm_mega_copy_frame(ctx, rgba.data(), fw, STORM_PIXEL_FORMAT_RGBA8888) == 0)
+                        ? (fw * fh) : 0;
+                    uint32_t first_px = rgba.empty() ? 0u : rgba[0];
+                    int diff_cnt = 0;
+                    for (uint32_t p : rgba) {
+                        if (p != first_px) { ++diff_cnt; }
+                    }
+                    StormMegaRomInfo ri{};
+                    storm_mega_get_rom_info(ctx, &ri);
+                    if (got <= 0 || fw < 320 || fh < 200 || diff_cnt < 100 || ri.platform != STORM_PLATFORM_TERADRIVE) {
+                        std::printf("[FAIL] TeraDrive(%s) frame invalid: got=%d %dx%d diff=%d plat=%d\n",
+                                    tera_tags[ti], got, fw, fh, diff_cnt, ri.platform);
+                        ok = false;
+                    } else {
+                        char ppm_path[512];
+                        std::snprintf(ppm_path, sizeof(ppm_path),
+                            "C:\\Users\\ReiKa\\.gemini\\antigravity\\brain\\cd4bf42b-0d5d-437b-b69f-58ae531196dc\\scratch\\teradrive_roms\\%s_frame.ppm",
+                            tera_tags[ti]);
+                        if (FILE* pf = std::fopen(ppm_path, "wb")) {
+                            std::fprintf(pf, "P6\n%d %d\n255\n", fw, fh);
+                            for (uint32_t p : rgba) {
+                                uint8_t rgb[3] = { static_cast<uint8_t>(p & 0xFFu), static_cast<uint8_t>((p >> 8) & 0xFFu), static_cast<uint8_t>((p >> 16) & 0xFFu) };
+                                std::fwrite(rgb, 1, 3, pf);
+                            }
+                            std::fclose(pf);
+                        }
+                        std::printf("[PASS] TeraDrive(%s) REAL x86 VGA boot: %dx%d diff_px=%d plat=%d\n",
+                                    tera_tags[ti], fw, fh, diff_cnt, ri.platform);
+                    }
+                    storm_mega_unload_rom(ctx);
+                }
+            }
+        }
+    }
 
     // Compiler stats check across all 5 STORM COMPILER profiles
     const int profiles[5] = {

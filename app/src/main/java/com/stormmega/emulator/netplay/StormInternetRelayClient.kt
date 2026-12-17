@@ -467,6 +467,25 @@ class StormInternetRelayClient(
         return postJson(payload).map { Unit }
     }
 
+    fun drainNativeOutbound(nativeHandle: Long) {
+        if (nativeHandle == 0L) return
+        var count = 0
+        while (count < 32) {
+            val raw = runCatching { NativeCore.nativeNetplayPollOutbound(nativeHandle) }.getOrNull() ?: break
+            if (raw.size < 8) break
+            val frame = ((raw[0].toInt() and 0xFF) shl 24) or
+                ((raw[1].toInt() and 0xFF) shl 16) or
+                ((raw[2].toInt() and 0xFF) shl 8) or
+                (raw[3].toInt() and 0xFF)
+            val channel = ((raw[4].toInt() and 0xFF) shl 8) or (raw[5].toInt() and 0xFF)
+            val slot = raw[6].toInt() and 0xFF
+            val flags = raw[7].toInt() and 0xFF
+            val payload = if (raw.size > 8) raw.copyOfRange(8, raw.size) else ByteArray(0)
+            enqueueOutboundPacket(frame, channel, slot, flags, payload)
+            count++
+        }
+    }
+
     fun startRelayLoop(
         scope: CoroutineScope,
         nativeHandle: Long,
@@ -476,18 +495,25 @@ class StormInternetRelayClient(
         relayJob = scope.launch(Dispatchers.IO) {
             var tick = 0
             while (isActive && activeRoomCode.isNotBlank()) {
+                drainNativeOutbound(nativeHandle)
                 flushOutboundPackets()
                 val pull = pullPackets(nativeHandle)
                 pull.onSuccess { resp ->
+                    if (nativeHandle != 0L) {
+                        runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, resp.playerCount, lastPingMs) }
+                    }
                     onTelemetry?.invoke(resp.playerCount, lastPingMs)
                 }
                 if (tick % 40 == 0) {
                     heartbeat().onSuccess { (players, _) ->
+                        if (nativeHandle != 0L) {
+                            runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, players, lastPingMs) }
+                        }
                         onTelemetry?.invoke(players, lastPingMs)
                     }
                 }
                 tick++
-                delay(50L)
+                delay(24L)
             }
         }
     }
@@ -497,5 +523,16 @@ class StormInternetRelayClient(
         relayJob = null
         outboundQueue.clear()
         activeRoomCode = ""
+    }
+}
+
+object StormActiveRelayRegistry {
+    private val clients = java.util.concurrent.ConcurrentHashMap<Long, StormInternetRelayClient>()
+
+    fun forHandle(nativeHandle: Long, defaultEmulator: String = "MEGA"): StormInternetRelayClient =
+        clients.computeIfAbsent(nativeHandle) { StormInternetRelayClient(defaultEmulator = defaultEmulator) }
+
+    fun release(nativeHandle: Long) {
+        clients.remove(nativeHandle)?.stopRelayLoop()
     }
 }

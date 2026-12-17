@@ -66,23 +66,36 @@ inline size_t rgb555_key(uint32_t px) {
     return static_cast<size_t>(((px & 0xF8u) >> 3) | (((px >> 8) & 0xF8u) << 2) | (((px >> 16) & 0xF8u) << 7));
 }
 
-void apply_color_correction(uint8_t& r, uint8_t& g, uint8_t& b, int mode, bool is_gba) {
+void apply_color_correction(uint8_t& r, uint8_t& g, uint8_t& b, int mode, bool is_handheld_lcd) {
     if (mode == STORM_COLOR_CORRECTION_DISABLED) {
         return;
     }
 
     const ColorLutTables& luts = get_color_luts();
 
-    if (mode == STORM_COLOR_CORRECTION_CRT_NTSC || (is_gba && mode != STORM_COLOR_CORRECTION_CORRECT_CURVES)) {
-        const float* in_lut = is_gba ? luts.pow_32 : luts.pow_22;
-        const float luminance = (mode == STORM_COLOR_CORRECTION_LOW_CONTRAST) ? 0.85f : 0.94f;
-        const float lr = in_lut[r] * luminance;
-        const float lg = in_lut[g] * luminance;
-        const float lb = in_lut[b] * luminance;
+    // Authentic Sega VDP non-linear DAC staircase / CRT Sony Trinitron / Game Gear STN / Nomad LCD LUTs (MEGA-044)
+    static const uint8_t kSegaVdpCurve[32] = {
+        0, 12, 24, 38, 52, 62, 70, 79,
+        87, 94, 102, 109, 116, 123, 130, 137,
+        144, 151, 158, 165, 172, 180, 189, 197,
+        206, 215, 224, 232, 239, 245, 250, 255
+    };
+    static const uint8_t kGameGearStnCurve[32] = {
+        4, 12, 20, 29, 38, 48, 58, 69,
+        80, 91, 102, 113, 124, 135, 145, 155,
+        165, 174, 183, 192, 200, 208, 215, 222,
+        228, 234, 239, 244, 248, 251, 253, 255
+    };
 
-        const float cr = 0.82f * lr + 0.125f * lg + 0.195f * lb;
-        const float cg = 0.24f * lr + 0.665f * lg + 0.075f * lb;
-        const float cb = -0.06f * lr + 0.21f * lg + 0.73f * lb;
+    if (mode == STORM_COLOR_CORRECTION_CRT_NTSC) {
+        // CRT NTSC 1990 Sony Trinitron (SMPTE-C / NTSC-J warm P22 phosphor gamut)
+        const float lr = luts.pow_22[r];
+        const float lg = luts.pow_22[g];
+        const float lb = luts.pow_22[b];
+
+        const float cr = std::clamp(0.955f * lr + 0.045f * lg - 0.012f * lb, 0.0f, 1.0f);
+        const float cg = std::clamp(-0.015f * lr + 0.960f * lg + 0.055f * lb, 0.0f, 1.0f);
+        const float cb = std::clamp(0.010f * lr + 0.040f * lg + 0.920f * lb, 0.0f, 1.0f);
 
         r = clamp_u8(lookup_inv_lut(luts.inv_22, cr));
         g = clamp_u8(lookup_inv_lut(luts.inv_22, cg));
@@ -90,58 +103,67 @@ void apply_color_correction(uint8_t& r, uint8_t& g, uint8_t& b, int mode, bool i
         return;
     }
 
-    static const uint8_t curve_cgb[32] = {
-        0,6,12,20,28,36,45,56,66,76,88,100,113,125,137,149,
-        161,172,182,192,202,210,218,225,232,238,243,247,250,252,254,255
-    };
-    static const uint8_t curve_agb[32] = {
-        0,3,8,14,20,26,33,40,47,54,62,70,78,86,94,103,
-        112,120,129,138,147,157,166,176,185,195,205,215,225,235,245,255
-    };
-    const uint8_t* curve = is_gba ? curve_agb : curve_cgb;
-    const uint8_t cr = curve[r >> 3];
-    const uint8_t cg = curve[g >> 3];
-    const uint8_t cb = curve[b >> 3];
-
     if (mode == STORM_COLOR_CORRECTION_CORRECT_CURVES) {
-        r = cr; g = cg; b = cb;
+        const uint8_t* curve = is_handheld_lcd ? kGameGearStnCurve : kSegaVdpCurve;
+        r = curve[r >> 3];
+        g = curve[g >> 3];
+        b = curve[b >> 3];
         return;
     }
 
-    const bool use_16 = (mode < STORM_COLOR_CORRECTION_REDUCE_CONTRAST);
-    const float* pow_lut = use_16 ? luts.pow_16 : luts.pow_22;
-    const float* inv_lut = use_16 ? luts.inv_16 : luts.inv_22;
-    float new_g = lookup_inv_lut(inv_lut, (pow_lut[cg] * 3.0f + pow_lut[cb]) * 0.25f);
-    float new_r = static_cast<float>(cr);
-    float new_b = static_cast<float>(cb);
-
     if (mode == STORM_COLOR_CORRECTION_REDUCE_CONTRAST) {
-        const float nr = new_r * (15.0f / 16.0f) + (new_g + new_b) / 32.0f;
-        const float ng = new_g * (15.0f / 16.0f) + (new_r + new_b) / 32.0f;
-        const float nb = new_b * (15.0f / 16.0f) + (new_r + new_g) / 32.0f;
-        new_r = nr * (220.0f - 40.0f) / 255.0f + 40.0f;
-        new_g = ng * (224.0f - 36.0f) / 255.0f + 36.0f;
-        new_b = nb * (216.0f - 32.0f) / 255.0f + 32.0f;
-    } else if (mode == STORM_COLOR_CORRECTION_LOW_CONTRAST) {
-        const float nr = new_r * (13.0f / 16.0f) + (new_g + new_b) * (3.0f / 32.0f);
-        const float ng = new_g * (13.0f / 16.0f) + (new_r + new_b) * (3.0f / 32.0f);
-        const float nb = new_b * (13.0f / 16.0f) + (new_r + new_g) * (3.0f / 32.0f);
-        new_r = nr * (205.0f - 48.0f) / 255.0f + 48.0f;
-        new_g = ng * (208.0f - 44.0f) / 255.0f + 44.0f;
-        new_b = nb * (200.0f - 40.0f) / 255.0f + 40.0f;
-    } else if (mode == STORM_COLOR_CORRECTION_MODERN_BOOST) {
-        new_r = std::min(255.0f, new_r * 1.08f);
-        new_g = std::min(255.0f, new_g * 1.08f);
-        new_b = std::min(255.0f, new_b * 1.08f);
-    } else if (mode == STORM_COLOR_CORRECTION_MODERN_ACCURATE) {
-        new_r = new_r * 0.92f + new_g * 0.08f;
-        new_g = new_g * 0.88f + new_b * 0.12f;
-        new_b = new_b * 0.90f + new_g * 0.10f;
+        // Game Gear STN passive LCD profile
+        const float sr = static_cast<float>(kGameGearStnCurve[r >> 3]);
+        const float sg = static_cast<float>(kGameGearStnCurve[g >> 3]);
+        const float sb = static_cast<float>(kGameGearStnCurve[b >> 3]);
+        const float nr = sr * 0.86f + sg * 0.10f + sb * 0.04f;
+        const float ng = sr * 0.06f + sg * 0.88f + sb * 0.06f;
+        const float nb = sr * 0.04f + sg * 0.10f + sb * 0.86f;
+        r = clamp_u8(nr * (226.0f - 18.0f) / 255.0f + 18.0f);
+        g = clamp_u8(ng * (228.0f - 18.0f) / 255.0f + 18.0f);
+        b = clamp_u8(nb * (220.0f - 16.0f) / 255.0f + 16.0f);
+        return;
     }
 
-    r = clamp_u8(new_r);
-    g = clamp_u8(new_g);
-    b = clamp_u8(new_b);
+    if (mode == STORM_COLOR_CORRECTION_LOW_CONTRAST) {
+        // Sega Nomad passive backlit LCD profile
+        const float lr = luts.pow_22[r];
+        const float lg = luts.pow_22[g];
+        const float lb = luts.pow_22[b];
+        const float cr = std::clamp(0.84f * lr + 0.11f * lg + 0.05f * lb, 0.0f, 1.0f);
+        const float cg = std::clamp(0.08f * lr + 0.84f * lg + 0.08f * lb, 0.0f, 1.0f);
+        const float cb = std::clamp(0.05f * lr + 0.11f * lg + 0.80f * lb, 0.0f, 1.0f);
+        r = clamp_u8(lookup_inv_lut(luts.inv_22, cr) * 0.84f + 22.0f);
+        g = clamp_u8(lookup_inv_lut(luts.inv_22, cg) * 0.84f + 22.0f);
+        b = clamp_u8(lookup_inv_lut(luts.inv_22, cb) * 0.82f + 20.0f);
+        return;
+    }
+
+    const float lr = luts.pow_22[kSegaVdpCurve[r >> 3]];
+    const float lg = luts.pow_22[kSegaVdpCurve[g >> 3]];
+    const float lb = luts.pow_22[kSegaVdpCurve[b >> 3]];
+    float cr = lr, cg = lg, cb = lb;
+
+    if (mode == STORM_COLOR_CORRECTION_MODERN_BALANCED) {
+        // Sega Modern Balanced: slight warm CRT balance with full black level
+        cr = std::clamp(0.96f * lr + 0.04f * lg, 0.0f, 1.0f);
+        cg = std::clamp(0.02f * lr + 0.96f * lg + 0.02f * lb, 0.0f, 1.0f);
+        cb = std::clamp(0.02f * lg + 0.94f * lb, 0.0f, 1.0f);
+    } else if (mode == STORM_COLOR_CORRECTION_MODERN_BOOST) {
+        // Sega Arcade / Modern Boost: vivid color punch
+        cr = std::clamp(lr * 1.12f - lg * 0.04f - lb * 0.02f, 0.0f, 1.0f);
+        cg = std::clamp(-lr * 0.03f + lg * 1.12f - lb * 0.03f, 0.0f, 1.0f);
+        cb = std::clamp(-lr * 0.02f - lg * 0.04f + lb * 1.10f, 0.0f, 1.0f);
+    } else if (mode == STORM_COLOR_CORRECTION_MODERN_ACCURATE) {
+        // Sega VDP Accurate D65
+        cr = std::clamp(0.98f * lr + 0.02f * lg, 0.0f, 1.0f);
+        cg = std::clamp(0.98f * lg + 0.02f * lb, 0.0f, 1.0f);
+        cb = std::clamp(0.02f * lg + 0.97f * lb, 0.0f, 1.0f);
+    }
+
+    r = clamp_u8(lookup_inv_lut(luts.inv_22, cr));
+    g = clamp_u8(lookup_inv_lut(luts.inv_22, cg));
+    b = clamp_u8(lookup_inv_lut(luts.inv_22, cb));
 }
 
 } // namespace
@@ -152,15 +174,15 @@ void VideoPostProcessor::reset() {
     prev_h = 0;
 }
 
-void VideoPostProcessor::ensure_lut(int cc_mode, bool is_gba, int pixel_format) {
+void VideoPostProcessor::ensure_lut(int cc_mode, bool is_handheld_lcd, int pixel_format) {
     if (!rgb555_lut.empty() &&
         lut_cc_mode == cc_mode &&
-        lut_is_gba == is_gba &&
+        lut_is_handheld_lcd == is_handheld_lcd &&
         lut_pixel_format == pixel_format) {
         return;
     }
     lut_cc_mode = cc_mode;
-    lut_is_gba = is_gba;
+    lut_is_handheld_lcd = is_handheld_lcd;
     lut_pixel_format = pixel_format;
     rgb555_lut.resize(32768);
     for (int b5 = 0; b5 < 32; ++b5) {
@@ -171,7 +193,7 @@ void VideoPostProcessor::ensure_lut(int cc_mode, bool is_gba, int pixel_format) 
                 uint8_t r = static_cast<uint8_t>((r5 << 3) | (r5 >> 2));
                 uint8_t g = g8;
                 uint8_t b = b8;
-                apply_color_correction(r, g, b, cc_mode, is_gba);
+                apply_color_correction(r, g, b, cc_mode, is_handheld_lcd);
                 const size_t key = static_cast<size_t>(r5 | (g5 << 5) | (b5 << 10));
                 rgb555_lut[key] = pack_px(r, g, b, pixel_format);
             }
@@ -183,7 +205,7 @@ void VideoPostProcessor::process_frame(const uint32_t* src_rgba, int w, int h,
                                        int color_correction_mode,
                                        int ghosting_pct,
                                        int video_filter,
-                                       bool is_gba,
+                                       bool is_handheld_lcd,
                                        uint32_t* dst, int dst_stride_px, int pixel_format,
                                        bool use_simd) {
     if (!src_rgba || !dst || w <= 0 || h <= 0) return;
@@ -221,7 +243,7 @@ void VideoPostProcessor::process_frame(const uint32_t* src_rgba, int w, int h,
 
     // Fast Path 2: Zero ghosting + Color Correction via 128 KiB cached RGB555 LUT (single pass)
     if (ghost_alpha == 0 && !sw_scan && !sw_bilin) {
-        ensure_lut(color_correction_mode, is_gba, pixel_format);
+        ensure_lut(color_correction_mode, is_handheld_lcd, pixel_format);
         const uint32_t* lut = rgb555_lut.data();
         if (dst_stride_px == w) {
             StormCompiler::apply_rgb555_lut_row(src_rgba, dst, w * h, lut, use_simd);
@@ -262,7 +284,7 @@ void VideoPostProcessor::process_frame(const uint32_t* src_rgba, int w, int h,
     // General Path (LCD ghosting + Color Correction / software scanline or bilinear fallback)
     const bool use_lut = (color_correction_mode != STORM_COLOR_CORRECTION_DISABLED);
     if (use_lut) {
-        ensure_lut(color_correction_mode, is_gba, STORM_PIXEL_FORMAT_RGBA8888);
+        ensure_lut(color_correction_mode, is_handheld_lcd, STORM_PIXEL_FORMAT_RGBA8888);
     }
     const uint32_t* lut = use_lut ? rgb555_lut.data() : nullptr;
 

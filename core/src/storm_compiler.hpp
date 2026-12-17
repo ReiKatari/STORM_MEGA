@@ -77,23 +77,17 @@ public:
     void configure(bool enabled, int mode);
     bool enabled() const { return enabled_; }
     int mode() const { return mode_; }
-    bool jit_arena_ready() const { return jit_arena_ready_.load(std::memory_order_relaxed); }
-    bool jit_arena_memfd_wx() const { return jit_arena_memfd_wx_.load(std::memory_order_relaxed); }
-    uint64_t jit_blocks_compiled() const { return jit_blocks_compiled_.load(std::memory_order_relaxed); }
-    uint64_t jit_blocks_executed() const { return jit_blocks_executed_.load(std::memory_order_relaxed); }
-
-    struct ThumbRegs {
-        uint32_t r[16]{};
-        uint32_t cpsr = 0x1Fu;
-        uint32_t cycles = 0;
-    };
-    using ThumbBlockFn = uint32_t (*)(ThumbRegs* regs);
-
-    bool init_jit_arena(size_t capacity_bytes = 256u * 1024u);
-    void shutdown_jit_arena();
-    void reset_jit_arena();
-    ThumbBlockFn compile_thumb_alu_block(const uint16_t* insns, size_t count);
-    uint32_t run_thumb_alu_block(const uint16_t* insns, size_t count, ThumbRegs* regs);
+    bool sh2_drc_active() const { return drc_active_.load(std::memory_order_relaxed); }
+    bool sh2_drc_fallback_interp() const { return drc_fallback_interp_.load(std::memory_order_relaxed); }
+    uint64_t sh2_drc_blocks_compiled() const { return drc_blocks_compiled_.load(std::memory_order_relaxed); }
+    uint64_t sh2_drc_blocks_executed() const { return drc_blocks_executed_.load(std::memory_order_relaxed); }
+    void set_drc_telemetry(bool active, bool fallback_interp, uint64_t compiled, uint64_t executed) {
+        drc_active_.store(active, std::memory_order_relaxed);
+        drc_fallback_interp_.store(fallback_interp, std::memory_order_relaxed);
+        drc_blocks_compiled_.store(compiled, std::memory_order_relaxed);
+        drc_blocks_executed_.store(executed, std::memory_order_relaxed);
+    }
+    void set_backend_profile_label(const char* label);
     bool simd_active() const { return enabled_ && has_hw_simd_; }
     const char* idle_opt_policy() const;
 
@@ -141,15 +135,11 @@ private:
     int mode_ = STORM_COMPILER_MAXIMUM;
     bool has_hw_simd_ = false;
     FastMemCache fastmem_;
-    uint8_t* jit_rw_ = nullptr;
-    uint8_t* jit_rx_ = nullptr;
-    size_t jit_capacity_ = 0;
-    size_t jit_cursor_ = 0;
-    int jit_memfd_ = -1;
-    std::atomic<bool> jit_arena_ready_{false};
-    std::atomic<bool> jit_arena_memfd_wx_{false};
-    mutable std::atomic<uint64_t> jit_blocks_compiled_{0};
-    mutable std::atomic<uint64_t> jit_blocks_executed_{0};
+    std::atomic<bool> drc_active_{false};
+    std::atomic<bool> drc_fallback_interp_{false};
+    std::atomic<uint64_t> drc_blocks_compiled_{0};
+    std::atomic<uint64_t> drc_blocks_executed_{0};
+    char backend_profile_label_[32]{"Genesis Plus GX"};
     mutable std::atomic<uint64_t> simd_frames_{0};
     mutable std::atomic<uint64_t> zero_copy_frames_{0};
     mutable std::atomic<uint64_t> rewind_blocks_{0};

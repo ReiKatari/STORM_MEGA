@@ -78,7 +78,7 @@ public class CustomTitleBar : Grid
 
         _versionLabel = new TextBlock
         {
-            Text = GbcaLoc.AppVersion,
+            Text = MegaLoc.AppVersion,
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.SecondaryText,
@@ -109,7 +109,7 @@ public class CustomTitleBar : Grid
 
         _fpsText = new TextBlock
         {
-            Text = GbcaLoc.T("StatusReady"),
+            Text = MegaLoc.T("StatusReady"),
             FontSize = 10.5,
             FontWeight = FontWeight.Medium,
             VerticalAlignment = VerticalAlignment.Center
@@ -207,8 +207,8 @@ public class CustomTitleBar : Grid
         {
             AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
             AuroraThemeManager.Instance.ThemeChanged += OnThemeChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            MegaLoc.LanguageChanged -= OnLanguageChanged;
+            MegaLoc.LanguageChanged += OnLanguageChanged;
             StormMegaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormMegaUiState.Instance.Emulator.FrameCompleted += OnFrameCompleted;
             StormMegaUiState.Instance.EmulationStarted -= OnEmulationStarted;
@@ -226,7 +226,7 @@ public class CustomTitleBar : Grid
         DetachedFromVisualTree += (_, _) =>
         {
             AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            MegaLoc.LanguageChanged -= OnLanguageChanged;
             StormMegaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormMegaUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormMegaUiState.Instance.EmulationStopped -= OnEmulationStopped;
@@ -348,7 +348,7 @@ public class CustomTitleBar : Grid
         btn.Resources["ButtonBackgroundPressed"] = pressed;
     }
 
-    private void OnEmulationStarted(GbcaRomRecord _)
+    private void OnEmulationStarted(MegaRomRecord _)
     {
         Dispatcher.UIThread.Post(RefreshEmulationStatus);
     }
@@ -358,7 +358,7 @@ public class CustomTitleBar : Grid
         Dispatcher.UIThread.Post(RefreshEmulationStatus);
     }
 
-    private void OnFrameCompleted(GbcaFrameMetrics metrics)
+    private void OnFrameCompleted(MegaFrameMetrics metrics)
     {
         long now = Environment.TickCount64;
         long prev = Interlocked.Read(ref _lastFpsPostTickMs);
@@ -384,7 +384,7 @@ public class CustomTitleBar : Grid
         var st = StormMegaUiState.Instance.Emulator.GetLinkStatus();
         if (st.Mode == StormLinkMode.None && !st.Connected)
         {
-            return GbcaLoc.T("TitleLinkIdle");
+            return MegaLoc.T("TitleLinkIdle");
         }
         string shortMode = st.Mode switch
         {
@@ -404,13 +404,13 @@ public class CustomTitleBar : Grid
             _isIdleReady = false;
             var m = StormMegaUiState.Instance.LastMetrics;
             _fpsText.Text = m.MeasuredFps > 0.1 ? $"{m.MeasuredFps:0.0} FPS" : "59.7 FPS";
-            _coreText.Text = string.IsNullOrWhiteSpace(m.ActiveCore) ? "STORM CORE" : $"{m.ActiveCore} | {m.Width}x{m.Height}";
+            _coreText.Text = string.IsNullOrWhiteSpace(m.ActiveCore) ? "STORM MEGA" : $"{m.ActiveCore} | {m.Width}x{m.Height}";
         }
         else
         {
             _isIdleReady = true;
-            _fpsText.Text = GbcaLoc.T("StatusReady");
-            _coreText.Text = "STORM CORE";
+            _fpsText.Text = MegaLoc.T("StatusReady");
+            _coreText.Text = "STORM MEGA";
         }
     }
 

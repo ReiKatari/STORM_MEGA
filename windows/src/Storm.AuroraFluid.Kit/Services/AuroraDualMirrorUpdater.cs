@@ -213,7 +213,7 @@ public sealed class AuroraDualMirrorUpdater
             DefaultRequestVersion = HttpVersion.Version11,
             DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact,
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_MEGA-AuroraFluid-Updater/2.3.0 (Windows; Android; Linux)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_MEGA-AuroraFluid-Updater/1.4.5 (Windows; Android; Linux)");
         return client;
     }
 
@@ -281,6 +281,12 @@ public sealed class AuroraDualMirrorUpdater
 
     public const string DefaultGitHubOwner = "ReiKatari";
     public const string DefaultGitHubRepo = "STORM_MEGA";
+    public const string DefaultSgwRepo = "STORM_MEGA";
+
+    private static string ResolveSgwRepoSlug(string githubRepo)
+        => string.Equals(githubRepo, DefaultGitHubRepo, StringComparison.OrdinalIgnoreCase)
+            ? DefaultSgwRepo
+            : githubRepo;
 
     public Task<AuroraUpdateCheckResult> CheckStormMegaUpdateAsync(Version currentVersion, CancellationToken cancellationToken = default)
         => CheckForUpdateAsync(DefaultGitHubOwner, DefaultGitHubRepo, currentVersion, "storm", cancellationToken);
@@ -503,7 +509,7 @@ public sealed class AuroraDualMirrorUpdater
                     ok = true;
                     await using var stream = await resp.Content.ReadAsStreamAsync(metaCts.Token).ConfigureAwait(false);
                     var rel = await JsonSerializer.DeserializeAsync(stream, AuroraUpdateJsonContext.Default.GitHubReleaseResponse, metaCts.Token).ConfigureAwait(false);
-                    if (rel != null && !rel.Draft)
+                    if (rel != null && !rel.Draft && !rel.Prerelease)
                     {
                         var mapped = MapGitHubRelease(rel, githubOwner, githubRepo, currentVersion);
                         if (mapped != null) candidates.Add(mapped);
@@ -569,10 +575,11 @@ public sealed class AuroraDualMirrorUpdater
         Version currentVersion,
         CancellationToken ct)
     {
+        string sgwRepo = ResolveSgwRepoSlug(githubRepo);
         string[] mirrorUrls =
         {
-            $"https://stormgamesworld.ru/api/programs/releases?repo={githubRepo}",
-            $"https://stormgamesworld.ru/api/programs?repo={githubRepo}"
+            $"https://stormgamesworld.ru/api/programs/releases?repo={sgwRepo}",
+            $"https://stormgamesworld.ru/api/programs?repo={sgwRepo}"
         };
 
         bool anyOk = false;
@@ -763,9 +770,10 @@ public sealed class AuroraDualMirrorUpdater
         string fileName = Path.GetFileName(destinationFilePath);
         if (!string.IsNullOrWhiteSpace(githubRepo) && !string.IsNullOrWhiteSpace(fileName))
         {
-            string sgwLower = $"https://stormgamesworld.ru/uploads/programs/{githubRepo.ToLowerInvariant()}/{fileName}";
+            string sgwRepo = ResolveSgwRepoSlug(githubRepo);
+            string sgwLower = $"https://stormgamesworld.ru/uploads/programs/{sgwRepo.ToLowerInvariant()}/{fileName}";
             if (!candidateUrls.Any(u => string.Equals(u, sgwLower, StringComparison.OrdinalIgnoreCase))) candidateUrls.Add(sgwLower);
-            string sgwOrig = $"https://stormgamesworld.ru/uploads/programs/{githubRepo}/{fileName}";
+            string sgwOrig = $"https://stormgamesworld.ru/uploads/programs/{sgwRepo}/{fileName}";
             if (!candidateUrls.Any(u => string.Equals(u, sgwOrig, StringComparison.OrdinalIgnoreCase))) candidateUrls.Add(sgwOrig);
         }
 

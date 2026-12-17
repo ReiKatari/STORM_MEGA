@@ -40,6 +40,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include "storm_arcade.h"
 #include "hvc.h"
 
 /* Mark a pattern as modified */
@@ -1501,6 +1502,36 @@ int vdp_68k_irq_ack(int int_level)
 #ifdef LOGVDP
   error("[%d(%d)][%d(%d)] INT Level %d ack (%x)\n", v_counter, (v_counter + (m68k.cycles - mcycles_vdp)/MCYCLES_PER_LINE)%lines_per_frame, m68k.cycles, m68k.cycles%MCYCLES_PER_LINE,int_level, m68k_get_reg(M68K_REG_PC));
 #endif
+
+  if (storm_arcade_mode == STORM_ARCADE_SYSTEM_C || storm_arcade_mode == STORM_ARCADE_SYSTEM_C2)
+  {
+    if (int_level == 6)
+    {
+      vint_pending = 0;
+      status &= ~0x80;
+      if (reg[0] & hint_pending)
+        m68k_set_irq(4);
+      else if (storm_c2_irq2_active())
+        m68k_set_irq(2);
+      else
+        m68k_set_irq(0);
+    }
+    else if (int_level == 4)
+    {
+      hint_pending = 0;
+      m68k_set_irq(storm_c2_irq2_active() ? 2 : 0);
+    }
+    else if (int_level == 2)
+    {
+      storm_c2_irq2_ack();
+      m68k_set_irq(0);
+    }
+    else
+    {
+      m68k_set_irq(0);
+    }
+    return M68K_INT_ACK_AUTOVECTOR;
+  }
 
   /* VINT has higher priority (Fatal Rewind) */
   if (reg[1] & vint_pending)

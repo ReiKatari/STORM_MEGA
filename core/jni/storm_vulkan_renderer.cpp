@@ -29,6 +29,7 @@
 #include <fstream>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "StormVulkan", __VA_ARGS__)
@@ -42,7 +43,7 @@ extern bool librashader_apply_vk(VkInstance instance, VkPhysicalDevice phys, VkD
                                  PFN_vkGetInstanceProcAddr vk_entry, VkCommandBuffer cmd,
                                  VkImage src_img, VkFormat src_fmt, uint32_t src_w, uint32_t src_h,
                                  VkImage dst_img, VkFormat dst_fmt, uint32_t dst_w, uint32_t dst_h,
-                                 uint32_t frames_in_flight, int rotation_deg);
+                                 uint32_t frames_in_flight, int rotation_deg, float target_fps);
 extern void librashader_reset_vk();
 
 namespace {
@@ -130,12 +131,14 @@ static int rank_surface_format(VkFormat fmt) {
 
 static std::mutex g_cache_dir_mu;
 static std::string g_cache_dir;
+static std::once_flag g_panvk_env_once;
 
 struct PushConstantsData {
     float v0[4];
     float v1[4];
     float v2[4];
     float v3[4];
+    float v4[4]; // uv_scale_x, uv_scale_y, rot_mode, 0
 };
 
 struct PresentPushConstants {
@@ -149,8 +152,12 @@ struct PresentPushConstants {
     float is_grayscale;
     float integer_scaling;
     float is_srgb_swapchain;
-    float pad0;
-    float pad1;
+    float uv_scale_x;
+    float uv_scale_y;
+    float rot_mode;
+    float pad2;
+    float pad3;
+    float pad4;
 };
 
 struct VkFuncs {
@@ -233,6 +240,7 @@ struct VkFuncs {
     PFN_vkUnmapMemory unmapMemory = nullptr;
     PFN_vkCmdPipelineBarrier cmdPipelineBarrier = nullptr;
     PFN_vkCmdCopyBufferToImage cmdCopyBufferToImage = nullptr;
+    PFN_vkCmdCopyImage cmdCopyImage = nullptr;
     PFN_vkCmdBeginRenderPass cmdBeginRenderPass = nullptr;
     PFN_vkCmdEndRenderPass cmdEndRenderPass = nullptr;
     PFN_vkCmdBindPipeline cmdBindPipeline = nullptr;
@@ -330,11 +338,13 @@ struct VkFuncs {
                 contains_ci(custom_driver_path, "malisx2") ||
                 contains_ci(custom_driver_path, "mali");
             if (is_panvk_or_mali) {
-                setenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1", 1);
-                setenv("MESA_NO_ERROR", "1", 1);
-                if (post_process_state().storm_compiler_enabled.load(std::memory_order_relaxed)) {
-                    setenv("PAN_MESA_DEBUG", "gofaster", 0);
-                }
+                std::call_once(g_panvk_env_once, []() {
+                    setenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1", 1);
+                    setenv("MESA_NO_ERROR", "1", 1);
+                    if (post_process_state().storm_compiler_enabled.load(std::memory_order_relaxed)) {
+                        setenv("PAN_MESA_DEBUG", "gofaster", 0);
+                    }
+                });
             }
 
             // Tier 1: Direct ICD
@@ -613,6 +623,7 @@ struct VkFuncs {
         d(unmapMemory, "vkUnmapMemory");
         d(cmdPipelineBarrier, "vkCmdPipelineBarrier");
         d(cmdCopyBufferToImage, "vkCmdCopyBufferToImage");
+        d(cmdCopyImage, "vkCmdCopyImage");
         d(cmdBeginRenderPass, "vkCmdBeginRenderPass");
         d(cmdEndRenderPass, "vkCmdEndRenderPass");
         d(cmdBindPipeline, "vkCmdBindPipeline");
@@ -681,6 +692,13 @@ struct OffscreenTarget {
 
 class VulkanRenderer {
 public:
+    struct ProbeCacheEntry {
+        bool ok = false;
+        std::string device_name;
+        std::string device_api_ver;
+        std::string instance_api_ver;
+    };
+
     bool probe_info(std::string& out_device_name,
                     std::string& out_device_api_ver,
                     std::string& out_instance_api_ver,
@@ -688,23 +706,35 @@ public:
                     const std::string& native_lib_dir = "",
                     const std::string& tmp_dir = "") {
         std::lock_guard<std::mutex> lock(mu_);
-        if (probed_once_ && probe_ok_ && custom_driver_path == probed_driver_path_) {
-            out_device_name = device_name_;
-            out_device_api_ver = device_api_ver_;
-            out_instance_api_ver = instance_api_ver_;
+        auto it = probe_cache_.find(custom_driver_path);
+        if (it != probe_cache_.end()) {
+            out_device_name = it->second.device_name;
+            out_device_api_ver = it->second.device_api_ver;
+            out_instance_api_ver = it->second.instance_api_ver;
+            return it->second.ok;
+        }
+        if (ready_ && custom_driver_path == probed_driver_path_) {
+            ProbeCacheEntry ent{ true, device_name_, device_api_ver_, instance_api_ver_ };
+            probe_cache_[custom_driver_path] = ent;
+            out_device_name = ent.device_name;
+            out_device_api_ver = ent.device_api_ver;
+            out_instance_api_ver = ent.instance_api_ver;
             return true;
         }
 
         VkFuncs tmp{};
         if (!tmp.load_library(custom_driver_path, native_lib_dir, tmp_dir)) {
+            probe_cache_[custom_driver_path] = ProbeCacheEntry{};
             return false;
         }
         if (!tmp.check_required_instance_extensions()) {
             if (tmp.lib) dlclose(tmp.lib);
+            probe_cache_[custom_driver_path] = ProbeCacheEntry{};
             return false;
         }
 
         uint32_t inst_ver = tmp.query_instance_version();
+        // Vulkan 1.0 minimum requirement: request 1.1 when available, fall back cleanly to 1.0 (MaliSX2 / older Adreno)
         uint32_t req_api = (inst_ver >= VK_API_VERSION_1_1) ? VK_API_VERSION_1_1 : VK_API_VERSION_1_0;
 
         VkApplicationInfo app{};
@@ -727,11 +757,13 @@ public:
         std::string inst_ver_str = format_vk_version(inst_ver);
         if (cres != VK_SUCCESS || inst == VK_NULL_HANDLE) {
             if (tmp.lib) dlclose(tmp.lib);
+            probe_cache_[custom_driver_path] = ProbeCacheEntry{};
             return false;
         }
         tmp.load_instance(inst);
         uint32_t count = 0;
         bool ok = false;
+        ProbeCacheEntry ent{};
         if (tmp.enumeratePhysicalDevices && tmp.enumeratePhysicalDevices(inst, &count, nullptr) == VK_SUCCESS && count > 0) {
             std::vector<VkPhysicalDevice> devs(count);
             if (tmp.enumeratePhysicalDevices(inst, &count, devs.data()) == VK_SUCCESS) {
@@ -744,17 +776,22 @@ public:
                 }
                 VkPhysicalDeviceProperties props{};
                 tmp.getPhysicalDeviceProperties(chosen, &props);
-                device_name_ = props.deviceName;
-                device_api_ver_ = format_vk_version(props.apiVersion);
-                instance_api_ver_ = inst_ver_str;
-                out_device_name = device_name_;
-                out_device_api_ver = device_api_ver_;
-                out_instance_api_ver = instance_api_ver_;
+                ent.ok = true;
+                ent.device_name = props.deviceName;
+                ent.device_api_ver = format_vk_version(props.apiVersion);
+                ent.instance_api_ver = inst_ver_str;
+                device_name_ = ent.device_name;
+                device_api_ver_ = ent.device_api_ver;
+                instance_api_ver_ = ent.instance_api_ver;
+                out_device_name = ent.device_name;
+                out_device_api_ver = ent.device_api_ver;
+                out_instance_api_ver = ent.instance_api_ver;
                 ok = true;
             }
         }
         if (tmp.destroyInstance) tmp.destroyInstance(inst, nullptr);
         if (tmp.lib) dlclose(tmp.lib);
+        probe_cache_[custom_driver_path] = ent;
         if (ok) {
             probed_once_ = true;
             probe_ok_ = true;
@@ -913,6 +950,7 @@ public:
         VkPhysicalDeviceProperties props{};
         vk_.getPhysicalDeviceProperties(phys_, &props);
         device_name_ = props.deviceName;
+        device_api_ver_raw_ = props.apiVersion;
         device_api_ver_ = format_vk_version(props.apiVersion);
         vendor_id_ = props.vendorID;
         device_id_ = props.deviceID;
@@ -992,7 +1030,9 @@ public:
                 int vp_x, int vp_y, int vp_w, int vp_h,
                 int display_mode, int rotation_deg,
                 float ghosting = 0.0f, float cc_strength = 0.0f,
-                bool is_grayscale = false, bool integer_scaling = false) {
+                bool is_grayscale = false, bool integer_scaling = false,
+                int cc_mode = 0, float target_fps = 59.9227f) {
+        (void)cc_mode;
         std::lock_guard<std::mutex> lock(mu_);
         if (!ready_ || !rgba || w <= 0 || h <= 0 || vp_w <= 0 || vp_h <= 0) return false;
 
@@ -1036,11 +1076,17 @@ public:
         const size_t raw_count = static_cast<size_t>(w) * static_cast<size_t>(h);
         const size_t frame_bytes = raw_count * 4;
 
-        // Ensure raw GPU textures + per-frame staging buffer
+        // Ensure fixed >= 320x480 raw GPU textures + staging buffer (ZERO vkDeviceWaitIdle on H32<->H40 switch, MEGA-041)
         if (!ensure_raw_images_locked(static_cast<uint32_t>(w), static_cast<uint32_t>(h))) return false;
-        if (!ensure_staging_locked(slot, frame_bytes)) return false;
+        const uint32_t raw_cap_w = raw_targets_[0].w;
+        const uint32_t raw_cap_h = raw_targets_[0].h;
+        const int pad_w = (static_cast<uint32_t>(w) < raw_cap_w) ? (w + 1) : w;
+        const int pad_h = (static_cast<uint32_t>(h) < raw_cap_h) ? (h + 1) : h;
+        const size_t staging_need = std::max<size_t>(static_cast<size_t>(pad_w) * static_cast<size_t>(pad_h) * 4u,
+                                                     320u * 480u * 4u);
+        if (!ensure_staging_locked(slot, staging_need)) return false;
 
-        // Advance active raw slot only when a new emulation frame was produced
+        // Advance active raw slot only when a new emulation frame was produced (NO FSR history reset on H32<->H40!)
         const bool size_changed = (cached_w_ != w || cached_h_ != h || raw_mirror_[0].size() != raw_count);
         bool upload_needed = size_changed || (last_uploaded_seq_ != cur_seq) || !raw_valid_[cur_raw_];
         if (size_changed) {
@@ -1051,8 +1097,6 @@ public:
             cur_raw_ = 0;
             raw_valid_[0] = false;
             raw_valid_[1] = false;
-            fsr3_history_valid_ = false;
-            fsr3_frame_idx_ = 0;
             last_uploaded_seq_ = cur_seq;
             upload_needed = true;
         } else if (last_uploaded_seq_ != cur_seq) {
@@ -1066,7 +1110,6 @@ public:
         bool full_upload = !raw_valid_[cur_raw_];
         if (upload_needed) {
             if (!full_upload) {
-                // Dirty-row tracking via StormCompiler::diff_segment_64
                 const bool use_simd = post.storm_compiler_enabled;
                 const uint8_t* new_bytes = reinterpret_cast<const uint8_t*>(rgba);
                 const uint8_t* old_bytes = reinterpret_cast<const uint8_t*>(raw_mirror_[cur_raw_].data());
@@ -1110,8 +1153,21 @@ public:
                 std::memcpy(reinterpret_cast<uint8_t*>(raw_mirror_[cur_raw_].data()) + copy_offset,
                             reinterpret_cast<const uint8_t*>(rgba) + copy_offset, copy_bytes);
                 if (slot.mapped_ptr) {
-                    std::memcpy(slot.mapped_ptr,
-                                reinterpret_cast<const uint8_t*>(rgba) + copy_offset, copy_bytes);
+                    const bool add_col = (pad_w > w);
+                    const bool add_row = (pad_h > h) && (dirty_max_y == h - 1);
+                    uint32_t* dst_u32 = static_cast<uint32_t*>(slot.mapped_ptr);
+                    const int copy_rows = dirty_max_y - dirty_min_y + 1;
+                    for (int ry = 0; ry < copy_rows; ++ry) {
+                        const uint32_t* srow = rgba + static_cast<size_t>(dirty_min_y + ry) * static_cast<size_t>(w);
+                        uint32_t* drow = dst_u32 + static_cast<size_t>(ry) * static_cast<size_t>(pad_w);
+                        std::memcpy(drow, srow, row_bytes);
+                        if (add_col) drow[w] = srow[w - 1];
+                    }
+                    if (add_row) {
+                        const uint32_t* last_drow = dst_u32 + static_cast<size_t>(copy_rows - 1) * static_cast<size_t>(pad_w);
+                        uint32_t* pad_drow = dst_u32 + static_cast<size_t>(copy_rows) * static_cast<size_t>(pad_w);
+                        std::memcpy(pad_drow, last_drow, static_cast<size_t>(pad_w) * 4u);
+                    }
                 }
             }
         }
@@ -1199,7 +1255,8 @@ public:
         vk_.beginCommandBuffer(slot.cmd, &bi);
 
         if (upload_needed) {
-            const uint32_t dirty_h = static_cast<uint32_t>(dirty_max_y - dirty_min_y + 1);
+            const bool add_row = (pad_h > h) && (dirty_max_y == h - 1);
+            const uint32_t dirty_h = static_cast<uint32_t>(dirty_max_y - dirty_min_y + 1 + (add_row ? 1 : 0));
             transition_image(slot.cmd, raw_targets_[cur_raw_].img,
                              full_upload ? VK_IMAGE_LAYOUT_UNDEFINED : raw_targets_[cur_raw_].layout,
                              VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
@@ -1209,9 +1266,10 @@ public:
                              VK_PIPELINE_STAGE_TRANSFER_BIT);
             VkBufferImageCopy region{};
             region.bufferOffset = 0;
+            region.bufferRowLength = static_cast<uint32_t>(pad_w);
             region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
             region.imageOffset = { 0, dirty_min_y, 0 };
-            region.imageExtent = { static_cast<uint32_t>(w), dirty_h, 1 };
+            region.imageExtent = { static_cast<uint32_t>(pad_w), dirty_h, 1 };
             vk_.cmdCopyBufferToImage(slot.cmd, slot.staging_buf, raw_targets_[cur_raw_].img,
                                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
             raw_targets_[cur_raw_].layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
@@ -1249,6 +1307,10 @@ public:
         };
 
         OffscreenTarget* active_src = &raw_targets_[cur_raw_];
+        uint32_t active_w = static_cast<uint32_t>(w);
+        uint32_t active_h = static_cast<uint32_t>(h);
+        const float raw_uv_x = static_cast<float>(active_w) / static_cast<float>(std::max(1u, raw_targets_[cur_raw_].w));
+        const float raw_uv_y = static_cast<float>(active_h) / static_cast<float>(std::max(1u, raw_targets_[cur_raw_].h));
 
         // 1. Optional GPU Frame Generation midpoint pass
         if (want_fg) {
@@ -1257,9 +1319,11 @@ public:
             ensure_layout(raw_targets_[cur_raw_], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
             PushConstantsData pc{};
-            pc.v0[0] = 1.0f / static_cast<float>(w);
-            pc.v0[1] = 1.0f / static_cast<float>(h);
+            pc.v0[0] = 1.0f / static_cast<float>(std::max(1u, raw_targets_[cur_raw_].w));
+            pc.v0[1] = 1.0f / static_cast<float>(std::max(1u, raw_targets_[cur_raw_].h));
             pc.v0[2] = post.frame_gen_alpha;
+            pc.v4[0] = raw_uv_x;
+            pc.v4[1] = raw_uv_y;
             record_fullscreen_pass(slot.cmd, fg_pipe_, fg_target_,
                                    raw_targets_[prev_raw].view, raw_targets_[cur_raw_].view, raw_targets_[cur_raw_].view,
                                    false, pc, 0);
@@ -1267,15 +1331,38 @@ public:
             active_src = &fg_target_;
         }
 
+        const float src_uv_x = static_cast<float>(active_w) / static_cast<float>(std::max(1u, active_src->w));
+        const float src_uv_y = static_cast<float>(active_h) / static_cast<float>(std::max(1u, active_src->h));
+
         OffscreenTarget* final_img = active_src;
-        uint32_t final_w = active_src->w;
-        uint32_t final_h = active_src->h;
+        uint32_t final_w = active_w;
+        uint32_t final_h = active_h;
+        float final_uv_x = src_uv_x;
+        float final_uv_y = src_uv_y;
         bool force_linear_present = false;
 
         // 2. Librashader .slangp OR GPU FSR1/FSR3
         bool shaded = false;
         if (want_librashader) {
-            ensure_layout(*active_src, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+            OffscreenTarget* libra_in = active_src;
+            if ((active_w < active_src->w || active_h < active_src->h) && vk_.cmdCopyImage &&
+                ensure_offscreen_locked(libra_src_target_, active_w, active_h)) {
+                ensure_layout(*active_src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                              VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                transition_image(slot.cmd, libra_src_target_.img, VK_IMAGE_LAYOUT_UNDEFINED,
+                                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                 VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                VkImageCopy ic{};
+                ic.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+                ic.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+                ic.extent = { active_w, active_h, 1 };
+                vk_.cmdCopyImage(slot.cmd, active_src->img, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                 libra_src_target_.img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &ic);
+                libra_src_target_.layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+                libra_in = &libra_src_target_;
+            }
+            ensure_layout(*libra_in, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
             transition_image(slot.cmd, shader_out_target_.img, VK_IMAGE_LAYOUT_UNDEFINED,
                              VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -1283,14 +1370,16 @@ public:
                              VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
             shaded = librashader_apply_vk(
                 instance_, phys_, device_, queue_, vk_.getInstanceProcAddr, slot.cmd,
-                active_src->img, VK_FORMAT_R8G8B8A8_UNORM, active_src->w, active_src->h,
+                libra_in->img, VK_FORMAT_R8G8B8A8_UNORM, active_w, active_h,
                 shader_out_target_.img, VK_FORMAT_R8G8B8A8_UNORM, dst_w, dst_h,
-                static_cast<uint32_t>(swap_images_.size()), rotation_deg);
+                static_cast<uint32_t>(swap_images_.size()), rotation_deg, target_fps);
             if (shaded) {
                 shader_out_target_.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
                 final_img = &shader_out_target_;
                 final_w = dst_w;
                 final_h = dst_h;
+                final_uv_x = 1.0f;
+                final_uv_y = 1.0f;
                 force_linear_present = true;
             }
         } else if (run_fsr_gpu) {
@@ -1302,11 +1391,13 @@ public:
             const float sharp = std::clamp(post.rcas_sharpness + fsr_quality_sharpness_bias(post.fsr_quality), 0.0f, 1.0f);
             if (eff_fsr == 1) {
                 PushConstantsData epc{};
-                epc.v0[0] = static_cast<float>(w);
-                epc.v0[1] = static_cast<float>(h);
-                epc.v0[2] = 1.0f / static_cast<float>(w);
-                epc.v0[3] = 1.0f / static_cast<float>(h);
-                epc.v1[0] = 0.0f;
+                epc.v0[0] = static_cast<float>(active_src->w);
+                epc.v0[1] = static_cast<float>(active_src->h);
+                epc.v0[2] = 1.0f / static_cast<float>(std::max(1u, active_src->w));
+                epc.v0[3] = 1.0f / static_cast<float>(std::max(1u, active_src->h));
+                epc.v1[0] = std::clamp(ghosting, 0.0f, 1.0f);
+                epc.v4[0] = src_uv_x;
+                epc.v4[1] = src_uv_y;
                 record_fullscreen_pass(slot.cmd, easu_pipe_, fsr_stage1_target_,
                                        active_src->view, raw_targets_[prev_raw].view, raw_targets_[prev_raw].view,
                                        false, epc, 1);
@@ -1317,20 +1408,28 @@ public:
                 const float jx = (halton_seq((fsr3_frame_idx_ & 15) + 1, 2) - 0.5f) * 0.5f;
                 const float jy = (halton_seq((fsr3_frame_idx_ & 15) + 1, 3) - 0.5f) * 0.5f;
                 PushConstantsData tpc{};
-                tpc.v0[0] = static_cast<float>(w);
-                tpc.v0[1] = static_cast<float>(h);
-                tpc.v0[2] = 1.0f / static_cast<float>(w);
-                tpc.v0[3] = 1.0f / static_cast<float>(h);
+                tpc.v0[0] = static_cast<float>(active_src->w);
+                tpc.v0[1] = static_cast<float>(active_src->h);
+                tpc.v0[2] = 1.0f / static_cast<float>(std::max(1u, active_src->w));
+                tpc.v0[3] = 1.0f / static_cast<float>(std::max(1u, active_src->h));
                 tpc.v1[0] = jx;
                 tpc.v1[1] = jy;
                 tpc.v1[2] = fsr3_history_valid_ ? 0.0f : 1.0f;
-                tpc.v1[3] = 0.0f;
+                tpc.v1[3] = std::clamp(ghosting, 0.0f, 1.0f);
+                tpc.v2[0] = src_uv_x;
+                tpc.v2[1] = src_uv_y;
+                tpc.v2[2] = 1.0f / static_cast<float>(std::max(1u, active_w));
+                tpc.v2[3] = 1.0f / static_cast<float>(std::max(1u, active_h));
+                tpc.v3[0] = post.fsr_reactive_strength;
+                tpc.v4[0] = 1.0f;
+                tpc.v4[1] = 1.0f;
                 record_fullscreen_pass(slot.cmd, temporal_pipe_, fsr_stage1_target_,
                                        active_src->view, raw_targets_[prev_raw].view, fsr_history_target_.view,
                                        false, tpc, 1);
                 fsr_stage1_target_.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             }
 
+            // True 1:1 RCAS into fsr_rcas_target_ (fsr_st_w x fsr_st_h)
             PushConstantsData rpc{};
             rpc.v0[0] = 1.0f / static_cast<float>(fsr_st_w);
             rpc.v0[1] = 1.0f / static_cast<float>(fsr_st_h);
@@ -1339,9 +1438,10 @@ public:
             rpc.v1[0] = 1.0f; rpc.v1[1] = 0.0f; rpc.v1[2] = 0.0f; rpc.v1[3] = 2.2f;
             rpc.v2[0] = 0.0f; rpc.v2[1] = 1.0f; rpc.v2[2] = 0.0f;
             rpc.v3[0] = 0.0f; rpc.v3[1] = 0.0f; rpc.v3[2] = 1.0f;
+            rpc.v4[0] = 1.0f; rpc.v4[1] = 1.0f;
             record_fullscreen_pass(slot.cmd, rcas_pipe_, fsr_rcas_target_,
                                    fsr_stage1_target_.view, fsr_stage1_target_.view, fsr_stage1_target_.view,
-                                   true, rpc, 2);
+                                   false, rpc, 2);
             fsr_rcas_target_.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
             if (eff_fsr == 2) {
@@ -1353,6 +1453,8 @@ public:
             final_img = &fsr_rcas_target_;
             final_w = fsr_st_w;
             final_h = fsr_st_h;
+            final_uv_x = 1.0f;
+            final_uv_y = 1.0f;
             force_linear_present = true;
         }
 
@@ -1361,12 +1463,14 @@ public:
             ensure_layout(*final_img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
             PushConstantsData dpc{};
-            dpc.v0[0] = 1.0f / static_cast<float>(std::max(1u, final_w));
-            dpc.v0[1] = 1.0f / static_cast<float>(std::max(1u, final_h));
+            dpc.v0[0] = 1.0f / static_cast<float>(std::max(1u, final_img->w));
+            dpc.v0[1] = 1.0f / static_cast<float>(std::max(1u, final_img->h));
             dpc.v0[2] = static_cast<float>(post.depth_3d_mode);
             dpc.v0[3] = post.depth_3d_strength;
             dpc.v1[0] = post.depth_tilt_x;
             dpc.v1[1] = post.depth_tilt_y;
+            dpc.v4[0] = final_uv_x;
+            dpc.v4[1] = final_uv_y;
             record_fullscreen_pass(slot.cmd, depth3d_pipe_, depth_target_,
                                    final_img->view, final_img->view, final_img->view,
                                    true, dpc, 3);
@@ -1374,17 +1478,20 @@ public:
             final_img = &depth_target_;
             final_w = depth_target_.w;
             final_h = depth_target_.h;
+            final_uv_x = 1.0f;
+            final_uv_y = 1.0f;
             force_linear_present = true;
         }
 
-        // 4. Final Swapchain Present RenderPass (clears full swapchain to black, draws filtered viewport, transitions to PRESENT_SRC_KHR)
+        // 4. Final Swapchain Present RenderPass (active-rect UVs + rotationDeg in all passes + 1:1 RCAS sampling)
         ensure_layout(*final_img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
         ensure_layout(raw_targets_[prev_raw], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 
-        const int present_mode = (run_fsr_gpu || want_librashader) ? 0 : (force_linear_present ? 1 : std::clamp(display_mode, 0, 8));
-        const bool use_linear_present_sampler = (!run_fsr_gpu && !want_librashader && force_linear_present) || (present_mode == 1) || (present_mode == 6 && integer_scaling);
+        const int present_mode = (run_fsr_gpu || (want_librashader && shaded)) ? 0 : (force_linear_present ? 1 : std::clamp(display_mode, 0, 8));
+        const bool rcas_scaled = run_fsr_gpu && (fsr_st_w != dst_w || fsr_st_h != dst_h);
+        const bool use_linear_present_sampler = rcas_scaled || (!run_fsr_gpu && !(want_librashader && shaded) && force_linear_present) || (present_mode == 1) || (present_mode == 6 && integer_scaling);
         VkSampler present_samp = use_linear_present_sampler ? linear_sampler_ : nearest_sampler_;
         VkImageView prev_view = force_linear_present ? final_img->view : raw_targets_[prev_raw].view;
         VkDescriptorSet present_ds = present_ds_sets_[frame_idx_];
@@ -1417,9 +1524,10 @@ public:
         vk_.cmdBindPipeline(slot.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, present_pipe_);
         vk_.cmdBindDescriptorSets(slot.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, present_pipe_layout_, 0, 1, &present_ds, 0, nullptr);
 
+        const int rot_quad = (want_librashader && shaded) ? 0 : ((((rotation_deg % 360) + 360) % 360) / 90);
         PresentPushConstants ppc{};
-        ppc.src_w = static_cast<float>(std::max(1u, final_w));
-        ppc.src_h = static_cast<float>(std::max(1u, final_h));
+        ppc.src_w = static_cast<float>(std::max(1u, final_img->w));
+        ppc.src_h = static_cast<float>(std::max(1u, final_img->h));
         ppc.vp_w = static_cast<float>(std::max(1u, dst_w));
         ppc.vp_h = static_cast<float>(std::max(1u, dst_h));
         ppc.display_mode = static_cast<float>(present_mode);
@@ -1428,7 +1536,12 @@ public:
         ppc.is_grayscale = (is_grayscale && !shaded) ? 1.0f : 0.0f;
         ppc.integer_scaling = integer_scaling ? 1.0f : 0.0f;
         ppc.is_srgb_swapchain = is_srgb_swapchain_format(swap_format_) ? 1.0f : 0.0f;
-        vk_.cmdPushConstants(slot.cmd, present_pipe_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PresentPushConstants), &ppc);
+        ppc.uv_scale_x = final_uv_x;
+        ppc.uv_scale_y = final_uv_y;
+        ppc.rot_mode = static_cast<float>(rot_quad & 3);
+        vk_.cmdPushConstants(slot.cmd, present_pipe_layout_,
+                             VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                             0, sizeof(PresentPushConstants), &ppc);
 
         VkViewport vp{ static_cast<float>(dx0), static_cast<float>(dy0),
                        static_cast<float>(dst_w), static_cast<float>(dst_h), 0.0f, 1.0f };
@@ -1555,8 +1668,18 @@ private:
     std::string pipeline_cache_file_path() const {
         std::lock_guard<std::mutex> lk(g_cache_dir_mu);
         if (g_cache_dir.empty()) return {};
+        const int api_maj = static_cast<int>((device_api_ver_raw_ >> 22) & 0x7Fu);
+        const int api_min = static_cast<int>((device_api_ver_raw_ >> 12) & 0x3FFu);
+        const uint32_t flags = (vk_.using_custom_driver ? 1u : 0u) |
+                               (vk_.using_direct_icd ? 2u : 0u) |
+                               (2u << 8); // Shader ABI v2 (active-rect + rotationDeg)
+        const uint64_t drv_salt = (static_cast<uint64_t>(vendor_id_) << 48) |
+                                  (static_cast<uint64_t>(device_id_) << 32) |
+                                  static_cast<uint64_t>(driver_ver_);
+        const uint64_t h = GetShaderCacheSettingsHash(1 /* Vulkan */, api_maj, api_min, flags, drv_salt);
         char buf[128];
-        std::snprintf(buf, sizeof(buf), "/vk_pipeline_%04x_%04x_%08x.bin", vendor_id_, device_id_, driver_ver_);
+        std::snprintf(buf, sizeof(buf), "/vk_pipeline_%04x_%04x_%016llx.bin",
+                      vendor_id_, device_id_, static_cast<unsigned long long>(h));
         return g_cache_dir + buf;
     }
 
@@ -1700,7 +1823,7 @@ private:
             present_ds_sets_[f] = alloc_sets[kOffscreenSetCount + f];
         }
 
-        VkPushConstantRange ppcr{ VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PresentPushConstants) };
+        VkPushConstantRange ppcr{ VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PresentPushConstants) };
         VkPipelineLayoutCreateInfo pplci{};
         pplci.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
         pplci.setLayoutCount = 1;
@@ -1864,7 +1987,7 @@ private:
             return false;
         }
 
-        VkPushConstantRange pcr{ VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PushConstantsData) };
+        VkPushConstantRange pcr{ VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PushConstantsData) };
         VkPipelineLayoutCreateInfo plci{};
         plci.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
         plci.setLayoutCount = 1;
@@ -2037,7 +2160,9 @@ private:
         vk_.cmdBeginRenderPass(cmd, &rpbi, VK_SUBPASS_CONTENTS_INLINE);
         vk_.cmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
         vk_.cmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe_layout_, 0, 1, &ds, 0, nullptr);
-        vk_.cmdPushConstants(cmd, pipe_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PushConstantsData), &pc);
+        vk_.cmdPushConstants(cmd, pipe_layout_,
+                             VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                             0, sizeof(PushConstantsData), &pc);
         VkViewport vp{ 0.0f, 0.0f, static_cast<float>(dst.w), static_cast<float>(dst.h), 0.0f, 1.0f };
         VkRect2D sc{ {0, 0}, {dst.w, dst.h} };
         vk_.cmdSetViewport(cmd, 0, 1, &vp);
@@ -2140,8 +2265,15 @@ private:
     }
 
     bool ensure_raw_images_locked(uint32_t w, uint32_t h) {
-        return ensure_offscreen_locked(raw_targets_[0], w, h) &&
-               ensure_offscreen_locked(raw_targets_[1], w, h);
+        // Fixed >= 320x480 input image capacity: avoids vkDeviceWaitIdle and reallocation on H32<->H40 / interlaced switches
+        const uint32_t cap_w = std::max(320u, w);
+        const uint32_t cap_h = std::max(480u, h);
+        if (raw_targets_[0].img && raw_targets_[1].img &&
+            raw_targets_[0].w >= cap_w && raw_targets_[0].h >= cap_h) {
+            return true;
+        }
+        return ensure_offscreen_locked(raw_targets_[0], cap_w, cap_h) &&
+               ensure_offscreen_locked(raw_targets_[1], cap_w, cap_h);
     }
 
     bool ensure_fsr_targets_locked(uint32_t st_w, uint32_t st_h, bool need_history) {
@@ -2453,6 +2585,7 @@ private:
             destroy_offscreen_locked(fsr_rcas_target_);
             destroy_offscreen_locked(depth_target_);
             destroy_offscreen_locked(shader_out_target_);
+            destroy_offscreen_locked(libra_src_target_);
 
             auto dp = [&](VkPipeline& p) {
                 if (p && vk_.destroyPipeline) { vk_.destroyPipeline(device_, p, nullptr); p = VK_NULL_HANDLE; }
@@ -2510,6 +2643,7 @@ private:
     uint32_t vendor_id_ = 0;
     uint32_t device_id_ = 0;
     uint32_t driver_ver_ = 0;
+    uint32_t device_api_ver_raw_ = VK_API_VERSION_1_0;
 
     VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
     VkFormat swap_format_ = VK_FORMAT_R8G8B8A8_UNORM;
@@ -2550,6 +2684,7 @@ private:
     OffscreenTarget fsr_rcas_target_{};
     OffscreenTarget depth_target_{};
     OffscreenTarget shader_out_target_{};
+    OffscreenTarget libra_src_target_{};
 
     std::vector<uint32_t> raw_mirror_[2];
     bool raw_valid_[2] = {false, false};
@@ -2571,6 +2706,7 @@ private:
     VkSurfaceTransformFlagBitsKHR swap_current_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     std::string device_api_ver_;
     std::string instance_api_ver_;
+    std::unordered_map<std::string, ProbeCacheEntry> probe_cache_;
 };
 
 static VulkanRenderer g_vk;
@@ -2610,9 +2746,10 @@ bool vk_render(const uint32_t* rgba, int w, int h,
                int vp_x, int vp_y, int vp_w, int vp_h,
                int display_mode, int rotation_deg,
                float ghosting, float cc_strength,
-               bool is_grayscale, bool integer_scaling) {
+               bool is_grayscale, bool integer_scaling,
+               int cc_mode = 0, float target_fps = 59.9227f) {
     return g_vk.render(rgba, w, h, vp_x, vp_y, vp_w, vp_h, display_mode, rotation_deg,
-                       ghosting, cc_strength, is_grayscale, integer_scaling);
+                       ghosting, cc_strength, is_grayscale, integer_scaling, cc_mode, target_fps);
 }
 
 void vk_destroy() { g_vk.destroy(); }

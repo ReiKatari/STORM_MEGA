@@ -18,17 +18,17 @@ namespace StormMega.UI.Views.Bento;
 
 public class CollectorTableView : Border
 {
-    private const string WideColumns = "70,*,90,80,90,95,85,125";
-    private const string NarrowColumns = "66,*,76,0,76,0,0,108";
+    private const string WideColumns = "82,*,84,78,80,88,74,116";
+    private const string NarrowColumns = "78,*,76,0,74,0,0,108";
 
     private readonly Grid _header;
     private readonly StackPanel _rowsStack;
     private readonly List<Border> _headerCells = [];
     private readonly List<TextBlock> _headerTexts = [];
-    private readonly List<(GbcaRomRecord Rom, Grid Row, List<Border> AllCells, List<TextBlock> BodyTexts, List<Control> SecondaryCols)> _rows = [];
+    private readonly List<(MegaRomRecord Rom, Grid Row, List<Border> AllCells, List<TextBlock> BodyTexts, List<Control> SecondaryCols)> _rows = [];
     private bool _isNarrow;
 
-    public Func<IReadOnlyList<GbcaRomRecord>>? CustomRomProvider { get; set; }
+    public Func<IReadOnlyList<MegaRomRecord>>? CustomRomProvider { get; set; }
 
     public CollectorTableView()
     {
@@ -44,14 +44,14 @@ public class CollectorTableView : Border
             ColumnDefinitions = new ColumnDefinitions(WideColumns)
         };
 
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColPlatform"), 0));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColGameTitle"), 1));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColRegion"), 2));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColCode"), 3));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColSize"), 4));
+        _header.Children.Add(CreateHeaderCell(MegaLoc.T("ColPlatform"), 0));
+        _header.Children.Add(CreateHeaderCell(MegaLoc.T("ColGameTitle"), 1));
+        _header.Children.Add(CreateHeaderCell(MegaLoc.T("ColRegion"), 2));
+        _header.Children.Add(CreateHeaderCell(MegaLoc.T("ColCode"), 3));
+        _header.Children.Add(CreateHeaderCell(MegaLoc.T("ColSize"), 4));
         _header.Children.Add(CreateHeaderCell("CRC32", 5));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColPlays"), 6));
-        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColLastPlayed"), 7));
+        _header.Children.Add(CreateHeaderCell(MegaLoc.T("ColPlays"), 6));
+        _header.Children.Add(CreateHeaderCell(MegaLoc.T("ColLastPlayed"), 7));
         mainGrid.Children.Add(_header);
 
         _rowsStack = new StackPanel();
@@ -81,11 +81,11 @@ public class CollectorTableView : Border
         void OnLanguageChanged(string _) => ApplyLocalization();
         AttachedToVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            MegaLoc.LanguageChanged -= OnLanguageChanged;
+            MegaLoc.LanguageChanged += OnLanguageChanged;
             ApplyLocalization();
         };
-        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
+        DetachedFromVisualTree += (_, _) => MegaLoc.LanguageChanged -= OnLanguageChanged;
 
         StormMegaUiState.Instance.Library.LibraryChanged += () => Dispatcher.UIThread.Post(RefreshRows);
         StormMegaUiState.Instance.FilterChanged += RefreshRows;
@@ -147,7 +147,7 @@ public class CollectorTableView : Border
         }
     }
 
-    public void UpdateSelectionVisual(GbcaRomRecord? selected)
+    public void UpdateSelectionVisual(MegaRomRecord? selected)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
@@ -171,14 +171,14 @@ public class CollectorTableView : Border
         }
         if (_headerTexts.Count >= 8)
         {
-            _headerTexts[0].Text = GbcaLoc.T("ColPlatform");
-            _headerTexts[1].Text = GbcaLoc.T("ColGameTitle");
-            _headerTexts[2].Text = GbcaLoc.T("ColRegion");
-            _headerTexts[3].Text = GbcaLoc.T("ColCode");
-            _headerTexts[4].Text = GbcaLoc.T("ColSize");
+            _headerTexts[0].Text = MegaLoc.T("ColPlatform");
+            _headerTexts[1].Text = MegaLoc.T("ColGameTitle");
+            _headerTexts[2].Text = MegaLoc.T("ColRegion");
+            _headerTexts[3].Text = MegaLoc.T("ColCode");
+            _headerTexts[4].Text = MegaLoc.T("ColSize");
             _headerTexts[5].Text = "CRC32";
-            _headerTexts[6].Text = GbcaLoc.T("ColPlays");
-            _headerTexts[7].Text = GbcaLoc.T("ColLastPlayed");
+            _headerTexts[6].Text = MegaLoc.T("ColPlays");
+            _headerTexts[7].Text = MegaLoc.T("ColLastPlayed");
         }
         RefreshRows();
     }
@@ -232,7 +232,7 @@ public class CollectorTableView : Border
             row.Children.Add(platCell);
 
             row.Children.Add(CreateDataCell(rom.GetDisplayTitle(), 1, subtle, bodyText, allCells, bodyTexts, bold: true));
-            row.Children.Add(CreateDataCell(GbcaLoc.LocalizeRegion(rom.RegionBadgeCode), 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
+            row.Children.Add(CreateDataCell(MegaLoc.LocalizeRegion(rom.RegionBadgeCode), 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
 
             var codeCell = CreateDataCell(string.IsNullOrWhiteSpace(rom.GameCode) ? "-" : rom.GameCode, 3, subtle, bodyText, allCells, bodyTexts);
             codeCell.IsVisible = !_isNarrow;
@@ -251,7 +251,39 @@ public class CollectorTableView : Border
             secCols.Add(playCell);
             row.Children.Add(playCell);
 
-            row.Children.Add(CreateDataCell(rom.LastPlayedUtc.HasValue ? $"{rom.LastPlayedUtc.Value.ToLocalTime():dd.MM.yyyy HH:mm}" : "-", 7, subtle, bodyText, allCells, bodyTexts));
+            var lastCell = CreateDataCell(rom.LastPlayedUtc.HasValue ? $"{rom.LastPlayedUtc.Value.ToLocalTime():dd.MM.yyyy HH:mm}" : "-", 7, subtle, bodyText, allCells, bodyTexts);
+            if (lastCell.Child is TextBlock lastTb)
+            {
+                var cellGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 4 };
+                lastCell.Child = null;
+                cellGrid.Children.Add(lastTb);
+                var rowMoreBtn = new Border
+                {
+                    Width = 22,
+                    Height = 22,
+                    CornerRadius = new CornerRadius(5),
+                    Background = Brushes.Transparent,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = "⋮",
+                        FontSize = 13,
+                        FontWeight = FontWeight.Bold,
+                        Foreground = bodyText,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                };
+                rowMoreBtn.PointerPressed += (_, e) =>
+                {
+                    e.Handled = true;
+                    BentoRomCard.ShowRomContextFlyout(rowMoreBtn, rom);
+                };
+                cellGrid.Children.Add(rowMoreBtn);
+                Grid.SetColumn(rowMoreBtn, 1);
+                lastCell.Child = cellGrid;
+            }
+            row.Children.Add(lastCell);
 
             row.PointerEntered += (_, _) =>
             {
@@ -267,10 +299,15 @@ public class CollectorTableView : Border
                     row.Background = Brushes.Transparent;
                 }
             };
-            row.PointerPressed += (_, _) =>
+            row.PointerPressed += (_, e) =>
             {
                 AuroraTactileFeedbackService.Instance.PlayClick();
                 StormMegaUiState.Instance.SelectRom(rom);
+                if (e.GetCurrentPoint(row).Properties.IsRightButtonPressed)
+                {
+                    e.Handled = true;
+                    BentoRomCard.ShowRomContextFlyout(row, rom);
+                }
             };
             row.DoubleTapped += (_, _) => StormMegaUiState.Instance.StartEmulation(rom);
 
