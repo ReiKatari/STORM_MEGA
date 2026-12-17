@@ -100,6 +100,7 @@ class EmulatorFramePacer {
         thermalThrottle: Boolean,
         frameGenEnabled: Boolean,
         choreographer: Choreographer?,
+        useVulkan: Boolean = false,
     ) {
         val effMult = when {
             slowMotion -> 0.5f
@@ -107,7 +108,7 @@ class EmulatorFramePacer {
             else -> speedMultiplier.coerceIn(0.25f, 12f)
         }
         val targetStep = (stepNs.toDouble() / effMult.toDouble()).toLong().coerceIn(1_500_000L, 60_000_000L)
-        val canUseVsync = !slowMotion &&
+        val canUseVsync = !useVulkan && !slowMotion &&
             !thermalThrottle &&
             !frameGenEnabled &&
             effMult in 0.98f..1.02f &&

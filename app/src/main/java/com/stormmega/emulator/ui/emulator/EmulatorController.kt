@@ -93,6 +93,7 @@ class EmulatorController(
     @Volatile private var touchP2AuxMask = 0
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var rewindStepAccum = 0f
+    private var ffFrameAccum = 0f
     private val physicalKeyMasks = IntArray(4)
     private val physicalTurboMasks = IntArray(4)
     private val combinedMasksScratch = IntArray(4)
@@ -298,9 +299,15 @@ class EmulatorController(
                     NativeCore.nativeFlushRewindAudio(h)
                 }
             } else {
-                rewindStepAccum = 0f
-                NativeCore.nativeSetRewindActive(h, false)
-                NativeCore.nativeRunFrame(h)
+                rewindStepAccum = 0f; NativeCore.nativeSetRewindActive(h, false)
+                val ffSteps = if (fastForwardActiveState.value && !singleStep) {
+                    val spd = fastForwardSpeedState.floatValue
+                    if (spd <= 0f || spd >= 10f) 8 else {
+                        ffFrameAccum += spd.coerceIn(1.5f, 8.0f)
+                        ffFrameAccum.toInt().coerceIn(1, 8).also { ffFrameAccum -= it.toFloat() }
+                    }
+                } else { ffFrameAccum = 0f; 1 }
+                repeat(ffSteps) { NativeCore.nativeRunFrame(h) }
             }
 
                     // Track dynamic Sega resolution & NTSC/PAL timing switches
@@ -356,13 +363,14 @@ class EmulatorController(
                 }
 
                 if (!singleStep) {
-                    val speed = if (fastForwardActiveState.value) fastForwardSpeedState.floatValue else 1.0f
+                    val speed = if (fastForwardActiveState.value && (fastForwardSpeedState.floatValue <= 0f || fastForwardSpeedState.floatValue >= 10f)) 16.0f else 1.0f
                     framePacer.paceFrame(
                         speedMultiplier = speed,
                         slowMotion = slowMotionActiveState.value,
                         thermalThrottle = thermalThrottle,
                         frameGenEnabled = cfg.frameGenerationEnabled,
                         choreographer = choreographer,
+                        useVulkan = useVulkanState.value,
                     )
                 }
             }

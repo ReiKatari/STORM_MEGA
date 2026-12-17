@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.stormmega.emulator.data.MegaPrefs
 import com.stormmega.emulator.ui.common.stormHorizontalSafePadding
 import com.stormmega.emulator.ui.common.stormTopSystemBarPadding
+import com.stormmega.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormmega.emulator.ui.ra.RaChallengeOverlayStrip
 import com.stormmega.emulator.ui.ra.RaLeaderboardTrackerPill
 import com.stormmega.emulator.ui.ra.RaMeasuredPill
@@ -170,25 +171,24 @@ fun BoxScope.EmulatorFpsAndBanners(
         enter = fadeIn(),
         exit = fadeOut(),
         modifier = Modifier
-            .align(Alignment.TopCenter)
-            .stormTopSystemBarPadding()
+            .align(Alignment.BottomCenter)
+            .stormBottomSystemBarPadding()
             .stormHorizontalSafePadding()
-            .padding(top = 14.dp),
+            .padding(bottom = 22.dp, start = 16.dp, end = 16.dp),
     ) {
         if (!toastMessage.isNullOrBlank()) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xE80B101D))
-                    .border(1.dp, Color(0x8000E5FF), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xEB1D5FD6), Color(0xEB2563EB))))
+                    .border(1.5.dp, Color(0xCC60A5FA), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
             ) {
                 Text(
                     text = toastMessage,
                     color = Color.White,
-                    fontFamily = SpaceGrotesk,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
                 )
             }
         }

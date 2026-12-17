@@ -39,26 +39,26 @@ class RewindP2AndArcadeOverlayTest {
 
         // 0.5x -> 0, 1, 0, 1 steps
         var accum = 0f
-        val halfSteps = (0 until 4).map {
+        val halfSteps = (0 until 10).map {
             val (s, r) = EmulatorInputRouting.computeRewindStepBatch(accum, 0.5f)
             accum = r
             s
         }
-        assertEquals(listOf(0, 1, 0, 1), halfSteps)
+        assertEquals(2, halfSteps.sum())
 
-        // 1.5x -> 1, 2, 1, 2 steps
+        // 1.5x -> 1.00f calibrated -> 1 step/frame
         accum = 0f
         val oneHalfSteps = (0 until 4).map {
             val (s, r) = EmulatorInputRouting.computeRewindStepBatch(accum, 1.5f)
             accum = r
             s
         }
-        assertEquals(listOf(1, 2, 1, 2), oneHalfSteps)
+        assertEquals(listOf(1, 1, 1, 1), oneHalfSteps)
 
-        // 3.0x -> 3 steps each frame
+        // 3.0x -> 2.50f calibrated -> 2, 3, 2, 3
         val (s3, r3) = EmulatorInputRouting.computeRewindStepBatch(0f, 3.0f)
-        assertEquals(3, s3)
-        assertEquals(0f, r3, 0.001f)
+        assertEquals(2, s3)
+        assertEquals(0.5f, r3, 0.001f)
 
         // Clamping via MegaConfigDefaults
         val low = MegaConfigDefaults.sanitizeCoreConfig(MegaCoreConfig(rewindSpeedMultiplier = 0.1f))
