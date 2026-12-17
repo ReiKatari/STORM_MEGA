@@ -230,6 +230,21 @@ class EmulatorInputBridge(
                 onPlayerMaskChanged(i, 0, 0)
             }
         }
+        val pinnedByDesc = HashMap<String, Int>()
+        for (slot in 0 until 4) {
+            val d = MegaGamepadPortPrefs.getPlayerDeviceDescriptor(context, slot)
+            if (d.isNotBlank() && !pinnedByDesc.containsKey(d)) pinnedByDesc[d] = slot
+        }
+        if (pinnedByDesc.isNotEmpty()) {
+            for (id in connectedIds) {
+                val desc = im.getInputDevice(id)?.descriptor.orEmpty()
+                val pinned = pinnedByDesc[desc]
+                if (pinned != null && pinned in 0 until 4) {
+                    for (k in 0 until 4) if (playerDeviceIds[k] == id) playerDeviceIds[k] = -1
+                    playerDeviceIds[pinned] = id
+                }
+            }
+        }
         for (id in connectedIds) {
             assignPlayerSlot(id)
         }

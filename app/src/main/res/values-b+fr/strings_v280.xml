@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">Diriger les commandes tactiles vers le Joueur 1 ou 2</string>
     <string name="overlay_left_mode_arcade_lever">Levier arcade 8 directions</string>
     <string name="overlay_left_mode_arcade_floating">Stick flottant invisible</string>
+    <string name="input_assigned_controller">Manette attribuée</string>
 </resources>

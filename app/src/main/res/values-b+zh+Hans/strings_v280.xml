@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">将屏幕按键路由到玩家 1 或玩家 2</string>
     <string name="overlay_left_mode_arcade_lever">8向街机摇杆</string>
     <string name="overlay_left_mode_arcade_floating">隐藏浮动摇杆</string>
+    <string name="input_assigned_controller">已分配手柄</string>
 </resources>

@@ -102,6 +102,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
     private bool _rsQuickLoadLatch;
     private float _fastForwardMult = 1.0f;
     private float _rewindSpeedMult = 1.0f;
+    private volatile int _rewindInterval = 1;
     private float _rewindStepAccum;
     private bool _fastForwardActive;
     private volatile bool _muteAudioOnFastForward;
@@ -324,6 +325,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
             ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
             : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
         _rewindSpeedMult = Math.Clamp(settings.RewindSpeedMultiplier, 0.5f, 4.0f);
+        _rewindInterval = Math.Clamp(settings.RewindInterval <= 0 ? 1 : settings.RewindInterval, 1, 8);
     }
 
     public bool LoadAndStartRom(
@@ -997,10 +999,12 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
                         NativeCoreBindings.storm_mega_flush_rewind_audio(_ctx);
                         _audioOut.ResetQueue();
                     }
-                    _rewindStepAccum += Math.Clamp(_rewindSpeedMult, 0.5f, 4.0f);
+                    _rewindStepAccum += Math.Clamp(_rewindSpeedMult, 0.5f, 4.0f) / Math.Max(1, _rewindInterval);
+                    int wantedSteps = 0;
                     bool steppedAny = false;
-                    while (_rewindStepAccum >= 1.0f)
+                    while (_rewindStepAccum >= 1.0f && wantedSteps < 4)
                     {
+                        wantedSteps++;
                         _rewindStepAccum -= 1.0f;
                         if (NativeCoreBindings.storm_mega_rewind_step(_ctx) == 0)
                         {
@@ -1020,7 +1024,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
                     _lastRumble = 0f;
                     _gamepad.SetRumble(0f);
                     rwAvail = NativeCoreBindings.storm_mega_rewind_available_frames(_ctx);
-                    if ((!steppedAny || rwAvail <= 0) && _rewindLatchedActive)
+                    if (((wantedSteps > 0 && !steppedAny) || rwAvail <= 0) && _rewindLatchedActive)
                     {
                         _rewindLatchedActive = false;
                         _rewindStepAccum = 0f;

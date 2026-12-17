@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">Direcionar controles na tela para Jogador 1 ou 2</string>
     <string name="overlay_left_mode_arcade_lever">Alavanca arcade 8 direções</string>
     <string name="overlay_left_mode_arcade_floating">Stick flutuante invisível</string>
+    <string name="input_assigned_controller">Controle atribuído</string>
 </resources>

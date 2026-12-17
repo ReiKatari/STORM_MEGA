@@ -40,7 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.FocusRequester
 import com.stormmega.emulator.R
+import com.stormmega.emulator.ui.common.StormRequestInitialFocus
+import com.stormmega.emulator.ui.common.stormGamepadTextField
 import com.stormmega.emulator.model.CheatItem
 import com.stormmega.emulator.ui.common.StormDsDialogScaffold
 import com.stormmega.emulator.ui.common.StormDsSwitch
@@ -107,6 +110,9 @@ internal fun PauseCheatsDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                val nameFocus = remember { FocusRequester() }
+                val codeFocus = remember { FocusRequester() }
+                StormRequestInitialFocus(nameFocus)
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = { nameInput = it },
@@ -118,7 +124,7 @@ internal fun PauseCheatsDialog(
                         unfocusedBorderColor = colors.line,
                         cursorColor = colors.green,
                     ),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).stormGamepadTextField(nameFocus, singleLine = true),
                 )
                 OutlinedTextField(
                     value = codeInput,
@@ -131,7 +137,7 @@ internal fun PauseCheatsDialog(
                         unfocusedBorderColor = colors.line,
                         cursorColor = colors.green,
                     ),
-                    modifier = Modifier.weight(1.2f),
+                    modifier = Modifier.weight(1.2f).stormGamepadTextField(codeFocus, singleLine = true),
                 )
                 val addSrc = remember { MutableInteractionSource() }
                 Box(

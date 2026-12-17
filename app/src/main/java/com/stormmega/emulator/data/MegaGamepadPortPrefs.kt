@@ -65,6 +65,48 @@ object MegaGamepadPortPrefs {
         edit.apply()
     }
 
+    fun getPlayerDeviceDescriptor(context: Context, playerIndex: Int): String {
+        val clamped = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        return prefs(context).getString("gamepad_device_desc_p${clamped + 1}", "") ?: ""
+    }
+
+    fun setPlayerDeviceDescriptor(context: Context, playerIndex: Int, descriptor: String) {
+        val clamped = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        val clean = descriptor.trim()
+        val edit = prefs(context).edit()
+        if (clean.isNotEmpty()) {
+            for (other in 0 until MAX_PLAYERS) {
+                if (other != clamped && getPlayerDeviceDescriptor(context, other) == clean) {
+                    edit.putString("gamepad_device_desc_p${other + 1}", "")
+                }
+            }
+        }
+        edit.putString("gamepad_device_desc_p${clamped + 1}", clean).apply()
+    }
+
+    fun getPlayerTurboRateHz(context: Context, playerIndex: Int): Int {
+        val clamped = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        if (clamped == 0) return MegaPrefs.coreConfigState.value.turboRateHz.coerceIn(5, 30)
+        return prefs(context).getInt("gamepad_turbo_hz_p${clamped + 1}", 15).coerceIn(5, 30)
+    }
+
+    fun setPlayerTurboRateHz(context: Context, playerIndex: Int, hz: Int) {
+        val clamped = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        val v = hz.coerceIn(5, 30)
+        if (clamped == 0) MegaPrefs.updateCoreConfig { it.copy(turboRateHz = v) }
+        else prefs(context).edit().putInt("gamepad_turbo_hz_p${clamped + 1}", v).apply()
+    }
+
+    fun isPlayerVibrationEnabled(context: Context, playerIndex: Int): Boolean {
+        val clamped = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        return prefs(context).getBoolean("gamepad_vibration_p${clamped + 1}", true)
+    }
+
+    fun setPlayerVibrationEnabled(context: Context, playerIndex: Int, enabled: Boolean) {
+        val clamped = playerIndex.coerceIn(0, MAX_PLAYERS - 1)
+        prefs(context).edit().putBoolean("gamepad_vibration_p${clamped + 1}", enabled).apply()
+    }
+
     fun swapPlayer1AndPlayer2(context: Context) {
         val p1Codes = PhysicalAction.entries.map { getPlayerKeyCodeForAction(context, 0, it) }
         val p2Codes = PhysicalAction.entries.map { getPlayerKeyCodeForAction(context, 1, it) }

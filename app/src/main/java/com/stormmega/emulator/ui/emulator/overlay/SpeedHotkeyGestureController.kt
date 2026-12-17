@@ -10,7 +10,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.withTimeoutOrNull
 
 const val SPEED_HOLD_THRESHOLD_MS = 260L
-const val SPEED_DOUBLE_TAP_WINDOW_MS = 280L
+const val SPEED_DOUBLE_TAP_WINDOW_MS = 450L
 
 /**
  * Unified 3-gesture state machine for Fast-Forward & Rewind speed hotkeys (Rule 27):

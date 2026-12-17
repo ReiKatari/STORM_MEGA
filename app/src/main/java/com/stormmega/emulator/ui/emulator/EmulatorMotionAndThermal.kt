@@ -6,6 +6,8 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import ru.stormgames.mega.NativeCore
 
@@ -18,6 +20,7 @@ class EmulatorMotionAndThermal(
 ) : SensorEventListener {
 
     private var sensorManager: SensorManager? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var gyroRegistered = false
     private var smoothTiltX = 0f
     private var smoothTiltY = 0f
@@ -53,7 +56,8 @@ class EmulatorMotionAndThermal(
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
         powerManager = pm
         val listener = PowerManager.OnThermalStatusChangedListener { status ->
-            onThermalThrottleChanged(status >= PowerManager.THERMAL_STATUS_MODERATE)
+            val throttled = status >= PowerManager.THERMAL_STATUS_MODERATE
+            mainHandler.post { onThermalThrottleChanged(throttled) }
         }
         runCatching {
             pm.addThermalStatusListener(listener)

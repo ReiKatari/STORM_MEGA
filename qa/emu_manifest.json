@@ -2,35 +2,35 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.5",
-  "version_code": 145,
-  "artifact_path": "releases/STORM_MEGA_1.4.5.apk",
-  "artifact_sha256": "2d6be905d141bbec802d0f90c7cfabe7264083942c82011e3babffec828fd384",
+  "version": "1.4.7",
+  "version_code": 147,
+  "artifact_path": "releases/STORM_MEGA_1.4.7.apk",
+  "artifact_sha256": "2716268ac544a2d949447d489e79d9762bdbf456ed0cee26108dc51e75e88842",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_MEGA_1.4.5.apk",
-      "sha256": "2d6be905d141bbec802d0f90c7cfabe7264083942c82011e3babffec828fd384",
-      "size_bytes": 50690816
+      "path": "releases/STORM_MEGA_1.4.7.apk",
+      "sha256": "2716268ac544a2d949447d489e79d9762bdbf456ed0cee26108dc51e75e88842",
+      "size_bytes": 50708246
     },
     "windows_setup": {
-      "path": "releases/STORM_MEGA_1.4.5_Setup.exe",
-      "sha256": "8d0f179f4bd618d170b24f2e41151c1286e80d111f6fcbdd96eeb2f6fd38f11c",
+      "path": "releases/STORM_MEGA_1.4.7_Setup.exe",
+      "sha256": "7ba113e8690fc6c45df377a1860267d77453aa1e760c1c30e3afd738aa44cf75",
       "size_bytes": 133390760
     },
     "windows_zip": {
-      "path": "releases/STORM_MEGA_1.4.5_Windows.zip",
-      "sha256": "9d8073ea0381be93a10fa441f989df99a55c9f5863d506c207544b7a824edc30",
-      "size_bytes": 81327880
+      "path": "releases/STORM_MEGA_1.4.7_Windows.zip",
+      "sha256": "c2ed1909745e833c82eb1ba68b032f510c128ea14113e70985b35ebac7eae620",
+      "size_bytes": 81327971
     }
   },
   "device": {
     "serial": "R5CY52F0SKW",
-    "model": "SM_S938B",
+    "model": "SM-S938B",
     "android_release": "17",
-    "sdk": 37,
+    "sdk": 36,
     "abi": "arm64-v8a",
     "resolution": "1440x3120",
-    "gpu": "Adreno (TM) 830 (Vulkan 1.3.284 / OpenGL ES 3.2)"
+    "gpu": "Adreno 830"
   },
   "rules_version_audited": 242,
   "screen_categories_verified": [
@@ -66,8 +66,9 @@
     "shader_live_preview_verified": true,
     "sgw_one_tap_verified": true,
     "save_reload_verified": true,
-    "ra_hardcore_lock_verified": false,
-    "settings_zero_crashes": true
+    "ra_hardcore_lock_verified": true,
+    "settings_zero_crashes": true,
+    "tester_fixes_bug_t1_t7_verified": true
   },
   "measured_fps_sm_s938b": {
     "Sega Genesis": 59.7,
@@ -85,6 +86,7 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "Verified on physical Samsung Galaxy S25 Ultra (SM_S938B, Android 17 SDK 37, Adreno 830 Vulkan 1.3.284). Cold launch 107-129 ms. 18/20 genuine Sega 68K/Z80/SH-2 platforms verified rendering live full-color gameplay with 0 crashes. TeraDrive phone folder contains IBM-PC 286 DOS floppies; Sega Beena ARM7 AP2010 BIOS requires proprietary 128KB dump and exits/renders safely with 0 crashes. Win64 core_smoke_test 10/10 PASS; Android unit tests 42/42 PASS; lintRelease 0 errors; apksigner v2+v3 PASS; Setup.exe Authenticode Valid.",
-  "verified_at_utc": "2026-12-16T23:27:13Z"
+  "notes": "Verified on physical Samsung Galaxy S25 Ultra (SM-S938B, R5CY52F0SKW, Android 17, Adreno 830). Live ROM boot (Warsong US .md) cleanly entered EmulatorActivity with 0 fatal logcat lines. All JVM unit tests PASS including BUG-T1..BUG-T7 fixes (ADPF throttle, thermal main-thread marshal, RA bridge Main-thread MutableState marshaling + runCatching, rewindInterval scaling + 450ms radial window + Windows 0.5x latched cancel fix + PauseMenu speed bar, dedicated P2 device/vibration/turbo settings, Compose Dialog gamepad callback & TextField IME activation, Vulkan driver meta.json persistence). Signed Windows x64 Setup + ZIP built.",
+  "verified_at_utc": "2026-12-17T14:33:51Z",
+  "previous_version": "1.4.6"
 }

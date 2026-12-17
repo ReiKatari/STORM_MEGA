@@ -156,8 +156,11 @@ class EmulatorActivity : ComponentActivity() {
             context = this,
             customVulkanDriverPath = cfg.customVulkanDriverPath,
             onVulkanFallbackToGles = {
-                controller.useVulkanState.value = false
-                controller.showToast(getString(R.string.vid_vk_not_supported))
+                runOnUiThread {
+                    controller.useVulkanState.value = false
+                    surfaceBridge.glView?.let { gl -> gl.post { runCatching { gl.onResume() }; runCatching { gl.requestRender() } } }
+                    controller.showToast(getString(R.string.vid_vk_not_supported))
+                }
             },
             onCustomDriverReverted = {
                 MegaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
@@ -342,7 +345,7 @@ class EmulatorActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppThemeManager.applyImmersiveFullscreen(this)
-        if (::surfaceBridge.isInitialized) surfaceBridge.glView?.onResume()
+        if (::surfaceBridge.isInitialized) surfaceBridge.glView?.let { gl -> gl.post { runCatching { gl.onResume() } } }
         if (::inputBridge.isInitialized) inputBridge.rebuildFastInputCache()
         if (::controller.isInitialized) controller.onActivityResume()
         if (::motionAndThermal.isInitialized) {

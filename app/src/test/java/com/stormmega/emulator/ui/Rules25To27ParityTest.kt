@@ -135,7 +135,7 @@ class Rules25To27ParityTest {
     @Test
     fun rule27UnifiedSpeedGestureControllerHandlesTapHoldAndDoubleTap() {
         assertEquals(260L, SPEED_HOLD_THRESHOLD_MS)
-        assertEquals(280L, SPEED_DOUBLE_TAP_WINDOW_MS)
+        assertEquals(450L, SPEED_DOUBLE_TAP_WINDOW_MS)
         assertEquals(listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f), STORM_FF_SPEED_PRESETS)
         assertEquals(listOf(0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f), STORM_RW_SPEED_PRESETS)
 
@@ -150,18 +150,18 @@ class Rules25To27ParityTest {
         assertTrue(active)
         assertEquals(0, radialOpens)
 
-        // 2. Second tap after > 280ms toggles ON -> OFF (not double-tap)
-        ctrl.onPointerDown(450L, active, { active = it }, { radialOpens++ })
-        ctrl.onPointerUp(520L, { active = it }, { radialDragEnds++ })
+        // 2. Second tap after > 450ms toggles ON -> OFF (not double-tap)
+        ctrl.onPointerDown(700L, active, { active = it }, { radialOpens++ })
+        ctrl.onPointerUp(770L, { active = it }, { radialDragEnds++ })
         assertFalse(active)
         assertEquals(0, radialOpens)
 
         // 3. Hold (>= 260ms) activates momentarily and turns OFF on release without opening radial
-        ctrl.onPointerDown(1000L, active, { active = it }, { radialOpens++ })
+        ctrl.onPointerDown(1300L, active, { active = it }, { radialOpens++ })
         assertTrue(ctrl.onHoldThresholdElapsed { active = it })
         assertTrue(active)
         assertEquals(0, radialOpens)
-        ctrl.onPointerUp(1500L, { active = it }, { radialDragEnds++ })
+        ctrl.onPointerUp(1800L, { active = it }, { radialDragEnds++ })
         assertFalse(active)
         assertEquals(0, radialOpens)
 

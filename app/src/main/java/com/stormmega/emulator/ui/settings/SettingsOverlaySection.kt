@@ -60,7 +60,7 @@ internal fun SettingsOverlaySection(
     onOpenSkinPicker: (ConsoleSystem) -> Unit,
     onOpenBezelPicker: (ConsoleSystem) -> Unit,
     onOpenOverlayPicker: (ConsoleSystem) -> Unit,
-    onOpenGamepadPage: () -> Unit,
+    onOpenGamepadPage: (Int) -> Unit,
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -73,10 +73,16 @@ internal fun SettingsOverlaySection(
 
     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
     StormDsPreferenceCard(
-        title = stringResource(R.string.ctrl_gamepad),
+        title = "${stringResource(R.string.ctrl_gamepad)} - ${stringResource(R.string.player_1)}",
         summary = stringResource(R.string.ctrl_gamepad_sub),
         icon = Icons.Filled.Gamepad,
-        onClick = onOpenGamepadPage,
+        onClick = { onOpenGamepadPage(0) },
+    )
+    StormDsPreferenceCard(
+        title = "${stringResource(R.string.ctrl_gamepad)} - ${stringResource(R.string.player_2)}",
+        summary = stringResource(R.string.ctrl_gamepad_sub),
+        icon = Icons.Filled.Gamepad,
+        onClick = { onOpenGamepadPage(1) },
     )
 
     StormDsPreferenceCategory(stringResource(R.string.ctrl_select_console))

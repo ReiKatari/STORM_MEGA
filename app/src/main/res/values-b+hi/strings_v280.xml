@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">ऑन-स्क्रीन नियंत्रण खिलाड़ी 1 या 2 पर भेजें</string>
     <string name="overlay_left_mode_arcade_lever">8-दिशा आर्केड लीवर</string>
     <string name="overlay_left_mode_arcade_floating">अदृश्य फ़्लोटिंग स्टिक</string>
+    <string name="input_assigned_controller">नियत नियंत्रक</string>
 </resources>

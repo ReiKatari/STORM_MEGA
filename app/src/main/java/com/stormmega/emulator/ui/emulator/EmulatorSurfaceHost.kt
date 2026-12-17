@@ -265,7 +265,7 @@ class EmulatorSurfaceBridge(
         }
         if (ok) {
             vkFailures.set(0)
-        } else if (vkFailures.incrementAndGet() >= 20) {
+        } else if (vkFailures.incrementAndGet() >= 45) {
             vulkanReady.set(false)
             onVulkanFallbackToGles()
         }

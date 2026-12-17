@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">Направлять экранное управление на Игрока 1 или Игрока 2</string>
     <string name="overlay_left_mode_arcade_lever">8-поз. аркадный рычаг</string>
     <string name="overlay_left_mode_arcade_floating">Невидимый плавающий стик</string>
+    <string name="input_assigned_controller">Назначенный контроллер</string>
 </resources>

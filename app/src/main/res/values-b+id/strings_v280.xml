@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">Arahkan tombol layar ke Pemain 1 atau Pemain 2</string>
     <string name="overlay_left_mode_arcade_lever">Tuas Arkade 8 Arah</string>
     <string name="overlay_left_mode_arcade_floating">Stick Melayang Tak Terlihat</string>
+    <string name="input_assigned_controller">Pengontrol yang ditetapkan</string>
 </resources>

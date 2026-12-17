@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">Route on-screen controls to Player 1 or Player 2</string>
     <string name="overlay_left_mode_arcade_lever">8-Way Arcade Lever</string>
     <string name="overlay_left_mode_arcade_floating">Invisible Floating Stick</string>
+    <string name="input_assigned_controller">Assigned controller</string>
 </resources>

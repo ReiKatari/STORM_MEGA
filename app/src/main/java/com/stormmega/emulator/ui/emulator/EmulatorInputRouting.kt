@@ -5,8 +5,12 @@ package com.stormmega.emulator.ui.emulator
  */
 internal object EmulatorInputRouting {
 
-    fun computeRewindStepBatch(accum: Float, speedMultiplier: Float): Pair<Int, Float> {
-        var rem = accum + speedMultiplier.coerceIn(0.5f, 4.0f)
+    fun computeRewindStepBatch(
+        accum: Float,
+        speedMultiplier: Float,
+        rewindInterval: Int = 1,
+    ): Pair<Int, Float> {
+        var rem = accum + (speedMultiplier.coerceIn(0.5f, 4.0f) / rewindInterval.coerceIn(1, 8).toFloat())
         var steps = 0
         while (rem >= 1.0f) {
             steps++

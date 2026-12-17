@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">Invia i comandi su schermo al Giocatore 1 o 2</string>
     <string name="overlay_left_mode_arcade_lever">Leva arcade a 8 vie</string>
     <string name="overlay_left_mode_arcade_floating">Stick fluttuante invisibile</string>
+    <string name="input_assigned_controller">Controller assegnato</string>
 </resources>

@@ -59,6 +59,9 @@ import com.stormmega.emulator.ui.theme.Manrope
 import com.stormmega.emulator.ui.theme.SpaceGrotesk
 import com.stormmega.emulator.ui.theme.WatermelonColors
 import com.stormmega.emulator.ui.theme.WatermelonMono
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.stormmega.emulator.ui.common.StormRequestInitialFocus
 import com.stormmega.emulator.ui.theme.watermelon
 import kotlinx.coroutines.launch
 
@@ -76,6 +79,8 @@ fun WatermelonAchievementList(
     val colors = watermelon
     val scope = rememberCoroutineScope()
 
+    val listInitialFocus = remember { FocusRequester() }
+    StormRequestInitialFocus(listInitialFocus, key = session.gameId)
     var selectedTypeFilter by rememberSaveable { mutableStateOf(RaTypeFilter.ALL) }
     var selectedStateFilter by rememberSaveable { mutableStateOf(RaStateFilter.ALL) }
     var missableOnly by rememberSaveable { mutableStateOf(false) }

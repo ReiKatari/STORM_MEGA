@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormmega.emulator.R
 import com.stormmega.emulator.data.MegaPrefs
+import com.stormmega.emulator.vulkandriver.VulkanDriverMetaHelper
 import com.stormmega.emulator.data.RetroAchievementsClient
 import com.stormmega.emulator.data.RetroArchShaderPreset
 import com.stormmega.emulator.model.ConsoleSystem
@@ -147,12 +148,12 @@ internal fun SettingsVideoSection(
         StormDsPreferenceCategory(stringResource(R.string.vid_vulkan_driver_cat))
         val installedDrivers = MegaPrefs.installedVulkanDriversState.value
         val activeDriverObj = cfg.customVulkanDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-            installedDrivers.firstOrNull { it.soPath == path }
+            VulkanDriverMetaHelper.findInstalledDriverByPath(path, installedDrivers)
         }
         val activeDriverSub = if (cfg.customVulkanDriverPath.isBlank()) {
             stringResource(R.string.vid_driver_active_system)
         } else {
-            val name = activeDriverObj?.displayName ?: File(cfg.customVulkanDriverPath).name
+            val name = activeDriverObj?.formattedDetailedLabel() ?: File(cfg.customVulkanDriverPath).name
             stringResource(R.string.vid_driver_active_custom_fmt, name)
         }
         StormDsPreferenceCard(

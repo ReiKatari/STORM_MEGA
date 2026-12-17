@@ -197,7 +197,7 @@ internal fun buildPauseQuickTiles(
     }
 
     val protectedKeys = setOf("qsave", "slots", "restart", "exit")
-    return all.filter { it.key in protectedKeys || it.key !in hiddenKeys }
+    return all.filter { it.key in protectedKeys || it.key !in hiddenKeys }.sortedBy { stormPauseTileCanonicalRank(it.key) }
 }
 
 @Composable
@@ -249,7 +249,7 @@ internal fun PauseTileCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .heightIn(min = 74.dp)
+            .height(78.dp)
             .alpha(if (item.enabled) 1f else 0.42f)
             .clip(shape)
             .background(if (item.active) accent.copy(alpha = 0.20f) else colors.surface2)
@@ -263,11 +263,13 @@ internal fun PauseTileCard(
             .padding(horizontal = 8.dp, vertical = 10.dp),
     ) {
         Box {
-            Icon(
-                imageVector = item.icon,
-                contentDescription = item.label,
-                tint = if (item.active || item.accent != null) accent else colors.text,
-                modifier = Modifier.size(22.dp),
+            StormPauseTileIcon(
+                tileKey = item.key,
+                fallback = item.icon,
+                destructive = item.key == "reset" || item.key == "exit",
+                locked = !item.enabled,
+                badgeSize = 32.dp,
+                iconSize = 18.dp,
             )
         }
         Spacer(Modifier.height(5.dp))

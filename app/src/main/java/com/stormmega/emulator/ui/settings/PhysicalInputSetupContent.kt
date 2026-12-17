@@ -276,6 +276,8 @@ fun PhysicalInputSetupContent(
         }
 
 
+        MegaPlayerPortExtraControls(activePlayer = activePlayer, refreshTick = refreshTick, onMutated = { refreshTick++ })
+
         val playerDeadzone = remember(refreshTick, activePlayer) {
             MegaGamepadPortPrefs.getPlayerDeadzonePercent(context, activePlayer)
         }

@@ -8,12 +8,12 @@ namespace StormMega.Core.Localization;
 public sealed record MegaLanguageInfo(string Code, string NativeName, string EnglishName);
 
 /// <summary>
-/// Complete 12-language localization dictionary for STORM MEGA 1.4.5.
+/// Complete 12-language localization dictionary for STORM MEGA 1.4.7.
 /// Enforces 100% key parity across all 12 languages, full words, and zero em-dashes.
 /// </summary>
 public static class MegaLoc
 {
-    public const string AppVersion = "1.4.5";
+    public const string AppVersion = "1.4.7";
 
     public static event Action<string>? LanguageChanged;
 

@@ -140,6 +140,7 @@ object MegaPrefs {
         applyAppLanguage(loaded.appLanguage)
 
         romFoldersState.value = MegaStorageHelper.loadRomFolders(prefs)
+        installedVulkanDriversState.value = MegaStorageHelper.loadInstalledVulkanDrivers(prefs)
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
         hiddenPauseTilesState.value = prefs.getStringSet("pause_menu_hidden_tiles", emptySet())?.toSet() ?: emptySet()
 
@@ -603,7 +604,7 @@ object MegaPrefs {
         if (!::prefs.isInitialized) emptyList() else installedVulkanDriversState.value
     fun saveInstalledVulkanDrivers(drivers: List<InstalledVulkanDriver>) {
         installedVulkanDriversState.value = drivers
-        if (::prefs.isInitialized) prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).apply()
+        if (::prefs.isInitialized) prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).commit()
     }
 
     fun getCloudFavoriteUris(): Set<String> =

@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ru.stormgames.mega.NativeCore
 
 /**
@@ -59,14 +60,14 @@ class EmulatorRaBridge(
             }.getOrNull().orEmpty()
             loadedHash = hash
             if (hash.isBlank()) {
-                isLoadingState.value = false
+                withContext(Dispatchers.Main) { isLoadingState.value = false }
                 return@launch
             }
             val session = runCatching { RetroAchievementsClient.lookupGameSession(hash) }.getOrNull()
-            isLoadingState.value = false
+            withContext(Dispatchers.Main) { isLoadingState.value = false }
             if (session == null) return@launch
 
-            sessionState.value = session
+            withContext(Dispatchers.Main) { sessionState.value = session }
             activateRuntime(session, wantHardcore)
             runCatching { RetroAchievementsClient.startSession(session.gameId, hash, wantHardcore) }
             showStartupBanner(session, wantHardcore)
@@ -108,18 +109,24 @@ class EmulatorRaBridge(
         pingJob?.cancel()
 
         pollJob = scope.launch(Dispatchers.IO) {
+            val events = ArrayList<String>(12)
             while (isActive) {
-                val h = handleProvider()
-                if (h != 0L) {
-                    var count = 0
-                    while (count++ < 12) {
-                        val evt = synchronized(coreLock) { NativeCore.raPollEvent(h) } ?: break
-                        handleEvent(evt, session)
-                    }
-                    if (MegaPrefs.isRaRichPresence()) {
-                        val rp = synchronized(coreLock) { NativeCore.raGetRichPresence(h) }
-                        if (rp.isNotBlank() && rp != richPresenceState.value) {
-                            richPresenceState.value = rp
+                runCatching {
+                    val h = handleProvider()
+                    if (h != 0L) {
+                        events.clear()
+                        var count = 0
+                        while (count++ < 12) {
+                            val evt = synchronized(coreLock) { NativeCore.raPollEvent(h) } ?: break
+                            events.add(evt)
+                        }
+                        val rp = if (MegaPrefs.isRaRichPresence()) synchronized(coreLock) { NativeCore.raGetRichPresence(h) } else ""
+                        if (events.isNotEmpty() || rp.isNotBlank()) {
+                            val snapshot = events.toList()
+                            withContext(Dispatchers.Main) {
+                                for (e in snapshot) handleEvent(e, session)
+                                if (rp.isNotBlank() && rp != richPresenceState.value) richPresenceState.value = rp
+                            }
                         }
                     }
                 }
@@ -130,11 +137,11 @@ class EmulatorRaBridge(
         pingJob = scope.launch(Dispatchers.IO) {
             while (isActive) {
                 delay(120_000L)
-                val hc = hardcoreActiveState.value
                 runCatching {
+                    val (hc, rp) = withContext(Dispatchers.Main) { hardcoreActiveState.value to richPresenceState.value }
                     RetroAchievementsClient.sendPing(
                         gameId = session.gameId,
-                        richPresence = richPresenceState.value,
+                        richPresence = rp,
                         gameHash = loadedHash,
                         hardcore = hc,
                     )

@@ -1,10 +1,10 @@
 package com.stormmega.emulator.ui.emulator
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.graphics.Bitmap
+import android.net.Uri
 import android.view.Choreographer
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,6 +91,7 @@ class EmulatorController(
     @Volatile private var touchKeyMask = 0
     @Volatile private var touchTurboMask = 0
     @Volatile private var touchP2AuxMask = 0
+    private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var rewindStepAccum = 0f
     private val physicalKeyMasks = IntArray(4)
     private val physicalTurboMasks = IntArray(4)
@@ -106,7 +107,6 @@ class EmulatorController(
     private var lastSramFlushMs = sessionStartMs
     private var turboFrameCounter = 0
     private var choreographer: Choreographer? = null
-    private val mainHandler = Handler(Looper.getMainLooper())
 
     fun attachChoreographer() {
         mainHandler.post { choreographer = runCatching { Choreographer.getInstance() }.getOrNull() }
@@ -277,7 +277,7 @@ class EmulatorController(
 
             if (rewindActiveState.value && !raBridge.hardcoreActiveState.value) {
                 NativeCore.nativeSetRewindActive(h, true)
-                val (steps, rem) = EmulatorInputRouting.computeRewindStepBatch(rewindStepAccum, rewindSpeedState.floatValue)
+                val (steps, rem) = EmulatorInputRouting.computeRewindStepBatch(rewindStepAccum, rewindSpeedState.floatValue, cfg.rewindInterval)
                 rewindStepAccum = rem
                 var bufferEmptied = NativeCore.nativeRewindAvailableFrames(h) <= 0
                 if (!bufferEmptied) {
@@ -293,7 +293,7 @@ class EmulatorController(
                 }
                 if (bufferEmptied) {
                     rewindStepAccum = 0f
-                    rewindActiveState.value = false
+                    mainHandler.post { rewindActiveState.value = false }
                     NativeCore.nativeSetRewindActive(h, false)
                     NativeCore.nativeFlushRewindAudio(h)
                 }
@@ -308,8 +308,8 @@ class EmulatorController(
                         val fps = NativeCore.nativeGetVideoInfo(h, wh)
                         if (fps > 15f) framePacer.updateNativeTimingFromFps(fps)
                         if (wh[0] > 0 && wh[1] > 0 && (wh[0] != nativeVideoWState.intValue || wh[1] != nativeVideoHState.intValue)) {
-                            nativeVideoWState.intValue = wh[0]
-                            nativeVideoHState.intValue = wh[1]
+                            val nw = wh[0]; val nh = wh[1]
+                            mainHandler.post { nativeVideoWState.intValue = nw; nativeVideoHState.intValue = nh }
                         }
                     }
                 }
@@ -332,12 +332,13 @@ class EmulatorController(
                 val nowNs = System.nanoTime()
                 if (nowNs - fpsWindowStart >= 500_000_000L) {
                     val secs = (nowNs - fpsWindowStart) / 1_000_000_000.0
-                    currentFpsState.floatValue = (fpsFrames / secs).toFloat()
-                    frameTimeMsState.floatValue = (frameTimeAccumNs / fpsFrames.coerceAtLeast(1)) / 1_000_000f
+                    val fpsNow = (fpsFrames / secs).toFloat()
+                    val ftNow = (frameTimeAccumNs / fpsFrames.coerceAtLeast(1)) / 1_000_000f
+                    val npNow = netplayBridge.latestStatus
+                    mainHandler.post { currentFpsState.floatValue = fpsNow; frameTimeMsState.floatValue = ftNow; netplayStatusState.value = npNow }
                     fpsFrames = 0
                     frameTimeAccumNs = 0L
                     fpsWindowStart = nowNs
-                    netplayStatusState.value = netplayBridge.latestStatus
                 }
 
                 // Periodic SRAM flush (every 15s) & MEGA-017 Periodic Auto-Save timer

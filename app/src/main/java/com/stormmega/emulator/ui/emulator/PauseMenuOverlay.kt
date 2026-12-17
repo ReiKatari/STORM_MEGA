@@ -57,7 +57,10 @@ import com.stormmega.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormmega.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormmega.emulator.ui.ra.GameAchievementsDialog
 import com.stormmega.emulator.ui.ra.RaSwitchToHardcoreConfirmDialog
+import com.stormmega.emulator.ui.emulator.overlay.STORM_RW_SPEED_PRESETS
+import com.stormmega.emulator.ui.emulator.overlay.formatRewindSpeedLabel
 import com.stormmega.emulator.ui.theme.SpaceGrotesk
+import com.stormmega.emulator.ui.theme.WatermelonMono
 import com.stormmega.emulator.ui.theme.watermelon
 import ru.stormgames.mega.NativeCore
 import java.util.UUID
@@ -182,6 +185,46 @@ fun PauseMenuOverlay(
                     onRequestExit = { confirmAction = PauseConfirmAction.EXIT },
                 )
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val ffPresets = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f)
+                    val curFf = controller.fastForwardSpeedState.floatValue
+                    val curRw = controller.rewindSpeedState.floatValue
+                    val ffSrc = remember { MutableInteractionSource() }; val rwSrc = remember { MutableInteractionSource() }
+                    Row(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)).stormTvFocusRing(ffSrc, shape = RoundedCornerShape(10.dp))
+                            .clickable(interactionSource = ffSrc, indication = null) {
+                                val idx = ffPresets.indexOfFirst { kotlin.math.abs(it - curFf) < 0.08f }
+                                val next = ffPresets[(idx + 1) % ffPresets.size]
+                                MegaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = next) }
+                                controller.fastForwardSpeedState.floatValue = next
+                                controller.applyConfigNow()
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.ff_speed_menu_title), color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(formatRewindSpeedLabel(curFf), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)).stormTvFocusRing(rwSrc, shape = RoundedCornerShape(10.dp))
+                            .clickable(interactionSource = rwSrc, indication = null) {
+                                val idx = STORM_RW_SPEED_PRESETS.indexOfFirst { kotlin.math.abs(it - curRw) < 0.08f }
+                                val next = STORM_RW_SPEED_PRESETS[(idx + 1) % STORM_RW_SPEED_PRESETS.size]
+                                MegaPrefs.updateCoreConfig { it.copy(rewindSpeedMultiplier = next) }
+                                controller.rewindSpeedState.floatValue = next
+                                controller.applyConfigNow()
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.rewind_speed_menu_title), color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(formatRewindSpeedLabel(curRw), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
                 // Responsive 3-column grid
                 tiles.chunked(3).forEach { rowTiles ->
                     Row(
@@ -194,32 +237,6 @@ fun PauseMenuOverlay(
                         repeat(3 - rowTiles.size) {
                             Spacer(Modifier.weight(1f))
                         }
-                    }
-                }
-
-                // Soft-patch button row when non-hardcore
-                if (!raHardcore) {
-                    val patchSrc = remember { MutableInteractionSource() }
-                    val shape = RoundedCornerShape(12.dp)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, shape)
-                            .stormTvFocusRing(patchSrc, shape = shape)
-                            .clickable(interactionSource = patchSrc, indication = null, onClick = onPickSoftPatch)
-                            .padding(vertical = 10.dp),
-                    ) {
-                        Text(
-                            text = "IPS / BPS / UPS Soft Patch",
-                            color = colors.text2,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
                     }
                 }
 

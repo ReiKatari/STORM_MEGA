@@ -177,4 +177,5 @@
     <string name="active_virtual_port_sub">터치 조작을 플레이어 1 또는 2로 전달</string>
     <string name="overlay_left_mode_arcade_lever">8방향 아케이드 레버</string>
     <string name="overlay_left_mode_arcade_floating">투명 플로팅 스틱</string>
+    <string name="input_assigned_controller">할당된 컨트롤러</string>
 </resources>

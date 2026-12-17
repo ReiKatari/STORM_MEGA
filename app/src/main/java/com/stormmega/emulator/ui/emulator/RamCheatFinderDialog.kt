@@ -39,7 +39,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.FocusRequester
 import com.stormmega.emulator.R
+import com.stormmega.emulator.ui.common.StormRequestInitialFocus
+import com.stormmega.emulator.ui.common.stormGamepadTextField
 import com.stormmega.emulator.ui.common.StormDsDialogScaffold
 import com.stormmega.emulator.model.ConsoleSystem
 import com.stormmega.emulator.ui.theme.SpaceGrotesk
@@ -153,13 +156,16 @@ fun RamCheatFinderDialog(
                         unfocusedLabelColor = colors.text2,
                         backgroundColor = colors.surface2,
                     )
+                    val valFocus = remember { FocusRequester() }
+                    val writeFocus = remember { FocusRequester() }
+                    StormRequestInitialFocus(valFocus)
                     OutlinedTextField(
                         value = valueInput,
                         onValueChange = { valueInput = it },
                         label = { Text(stringResource(R.string.ram_search_val)) },
                         singleLine = true,
                         colors = tfColors,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).stormGamepadTextField(valFocus, singleLine = true),
                     )
                     OutlinedTextField(
                         value = writeInput,
@@ -167,7 +173,7 @@ fun RamCheatFinderDialog(
                         label = { Text(stringResource(R.string.ram_write_val)) },
                         singleLine = true,
                         colors = tfColors,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).stormGamepadTextField(writeFocus, singleLine = true),
                     )
                 }
 
