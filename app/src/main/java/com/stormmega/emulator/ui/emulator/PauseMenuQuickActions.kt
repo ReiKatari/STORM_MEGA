@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -241,41 +242,58 @@ internal fun PauseTileCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
+    val isDestructive = item.key == "reset" || item.key == "restart" || item.key == "exit"
     val accent = item.accent ?: colors.green
-    val shape = RoundedCornerShape(13.dp)
+    val shape = RoundedCornerShape(14.dp)
     val src = remember(item.key) { MutableInteractionSource() }
+    val tileSurface = when {
+        !item.enabled -> colors.surface2.copy(alpha = 0.55f)
+        isDestructive -> lerp(colors.surface2, colors.red, if (colors.isDark) 0.16f else 0.12f)
+        item.active -> accent.copy(alpha = 0.20f)
+        else -> colors.surface2
+    }
+    val borderCol = when {
+        !item.enabled -> Color(0xFFFACC15).copy(alpha = 0.35f)
+        isDestructive -> colors.red.copy(alpha = 0.45f)
+        item.active -> accent
+        else -> colors.line
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .height(78.dp)
-            .alpha(if (item.enabled) 1f else 0.42f)
+            .alpha(if (item.enabled) 1f else 0.55f)
             .clip(shape)
-            .background(if (item.active) accent.copy(alpha = 0.20f) else colors.surface2)
+            .background(tileSurface)
             .border(
                 width = if (item.active) 1.5.dp else 1.dp,
-                color = if (item.active) accent else colors.line,
+                color = borderCol,
                 shape = shape,
             )
             .stormTvFocusRing(src, shape = shape)
             .clickable(interactionSource = src, indication = null, enabled = item.enabled, onClick = item.onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
         Box {
             StormPauseTileIcon(
                 tileKey = item.key,
                 fallback = item.icon,
-                destructive = item.key == "reset" || item.key == "exit",
+                destructive = isDestructive,
                 locked = !item.enabled,
                 badgeSize = 32.dp,
                 iconSize = 18.dp,
             )
         }
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = if (item.badge != null) "${item.label} ${item.badge}" else item.label,
-            color = colors.text,
+            color = when {
+                !item.enabled -> colors.text2.copy(alpha = 0.55f)
+                isDestructive -> colors.red
+                else -> colors.text
+            },
             fontFamily = SpaceGrotesk,
             fontSize = 11.5.sp,
             fontWeight = if (item.active) FontWeight.Bold else FontWeight.SemiBold,

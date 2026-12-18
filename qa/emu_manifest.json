@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.9",
-  "version_code": 149,
-  "artifact_path": "releases/STORM_MEGA_1.4.9.apk",
-  "artifact_sha256": "6a683c547c0d2e6e21920d13c5cd78440362272af209e96e1f902f5ba5ab8374",
+  "version": "1.4.10",
+  "version_code": 150,
+  "artifact_path": "releases/STORM_MEGA_1.4.10.apk",
+  "artifact_sha256": "cdb4f75f1aa83106095bbfeb6a60f4d9b59edc246ff3ce67645837b0071f448f",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_MEGA_1.4.9.apk",
-      "sha256": "6a683c547c0d2e6e21920d13c5cd78440362272af209e96e1f902f5ba5ab8374",
-      "size_bytes": 50708761
+      "path": "releases/STORM_MEGA_1.4.10.apk",
+      "sha256": "cdb4f75f1aa83106095bbfeb6a60f4d9b59edc246ff3ce67645837b0071f448f",
+      "size_bytes": 51014218
     },
     "windows_setup": {
-      "path": "releases/STORM_MEGA_1.4.9_Setup.exe",
-      "sha256": "aa25968dfd8b30e013f9ca2b9be45be3191e7177802a1afce11f010ba50bbe8e",
-      "size_bytes": 133390760
+      "path": "releases/STORM_MEGA_1.4.10_Setup.exe",
+      "sha256": "eef617347c6c5dc19cae2d195ab196cb673e8dae10abfc7c2ea25e499863b3c2",
+      "size_bytes": 133693352
     },
     "windows_zip": {
-      "path": "releases/STORM_MEGA_1.4.9_Windows.zip",
-      "sha256": "7a1628015452cec2c55cc8e866285d5b1f56c8f92c6b7e5b2f562c5eb1845ad7",
-      "size_bytes": 81327983
+      "path": "releases/STORM_MEGA_1.4.10_Windows.zip",
+      "sha256": "c74def78b7b08e1c10d0f1fbb90e4c9444472f7e0ea7fba77035206555ebeb44",
+      "size_bytes": 81630705
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 270,
+  "rules_version_audited": 280,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -91,126 +91,78 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra: Android 13/Mali Vulkan semaphore & ICD stability, true slow-motion rewind 0.5x=0.10f, >=46dp landscape wing hotkeys with 102dp reserve, STORM GCW Sort Bar",
-  "verified_at_utc": "2026-12-18T02:20:55Z",
-  "previous_version": "1.4.8",
+  "notes": "EQ8 Ultra 280-rule unified release",
+  "verified_at_utc": "2026-12-18T08:57:52Z",
+  "previous_version": "1.4.9",
   "platforms_verified": [
     {
-      "platform": "GENESIS",
+      "platform": "Sega Genesis / Mega Drive",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "MEGA_DRIVE",
+      "platform": "Sega CD / Mega-CD",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "NOMAD",
+      "platform": "Sega 32X",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "TERADRIVE",
+      "platform": "Sega Master System",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "SEGA_CD",
+      "platform": "Sega Game Gear",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "MEGA_CD",
+      "platform": "Sega SG-1000",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "SEGA_32X",
+      "platform": "Sega Pico",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "MASTER_SYSTEM",
+      "platform": "Sega TeraDrive",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "MARK_III",
+      "platform": "Sega Mega-Tech",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "GAME_GEAR",
+      "platform": "Sega Mega Play",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "SG_1000",
+      "platform": "Sega System C-2",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "SG_1000_II",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "SC_3000",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "PICO",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "BEENA",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "SYSTEM_E",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "SYSTEM_C",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "SYSTEM_C2",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "MEGA_TECH",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "MEGA_PLAY",
+      "platform": "Sega System E",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"

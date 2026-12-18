@@ -1482,4 +1482,6 @@
     <string name="sgw_direct_play_sub">在主游戏库中显示目录游戏，并通过临时缓存直接启动而无需手动下载</string>
     <string name="sgw_stream_launching_title">正在从 STORM GAMES WORLD 启动...</string>
     <string name="toast_game_deleted_fmt">已删除: %1$s</string>
+    <string name="library_sort_label">排序</string>
+    <string name="library_sort_platform_chip">按平台</string>
 </resources>

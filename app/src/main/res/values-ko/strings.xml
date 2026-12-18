@@ -1482,4 +1482,6 @@
     <string name="sgw_direct_play_sub">카탈로그 게임을 메인 라이브러리에 표시하고 수동 다운로드 없이 임시 캐시로 바로 실행합니다</string>
     <string name="sgw_stream_launching_title">STORM GAMES WORLD에서 실행 중...</string>
     <string name="toast_game_deleted_fmt">삭제됨: %1$s</string>
+    <string name="library_sort_label">정렬</string>
+    <string name="library_sort_platform_chip">플랫폼별</string>
 </resources>

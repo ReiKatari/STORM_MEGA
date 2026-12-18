@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -67,6 +69,7 @@ internal data class DockHotkeySpec(
     val id: DockHotkeyId,
     val icon: ImageVector,
     val contentDesc: String,
+    val accent: Color,
     val active: Boolean = false,
     val pulseGlow: Boolean = false,
     val isRewindHold: Boolean = false,
@@ -86,6 +89,7 @@ internal fun StormDrawerIconButton(
     sizeDp: Dp,
     shape: Shape,
     accentColor: Color,
+    borderGlow: Color = accentColor,
     active: Boolean,
     pulseGlow: Boolean = false,
     alpha: Float = 0.92f,
@@ -114,31 +118,37 @@ internal fun StormDrawerIconButton(
 
     var boundsInRoot by remember { mutableStateOf(Rect.Zero) }
     var pressedLocally by remember { mutableStateOf(false) }
+    val clickInteraction = remember { MutableInteractionSource() }
+    val isPressedByClick by clickInteraction.collectIsPressedAsState()
+    val isPressed = pressedLocally || isPressedByClick
+    val highlighted = active || isPressed
+    val activeAccent = lerp(borderGlow, accentColor, 0.35f)
+    val idleBg = Color(0xCC111827)
 
     val animDuration = 220
     val bgColor by animateColorAsState(
-        targetValue = if (active) accentColor.copy(alpha = 0.24f) else Color(0xCC121826),
+        targetValue = if (highlighted) lerp(idleBg, activeAccent, 0.30f) else idleBg,
         animationSpec = tween(animDuration),
         label = "hk_bg",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (active) accentColor.copy(alpha = 0.90f) else Color(0x4094A3B8),
+        targetValue = if (highlighted) activeAccent else borderGlow.copy(alpha = 0.44f),
         animationSpec = tween(animDuration),
         label = "hk_border",
     )
     val iconTint by animateColorAsState(
-        targetValue = if (active) accentColor else Color(0xFFE2E8F0),
+        targetValue = if (highlighted) lerp(activeAccent, Color.White, 0.25f) else accentColor,
         animationSpec = tween(animDuration),
         label = "hk_tint",
     )
     val glowAlpha by animateFloatAsState(
-        targetValue = if (active) 1f else 0f,
+        targetValue = if (highlighted) 1f else 0f,
         animationSpec = tween(animDuration),
         label = "hk_glow_alpha",
     )
     val scaleAnim by animateFloatAsState(
         targetValue = when {
-            pressedLocally -> 0.92f
+            isPressed -> 1.08f
             active -> 1.05f
             else -> 1.0f
         },
@@ -195,7 +205,7 @@ internal fun StormDrawerIconButton(
         )
 
         else -> Modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
+            interactionSource = clickInteraction,
             indication = null,
             onClick = { curOnClick() },
         )
@@ -212,7 +222,7 @@ internal fun StormDrawerIconButton(
                     drawCircle(
                         brush = Brush.radialGradient(
                             listOf(
-                                accentColor.copy(alpha = 0.44f * glowAlpha * pulseFactor),
+                                activeAccent.copy(alpha = 0.44f * glowAlpha * pulseFactor),
                                 Color.Transparent,
                             ),
                             center = center,

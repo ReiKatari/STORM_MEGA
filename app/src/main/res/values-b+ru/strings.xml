@@ -1482,4 +1482,6 @@
     <string name="sgw_direct_play_sub">Показывать игры каталога в главной библиотеке и запускать через временный кэш без ручной загрузки</string>
     <string name="sgw_stream_launching_title">Запуск из STORM GAMES WORLD...</string>
     <string name="toast_game_deleted_fmt">Удалено: %1$s</string>
+    <string name="library_sort_label">Сортировка</string>
+    <string name="library_sort_platform_chip">По платформе</string>
 </resources>

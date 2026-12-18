@@ -36,9 +36,9 @@ internal fun StormPauseTileIcon(
             Triple(Color(0xFFEF4444), Color(0xFFB91C1C), Color(0xFFFCA5A5))
         tileKey == "reset" || tileKey == "restart" ->
             Triple(Color(0xFFF97316), Color(0xFFC2410C), Color(0xFFFDBA74))
-        tileKey in setOf("save_state", "save", "quick_save", "saves") ->
+        tileKey in setOf("save_state", "save", "quick_save", "qsave", "saves", "slots") ->
             Triple(Color(0xFF10B981), Color(0xFF047857), Color(0xFF6EE7B7))
-        tileKey in setOf("load_state", "load", "quick_load") ->
+        tileKey in setOf("load_state", "load", "quick_load", "qload") ->
             Triple(Color(0xFF0EA5E9), Color(0xFF0369A1), Color(0xFF7DD3FC))
         tileKey in setOf("fast_forward", "ff", "turbo") ->
             Triple(Color(0xFFF59E0B), Color(0xFFB45309), Color(0xFFFCD34D))
@@ -46,7 +46,7 @@ internal fun StormPauseTileIcon(
             Triple(Color(0xFF8B5CF6), Color(0xFF6D28D9), Color(0xFFC4B5FD))
         tileKey in setOf("multiplayer", "netplay", "link") ->
             Triple(Color(0xFF06B6D4), Color(0xFF0E7490), Color(0xFF67E8F9))
-        tileKey in setOf("screenshot", "capture") ->
+        tileKey in setOf("screenshot", "shot", "capture") ->
             Triple(Color(0xFFEC4899), Color(0xFFBE185D), Color(0xFFF9A8D4))
         tileKey in setOf("skins", "skin", "console_skin") ->
             Triple(Color(0xFF6366F1), Color(0xFF4338CA), Color(0xFFA5B4FC))
@@ -100,24 +100,25 @@ internal fun StormPauseTileIcon(
  * Common tiles appear first in identical order; platform-unique tiles always appear at the end.
  */
 internal fun stormPauseTileCanonicalRank(key: String): Int = when (key) {
-    "save_state", "save" -> 1
-    "load_state", "load" -> 2
-    "fast_forward", "ff" -> 3
-    "rewind", "rw" -> 4
-    "multiplayer", "netplay" -> 5
-    "screenshot" -> 6
-    "skins", "skin" -> 7
-    "bezels", "bezel" -> 8
-    "overlay" -> 9
-    "screen" -> 10
-    "video" -> 11
-    "audio" -> 12
-    "cheats" -> 13
-    "ram_finder" -> 14
-    "sensors" -> 15
-    "achievements" -> 16
-    "settings" -> 17
-    "reset" -> 18
-    "exit" -> 19
-    else -> 100 // Platform-unique features at the end
+    "save_state", "save", "qsave" -> 1
+    "load_state", "load", "qload" -> 2
+    "slots" -> 3
+    "fast_forward", "ff" -> 4
+    "rewind", "rw" -> 5
+    "multiplayer", "netplay" -> 6
+    "screenshot", "shot" -> 7
+    "skins", "skin" -> 8
+    "bezels", "bezel" -> 9
+    "overlay" -> 10
+    "screen", "layout" -> 11
+    "video" -> 12
+    "audio" -> 13
+    "cheats" -> 14
+    "ram_finder" -> 15
+    "sensors" -> 16
+    "achievements", "trophies" -> 17
+    "settings" -> 18
+    "reset", "restart" -> 19
+    "exit" -> 20
+    else -> 100 // Platform-unique features (pad_mode, cd_swap, hardware) at the end
 }

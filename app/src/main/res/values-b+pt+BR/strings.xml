@@ -1482,4 +1482,6 @@
     <string name="sgw_direct_play_sub">Exibir jogos do catálogo na biblioteca principal e iniciar via cache temporário sem download manual</string>
     <string name="sgw_stream_launching_title">Iniciando do STORM GAMES WORLD...</string>
     <string name="toast_game_deleted_fmt">Excluído: %1$s</string>
+    <string name="library_sort_label">Ordenar</string>
+    <string name="library_sort_platform_chip">Por plataforma</string>
 </resources>

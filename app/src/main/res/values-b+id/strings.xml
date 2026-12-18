@@ -1482,4 +1482,6 @@
     <string name="sgw_direct_play_sub">Tampilkan game katalog di pustaka utama dan jalankan lewat cache sementara tanpa unduhan manual</string>
     <string name="sgw_stream_launching_title">Menjalankan dari STORM GAMES WORLD...</string>
     <string name="toast_game_deleted_fmt">Dihapus: %1$s</string>
+    <string name="library_sort_label">Urutkan</string>
+    <string name="library_sort_platform_chip">Per platform</string>
 </resources>

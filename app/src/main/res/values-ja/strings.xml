@@ -1482,4 +1482,6 @@
     <string name="sgw_direct_play_sub">カタログのゲームをメインライブラリに表示し、手動ダウンロードなしで一時キャッシュから起動します</string>
     <string name="sgw_stream_launching_title">STORM GAMES WORLD から起動中...</string>
     <string name="toast_game_deleted_fmt">削除済み: %1$s</string>
+    <string name="library_sort_label">並び替え</string>
+    <string name="library_sort_platform_chip">プラットフォーム別</string>
 </resources>
