@@ -47,7 +47,8 @@ internal fun computeLandscapeOverlayRects(
     val hkRowGap = 5f * d
     val hkTopY = safe.top + padY + hkR
     val hkRow2Y = hkTopY + hkR * 2f + hkRowGap
-    val hkBottomY = hkRow2Y + hkR + 8f * d
+    val landscapeHotkeyReservePx = maxOf(hkRow2Y + hkR + 8f * d - safe.top, 102f * d).coerceAtMost(safe.height * 0.36f)
+    val hkBottomY = safe.top + landscapeHotkeyReservePx
 
     // Left wing 2x2 hotkey centers (Menu, Rewind top; FF, Translate/reserved bottom)
     val lwUsableL = leftWing.left + padX

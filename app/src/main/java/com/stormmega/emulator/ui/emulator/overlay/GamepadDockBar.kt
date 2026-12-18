@@ -353,8 +353,10 @@ private fun LandscapeWingHotkeyGrid(
     val wingWDp = with(density) { wingRect.width.toDp() }
     val cols = if (items.size > 2) 2 else items.size
     val gapDp = 6.dp
-    val maxBtnW: Dp = ((wingWDp - 12.dp - gapDp * (cols - 1)) / cols).coerceAtLeast(26.dp)
-    val btnSizeDp = minOf((38.dp * hotkeyScale).coerceIn(30.dp, 46.dp), maxBtnW)
+    val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
+    val maxBtnW: Dp = ((wingWDp - 12.dp - gapDp * (cols - 1)) / cols).coerceAtLeast(36.dp)
+    val symmetricBtnDp = minOf(desiredBtnDp, maxBtnW).coerceIn(36.dp, 54.dp)
+    val btnSizeDp = symmetricBtnDp
     val rows = items.chunked(2)
 
     Box(

@@ -11,7 +11,7 @@ internal object EmulatorInputRouting {
         rewindInterval: Int = 1,
     ): Pair<Int, Float> {
         val m = speedMultiplier.coerceIn(0.5f, 4.0f)
-        var rem = accum + ((when { m <= 0.55f -> 0.20f; m <= 1.05f -> 0.50f; m <= 1.55f -> 1.00f; m <= 2.05f -> 1.50f; m <= 3.05f -> 2.50f; else -> 4.00f }) / rewindInterval.coerceIn(1, 8).toFloat())
+        var rem = accum + ((when { m <= 0.55f -> 0.10f; m <= 1.05f -> 0.25f; m <= 1.55f -> 0.50f; m <= 2.05f -> 1.00f; m <= 3.05f -> 2.00f; else -> 3.50f }) / rewindInterval.coerceIn(1, 8).toFloat())
         var steps = 0
         while (rem >= 1.0f) {
             steps++

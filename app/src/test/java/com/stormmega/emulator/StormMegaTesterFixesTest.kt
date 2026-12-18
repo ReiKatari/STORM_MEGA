@@ -22,7 +22,7 @@ class StormMegaTesterFixesTest {
             stepsAt1xInt2 += s
             accum = next
         }
-        assertEquals(15, stepsAt1xInt2)
+        assertEquals(7, stepsAt1xInt2)
         assertTrue(SPEED_DOUBLE_TAP_WINDOW_MS >= 420L)
     }
 
