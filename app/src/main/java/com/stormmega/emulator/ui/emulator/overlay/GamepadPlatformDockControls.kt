@@ -26,7 +26,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.ControlCamera
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
@@ -152,7 +152,7 @@ internal fun StormDrawerIconButton(
             active -> 1.05f
             else -> 1.0f
         },
-        animationSpec = tween(140),
+        animationSpec = tween(animDuration),
         label = "hk_scale",
     )
 
@@ -240,21 +240,21 @@ internal fun StormDrawerIconButton(
             }
             .clip(shape)
             .background(bgColor)
-            .border(width = if (active) 1.5.dp else 1.dp, color = borderColor, shape = shape)
+            .border(width = if (active) 1.6.dp else 1.0.dp, color = borderColor, shape = shape)
             .then(gestureMod),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = iconTint,
-            modifier = Modifier.size((sizeDp * 0.54f).coerceIn(15.dp, 24.dp)),
+            modifier = Modifier.size((sizeDp * 0.53f).coerceIn(13.dp, 26.dp)),
         )
     }
 }
 
 internal fun resolveLeftControlModeIcon(mode: Int): ImageVector = when (mode) {
     1 -> Icons.Filled.SportsEsports
-    2 -> Icons.Filled.TouchApp
+    2 -> Icons.Filled.ControlCamera
     else -> Icons.Filled.Gamepad
 }
 

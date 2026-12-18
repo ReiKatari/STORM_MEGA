@@ -39,7 +39,6 @@ import org.json.JSONArray
 import ru.stormgames.mega.NativeCore
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-
 object MegaPrefs {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private lateinit var prefs: SharedPreferences
@@ -48,60 +47,49 @@ object MegaPrefs {
     private val coreConfigLock = Any()
     private val warmupStarted = AtomicBoolean(false)
     private val warmupBarrier = CompletableDeferred<Unit>()
-
     private val _cachedRomsFlow = MutableStateFlow<List<RomEntry>>(emptyList())
     val cachedRomsFlow: StateFlow<List<RomEntry>> = _cachedRomsFlow.asStateFlow()
     private val _sgwInstalledMetaFlow = MutableStateFlow<Map<String, SgwInstalledMeta>>(emptyMap())
     val sgwInstalledMetaFlow: StateFlow<Map<String, SgwInstalledMeta>> = _sgwInstalledMetaFlow.asStateFlow()
-
     val coreConfigState = mutableStateOf(MegaCoreConfig())
     private val _coreConfigFlow = MutableStateFlow(coreConfigState.value)
     val coreConfigFlow: StateFlow<MegaCoreConfig> = _coreConfigFlow.asStateFlow()
-
     // Lazy per-system state caches (avoid decoding 20 system profiles synchronously on cold start)
     private val skinStates = ConcurrentHashMap<ConsoleSystem, MutableState<String>>()
     private val skinDimmingStates = ConcurrentHashMap<ConsoleSystem, MutableIntState>()
     private val overlayStates = ConcurrentHashMap<ConsoleSystem, MutableState<SystemOverlayProfile>>()
-
     val romFoldersState = mutableStateOf<List<String>>(emptyList())
     val raHardcoreState = mutableStateOf(false)
     val raPrefsRevState = mutableIntStateOf(0)
     val hiddenPauseTilesState = mutableStateOf<Set<String>>(emptySet())
     val installedVulkanDriversState = mutableStateOf<List<InstalledVulkanDriver>>(emptyList())
     val coverCacheGenState = mutableStateOf(0)
-
+    val autoSkinBezelState = mutableStateOf(false)
     @Volatile
     private var romFoldersDirty: Boolean = false
-
     fun consumeRomFoldersDirty(): Boolean {
         val d = romFoldersDirty
         romFoldersDirty = false
         return d
     }
-
     var detectedTotalRamMb: Long = 4096L
         private set
     var detectedPrimaryAbi: String = "arm64-v8a"
         private set
     var isLowEndDevice: Boolean = false
         private set
-
     fun defaultSkinKeyFor(system: ConsoleSystem): String = MegaConfigDefaults.defaultSkinFor(system)
     fun defaultSkinFor(system: ConsoleSystem): String = MegaConfigDefaults.defaultSkinFor(system)
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = MegaConfigDefaults.defaultOverlayFor(system)
-
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         val appCtx = context.applicationContext
         appCtxRef = appCtx
         prefs = PreferenceManager.getDefaultSharedPreferences(appCtx)
-
         detectedPrimaryAbi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
         isLowEndDevice = Build.SUPPORTED_64_BIT_ABIS.isEmpty()
-
         var loaded = loadCoreConfig()
         var dirty = false
-
         val migVer = prefs.getInt("mega_prefs_migration_ver", 0)
         if (migVer < 2) {
             loaded = loaded.copy(
@@ -134,25 +122,19 @@ object MegaPrefs {
                 .putInt("ui_cover_defaults_version", 1)
                 .apply()
         }
-
         coreConfigState.value = loaded
         _coreConfigFlow.value = loaded
         applyAppLanguage(loaded.appLanguage)
-
         romFoldersState.value = MegaStorageHelper.loadRomFolders(prefs)
         installedVulkanDriversState.value = MegaStorageHelper.loadInstalledVulkanDrivers(prefs)
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
         hiddenPauseTilesState.value = prefs.getStringSet("pause_menu_hidden_tiles", emptySet())?.toSet() ?: emptySet()
-
         warmupAsync(appCtx)
     }
-
     suspend fun awaitWarmup() {
         warmupBarrier.await()
     }
-
     internal fun isInitialized(): Boolean = ::prefs.isInitialized
-
     fun warmupAsync(context: Context) {
         val appCtx = context.applicationContext
         if (!warmupStarted.compareAndSet(false, true)) return
@@ -160,7 +142,6 @@ object MegaPrefs {
             try {
                 MegaBiosManager.ensureBundledBiosExtracted(appCtx)
                 detectDeviceCapabilities(appCtx)
-
                 synchronized(coreConfigLock) {
                     var current = coreConfigState.value
                     var configDirty = false
@@ -192,7 +173,6 @@ object MegaPrefs {
                         prefs.edit().putString("core_config_json", json.encodeToString(sanitized)).apply()
                     }
                 }
-
                 installedVulkanDriversState.value = MegaStorageHelper.loadInstalledVulkanDrivers(prefs)
                 _cachedRomsFlow.value = getCachedRoms()
                 _sgwInstalledMetaFlow.value = getSgwInstalledMeta()
@@ -201,14 +181,12 @@ object MegaPrefs {
             }
         }
     }
-
     fun ensureBundledBiosExtracted(context: Context) = MegaBiosManager.ensureBundledBiosExtracted(context)
     fun getBiosStatuses(context: Context): List<MegaBiosEntryStatus> = MegaBiosManager.getBiosStatuses(context)
     fun importCustomBios(context: Context, key: String, uri: Uri): Result<MegaBiosEntryStatus> =
         MegaBiosManager.importCustomBios(context, key, uri)
     fun resetBiosToBuiltIn(context: Context, key: String): MegaBiosEntryStatus =
         MegaBiosManager.resetBiosToBuiltIn(context, key)
-
     private fun detectDeviceCapabilities(context: Context) {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val mi = ActivityManager.MemoryInfo()
@@ -223,7 +201,6 @@ object MegaPrefs {
         val is32BitOnly = Build.SUPPORTED_64_BIT_ABIS.isEmpty()
         isLowEndDevice = profile?.recommendsLiteMode ?: (is32BitOnly || detectedTotalRamMb < 3200L || (am?.isLowRamDevice == true))
     }
-
     fun applyAppLanguage(tag: String) {
         val locales = if (tag.isBlank() || tag == "system") {
             LocaleListCompat.getEmptyLocaleList()
@@ -234,7 +211,6 @@ object MegaPrefs {
             AppCompatDelegate.setApplicationLocales(locales)
         }
     }
-
     fun getAppOrientation(): AppOrientation {
         if (!::prefs.isInitialized) return AppOrientation.AUTO
         return AppOrientation.fromPrefValue(coreConfigState.value.appOrientation)
@@ -250,12 +226,38 @@ object MegaPrefs {
         return if (p in 0..3) p else if (isLowEndDevice) NativeCore.OPT_LITE else NativeCore.OPT_BALANCED
     }
 
-    fun setConsoleSkinEnabled(enabled: Boolean) {
+    fun isAutoSkinBezelOrientation(): Boolean = autoSkinBezelState.value
+
+    fun setAutoSkinBezelOrientation(enabled: Boolean) {
+        autoSkinBezelState.value = enabled
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
+        }
         if (enabled) {
             ConsoleSystem.entries.forEach { sys ->
                 val cur = getOverlayProfile(sys)
-                if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
-                    saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                if (cur.bezelStyle.equals("none", ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = "hardware_art"))
+                }
+            }
+            updateCoreConfig {
+                it.copy(
+                    consoleSkinEnabled = true,
+                    aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
+                    depth3dMode = 0,
+                )
+            }
+        }
+    }
+
+    fun setConsoleSkinEnabled(enabled: Boolean) {
+        if (enabled) {
+            if (!isAutoSkinBezelOrientation()) {
+                ConsoleSystem.entries.forEach { sys ->
+                    val cur = getOverlayProfile(sys)
+                    if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                        saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                    }
                 }
             }
             updateCoreConfig {
@@ -388,7 +390,7 @@ object MegaPrefs {
 
     fun updateOverlayProfile(system: ConsoleSystem, transform: (SystemOverlayProfile) -> SystemOverlayProfile) {
         val next = transform(getOverlayProfile(system))
-        if (!next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
+        if (!isAutoSkinBezelOrientation() && !next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
             updateCoreConfig { it.copy(consoleSkinEnabled = false) }
         }
         saveOverlayProfile(system, next)

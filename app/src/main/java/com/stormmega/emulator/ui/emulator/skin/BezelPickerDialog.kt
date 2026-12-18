@@ -50,6 +50,7 @@ import com.stormmega.emulator.data.MegaPrefs
 import com.stormmega.emulator.model.ConsoleSystem
 import com.stormmega.emulator.ui.common.StormDsDialogScaffold
 import com.stormmega.emulator.ui.common.StormPlatformDropdown
+import com.stormmega.emulator.ui.common.WatermelonSwitch
 import com.stormmega.emulator.ui.common.stormTvFocusRing
 import com.stormmega.emulator.ui.theme.SpaceGrotesk
 import com.stormmega.emulator.ui.theme.WatermelonMono
@@ -70,6 +71,7 @@ fun BezelPickerDialog(
     var activeTab by remember(initialSystem) { mutableStateOf(initialSystem) }
     val profile by MegaPrefs.overlayStateFor(activeTab)
     val activeStyle = SystemBezelStyle.fromKey(profile.bezelStyle)
+    val autoOrient by MegaPrefs.autoSkinBezelState
     val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
 
     val styles = remember(profile.customBezelPath) {
@@ -99,6 +101,41 @@ fun BezelPickerDialog(
                         onSelectSystem = { activeTab = it },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     )
+
+                    Spacer(Modifier.height(6.dp))
+                    val autoSrc = remember { MutableInteractionSource() }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, if (autoOrient) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
+                            .stormTvFocusRing(autoSrc, shape = RoundedCornerShape(12.dp))
+                            .clickable(interactionSource = autoSrc, indication = null) {
+                                MegaPrefs.setAutoSkinBezelOrientation(!autoOrient)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                text = stringResource(R.string.auto_skin_bezel_title),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = stringResource(R.string.auto_skin_bezel_sub),
+                                color = colors.text2,
+                                fontSize = 10.5.sp,
+                            )
+                        }
+                        WatermelonSwitch(
+                            checked = autoOrient,
+                            onCheckedChange = { MegaPrefs.setAutoSkinBezelOrientation(it) },
+                        )
+                    }
 
                     Spacer(Modifier.height(8.dp))
 

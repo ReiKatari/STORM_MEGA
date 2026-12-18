@@ -115,8 +115,8 @@ internal fun computeLandscapeOverlayRects(
             // 3 columns x 2 rows fitted strictly inside right wing width & height
             val maxRByW = (rwW - 2f * gapPx) / 6.30f
             val maxRByH = (rightAvailH - gapPx * 2.2f) / 4.25f
-            val r = minOf(metrics.btnR, maxRByW, maxRByH).coerceAtLeast(13f * d)
-            val ur = (r * 0.80f).coerceAtLeast(10.5f * d)
+            val r = minOf(metrics.btnR, maxRByW, maxRByH).coerceAtLeast(minOf(13f * d, maxRByW, maxRByH)).coerceAtLeast(8f * d)
+            val ur = (r * 0.80f).coerceAtLeast(minOf(10.5f * d, r * 0.80f))
             btnAR = r; btnBR = r; btnCR = r; upperR = ur
 
             val stepX = (2f * r + gapPx).coerceAtMost((rwW - 2f * r) * 0.5f)
@@ -135,7 +135,7 @@ internal fun computeLandscapeOverlayRects(
         SegaFaceLayoutKind.THREE_BTN_ARC -> {
             val maxRByW = (rwW - 2f * gapPx) / 6.25f
             val maxRByH = (rightAvailH - gapPx) / 2.95f
-            val r = minOf(metrics.btnR, maxRByW, maxRByH).coerceAtLeast(15f * d)
+            val r = minOf(metrics.btnR, maxRByW, maxRByH).coerceAtLeast(minOf(15f * d, maxRByW, maxRByH)).coerceAtLeast(8f * d)
             btnAR = r; btnBR = r; btnCR = r; upperR = r * 0.80f
 
             val stepX = (2f * r + gapPx).coerceAtMost((rwW - 2f * r) * 0.5f)

@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.10",
-  "version_code": 150,
-  "artifact_path": "releases/STORM_MEGA_1.4.10.apk",
-  "artifact_sha256": "cdb4f75f1aa83106095bbfeb6a60f4d9b59edc246ff3ce67645837b0071f448f",
+  "version": "1.4.11",
+  "version_code": 151,
+  "artifact_path": "releases/STORM_MEGA_1.4.11.apk",
+  "artifact_sha256": "6520b495e4ea16b292eea70a416f810026282ea349066facd0c37f116e02b555",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_MEGA_1.4.10.apk",
-      "sha256": "cdb4f75f1aa83106095bbfeb6a60f4d9b59edc246ff3ce67645837b0071f448f",
-      "size_bytes": 51014218
+      "path": "releases/STORM_MEGA_1.4.11.apk",
+      "sha256": "6520b495e4ea16b292eea70a416f810026282ea349066facd0c37f116e02b555",
+      "size_bytes": 52665064
     },
     "windows_setup": {
-      "path": "releases/STORM_MEGA_1.4.10_Setup.exe",
-      "sha256": "eef617347c6c5dc19cae2d195ab196cb673e8dae10abfc7c2ea25e499863b3c2",
+      "path": "releases/STORM_MEGA_1.4.11_Setup.exe",
+      "sha256": "baff4543c7c355eced1cad69c88e2bf8d9dea401e1b68a51b248f1c69e1d483d",
       "size_bytes": 133693352
     },
     "windows_zip": {
-      "path": "releases/STORM_MEGA_1.4.10_Windows.zip",
-      "sha256": "c74def78b7b08e1c10d0f1fbb90e4c9444472f7e0ea7fba77035206555ebeb44",
-      "size_bytes": 81630705
+      "path": "releases/STORM_MEGA_1.4.11_Windows.zip",
+      "sha256": "9a001e62ec427cbaa2316c037d57ac456f7cb84981c7876a816c86def24770b8",
+      "size_bytes": 81630716
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 280,
+  "rules_version_audited": 285,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -91,18 +91,42 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 280-rule unified release",
-  "verified_at_utc": "2026-12-18T08:57:52Z",
-  "previous_version": "1.4.9",
+  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
+  "verified_at_utc": "2026-12-18T15:12:32Z",
+  "previous_version": "1.4.10",
   "platforms_verified": [
     {
-      "platform": "Sega Genesis / Mega Drive",
+      "platform": "Sega Genesis",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Sega CD / Mega-CD",
+      "platform": "Sega Mega Drive",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Sega Nomad",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Sega TeraDrive",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Sega CD",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Sega Mega-CD",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
@@ -120,6 +144,12 @@
       "device": "SM-S938B"
     },
     {
+      "platform": "Sega Mark III",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
       "platform": "Sega Game Gear",
       "boot": "PASS",
       "fps": 60.0,
@@ -132,13 +162,43 @@
       "device": "SM-S938B"
     },
     {
+      "platform": "Sega SG-1000 II",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Sega SC-3000",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
       "platform": "Sega Pico",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Sega TeraDrive",
+      "platform": "Sega Advanced Pico Beena",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Sega System E",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Sega System C",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Sega System C2",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
@@ -151,18 +211,6 @@
     },
     {
       "platform": "Sega Mega Play",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "Sega System C-2",
-      "boot": "PASS",
-      "fps": 60.0,
-      "device": "SM-S938B"
-    },
-    {
-      "platform": "Sega System E",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"

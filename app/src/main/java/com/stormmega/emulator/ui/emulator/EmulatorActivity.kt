@@ -416,6 +416,7 @@ private fun EmulatorScreenHost(
     val overlayProfile by MegaPrefs.overlayStateFor(system)
     val skinKey by MegaPrefs.skinStateFor(system)
     val skinDimming by MegaPrefs.skinDimmingStateFor(system)
+    val autoOrient by MegaPrefs.autoSkinBezelState
 
     val activeSkin = remember(skinKey, cfg.consoleSkinEnabled, system) {
         if (cfg.consoleSkinEnabled) MegaSkinId.fromKey(skinKey, system) else MegaSkinId.NONE
@@ -441,6 +442,12 @@ private fun EmulatorScreenHost(
         val fullH = constraints.maxHeight.coerceAtLeast(64)
         val isLand = fullW > fullH
         val screenCfg = if (isLand) overlayProfile.landscapeScreen else overlayProfile.portraitScreen
+        val effectiveActiveSkin = if (autoOrient) {
+            if (isLand) MegaSkinId.NONE else MegaSkinId.fromKey(skinKey, system)
+        } else {
+            activeSkin
+        }
+        val effectiveBezelCutout = if (effectiveActiveSkin == MegaSkinId.NONE) bezelCutout else null
 
         val playfield = remember(
             fullW, fullH, system, activeSkin, cfg.aspectMode,
@@ -451,7 +458,7 @@ private fun EmulatorScreenHost(
                 containerW = fullW,
                 containerH = fullH,
                 system = system,
-                skinId = activeSkin,
+                skinId = effectiveActiveSkin,
                 aspectMode = cfg.aspectMode,
                 nativeW = controller.nativeVideoWState.intValue,
                 nativeH = controller.nativeVideoHState.intValue,
@@ -461,7 +468,7 @@ private fun EmulatorScreenHost(
                 safeRightPx = safeR,
                 safeBottomPx = safeB,
                 densityPx = density.density,
-                bezelCutout = bezelCutout,
+                bezelCutout = effectiveBezelCutout,
             )
         }
 
@@ -487,7 +494,7 @@ private fun EmulatorScreenHost(
         )
 
         // 2. Async 4K Bezel Overlay (mutually exclusive with 3D Console Skin)
-        if (activeSkin == MegaSkinId.NONE) {
+        if (effectiveActiveSkin == MegaSkinId.NONE) {
             ConsoleBezelOverlayView(
                 system = system,
                 profile = overlayProfile,
@@ -496,11 +503,12 @@ private fun EmulatorScreenHost(
         }
 
         // 3. 3D Sega Hardware Console Skin Overlay
-        if (activeSkin != MegaSkinId.NONE) {
+        if (effectiveActiveSkin != MegaSkinId.NONE) {
             ConsoleSkinOverlayView(
-                skinId = activeSkin,
+                skinId = effectiveActiveSkin,
                 screenRect = playfield.gameRect,
                 dimmingPercent = skinDimming,
+                system = system,
             )
         }
 
@@ -512,9 +520,9 @@ private fun EmulatorScreenHost(
                 system = system,
                 profile = overlayProfile,
                 sixButtonPad = cfg.sixButtonPad,
-                skinId = activeSkin,
+                skinId = effectiveActiveSkin,
                 aspectMode = cfg.aspectMode,
-                bezelCutout = bezelCutout,
+                bezelCutout = effectiveBezelCutout,
                 safeLeftPx = safeL,
                 safeTopPx = safeT,
                 safeRightPx = safeR,

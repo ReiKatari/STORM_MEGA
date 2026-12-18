@@ -49,6 +49,7 @@ import com.stormmega.emulator.data.MegaPrefs
 import com.stormmega.emulator.model.ConsoleSystem
 import com.stormmega.emulator.ui.common.StormDsDialogScaffold
 import com.stormmega.emulator.ui.common.StormPlatformDropdown
+import com.stormmega.emulator.ui.common.WatermelonSwitch
 import com.stormmega.emulator.ui.common.stormTvFocusRing
 import com.stormmega.emulator.ui.theme.SpaceGrotesk
 import com.stormmega.emulator.ui.theme.WatermelonMono
@@ -72,6 +73,7 @@ fun ConsoleSkinPickerDialog(
     val dimmingPct by MegaPrefs.skinDimmingStateFor(activeTab)
     val activeSkin = remember(skinKey, activeTab) { MegaSkinId.fromKey(skinKey, activeTab) }
     val skinsForTab = remember(activeTab) { MegaSkinId.forSystem(activeTab) }
+    val autoOrient by MegaPrefs.autoSkinBezelState
     val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
 
     StormDsDialogScaffold(
@@ -89,6 +91,42 @@ fun ConsoleSkinPickerDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         )
+
+        // Auto Portrait 3D Skin <-> Landscape Bezel toggle
+        val autoSrc = remember { MutableInteractionSource() }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface2)
+                .border(1.dp, if (autoOrient) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
+                .stormTvFocusRing(autoSrc, shape = RoundedCornerShape(12.dp))
+                .clickable(interactionSource = autoSrc, indication = null) {
+                    MegaPrefs.setAutoSkinBezelOrientation(!autoOrient)
+                }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(
+                    text = stringResource(R.string.auto_skin_bezel_title),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.auto_skin_bezel_sub),
+                    color = colors.text2,
+                    fontSize = 10.5.sp,
+                )
+            }
+            WatermelonSwitch(
+                checked = autoOrient,
+                onCheckedChange = { MegaPrefs.setAutoSkinBezelOrientation(it) },
+            )
+        }
 
         // Shell brightness slider
         Column(
@@ -167,7 +205,7 @@ fun ConsoleSkinPickerDialog(
                             .clip(RoundedCornerShape(10.dp))
                             .border(1.dp, colors.line.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
                     ) {
-                        ConsoleSkinMiniPreview(skinId = skin, modifier = Modifier.matchParentSize())
+                        ConsoleSkinMiniPreview(skinId = skin, system = activeTab, modifier = Modifier.matchParentSize())
                         if (selected) {
                             Box(
                                 contentAlignment = Alignment.Center,

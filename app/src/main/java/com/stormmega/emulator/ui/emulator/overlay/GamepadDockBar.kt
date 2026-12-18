@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,42 +80,16 @@ internal fun GamepadDockBarHost(
     val kbdDesc = stringResource(R.string.sc3000_keyboard_title)
     val translateDesc = stringResource(R.string.qbtn_translate)
 
+    val nesCrimson = Color(0xFFEF4444)
     val hotkeys = buildList {
-        if (profile.showMenuBtn) {
+        if (profile.showMenuBtn || !profile.showQuickStrip) {
             add(
                 DockHotkeySpec(
                     id = DockHotkeyId.MENU,
-                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "menu", resolveDockDefaultIcon(DockHotkeyId.MENU, curLeftMode)),
+                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "MENU", resolveDockDefaultIcon(DockHotkeyId.MENU, curLeftMode)),
                     contentDesc = menuDesc,
                     accent = Color.White,
                     onClick = onMenuClick,
-                ),
-            )
-        }
-        if (profile.showRewindBtn) {
-            add(
-                DockHotkeySpec(
-                    id = DockHotkeyId.REWIND,
-                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "rewind", resolveDockDefaultIcon(DockHotkeyId.REWIND, curLeftMode)),
-                    contentDesc = rewindDesc,
-                    accent = Color(0xFFA855F7),
-                    active = rewindActive,
-                    pulseGlow = true,
-                    isRewindHold = true,
-                ),
-            )
-        }
-        if (profile.showFastForwardBtn) {
-            add(
-                DockHotkeySpec(
-                    id = DockHotkeyId.FAST_FORWARD,
-                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "ff", resolveDockDefaultIcon(DockHotkeyId.FAST_FORWARD, curLeftMode)),
-                    contentDesc = ffDesc,
-                    accent = style.glow,
-                    active = fastForwardActive,
-                    pulseGlow = true,
-                    isFastForwardTrigger = true,
-                    onClick = onFastForwardClick,
                 ),
             )
         }
@@ -124,7 +97,7 @@ internal fun GamepadDockBarHost(
             add(
                 DockHotkeySpec(
                     id = DockHotkeyId.QUICK_SAVE,
-                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "qsave", resolveDockDefaultIcon(DockHotkeyId.QUICK_SAVE, curLeftMode)),
+                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "QUICK_SAVE", resolveDockDefaultIcon(DockHotkeyId.QUICK_SAVE, curLeftMode)),
                     contentDesc = qsaveDesc,
                     accent = Color(0xFF38BDF8),
                     onClick = onQuickSave,
@@ -135,10 +108,37 @@ internal fun GamepadDockBarHost(
             add(
                 DockHotkeySpec(
                     id = DockHotkeyId.QUICK_LOAD,
-                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "qload", resolveDockDefaultIcon(DockHotkeyId.QUICK_LOAD, curLeftMode)),
+                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "QUICK_LOAD", resolveDockDefaultIcon(DockHotkeyId.QUICK_LOAD, curLeftMode)),
                     contentDesc = qloadDesc,
                     accent = Color(0xFFA855F7),
                     onClick = onQuickLoad,
+                ),
+            )
+        }
+        if (profile.showFastForwardBtn) {
+            add(
+                DockHotkeySpec(
+                    id = DockHotkeyId.FAST_FORWARD,
+                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "FAST_FORWARD", resolveDockDefaultIcon(DockHotkeyId.FAST_FORWARD, curLeftMode)),
+                    contentDesc = ffDesc,
+                    accent = nesCrimson,
+                    active = fastForwardActive,
+                    pulseGlow = true,
+                    isFastForwardTrigger = true,
+                    onClick = onFastForwardClick,
+                ),
+            )
+        }
+        if (profile.showRewindBtn) {
+            add(
+                DockHotkeySpec(
+                    id = DockHotkeyId.REWIND,
+                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "REWIND", resolveDockDefaultIcon(DockHotkeyId.REWIND, curLeftMode)),
+                    contentDesc = rewindDesc,
+                    accent = Color(0xFFA855F7),
+                    active = rewindActive,
+                    pulseGlow = true,
+                    isRewindHold = true,
                 ),
             )
         }
@@ -146,7 +146,7 @@ internal fun GamepadDockBarHost(
             add(
                 DockHotkeySpec(
                     id = DockHotkeyId.SCREENSHOT,
-                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "shot", resolveDockDefaultIcon(DockHotkeyId.SCREENSHOT, curLeftMode)),
+                    icon = OverlayCustomizationKit.resolveIconOverride(overrides, "SCREENSHOT", resolveDockDefaultIcon(DockHotkeyId.SCREENSHOT, curLeftMode)),
                     contentDesc = shotDesc,
                     accent = Color(0xFF00E5FF),
                     onClick = onScreenshot,
@@ -159,7 +159,7 @@ internal fun GamepadDockBarHost(
                     id = DockHotkeyId.CONTROL_MODE,
                     icon = resolveLeftControlModeIcon(curLeftMode),
                     contentDesc = ctrlModeDesc,
-                    accent = style.glow,
+                    accent = nesCrimson,
                     active = stickNonDefaultActive,
                     onClick = onCycleLeftControlMode,
                 ),
@@ -168,9 +168,9 @@ internal fun GamepadDockBarHost(
         add(
             DockHotkeySpec(
                 id = DockHotkeyId.LEFT_HANDED,
-                icon = OverlayCustomizationKit.resolveIconOverride(overrides, "swap", resolveDockDefaultIcon(DockHotkeyId.LEFT_HANDED, curLeftMode)),
+                icon = OverlayCustomizationKit.resolveIconOverride(overrides, "SWAP_SIDES", resolveDockDefaultIcon(DockHotkeyId.LEFT_HANDED, curLeftMode)),
                 contentDesc = leftHandDesc,
-                accent = style.glow,
+                accent = nesCrimson,
                 active = useLeftHanded,
                 onClick = onToggleLeftHanded,
             ),
@@ -221,7 +221,7 @@ internal fun GamepadDockBarHost(
                 .offset { IntOffset(dock.left.roundToInt(), dock.top.roundToInt()) }
                 .size(dockW, dockH)
                 .background(Color(0xEB0B0F1A))
-                .border(0.8.dp, style.glow.copy(alpha = 0.28f))
+                .border(0.8.dp, nesCrimson.copy(alpha = 0.28f))
                 .padding(horizontal = 12.dp),
         ) {
             Row(
@@ -235,7 +235,7 @@ internal fun GamepadDockBarHost(
                         sizeDp = btnSizeDp,
                         shape = shape,
                         accentColor = item.accent,
-                        borderGlow = if (item.id == DockHotkeyId.REWIND) Color(0xFF00E5FF) else style.glow,
+                        borderGlow = if (item.id == DockHotkeyId.REWIND) Color(0xFF00E5FF) else nesCrimson,
                         active = item.active,
                         pulseGlow = item.pulseGlow,
                         alpha = alpha,
@@ -262,18 +262,15 @@ internal fun GamepadDockBarHost(
         val splitIdx = (hotkeys.size + 1) / 2
         val leftList = if (useLeftHanded) hotkeys.drop(splitIdx).reversed() else hotkeys.take(splitIdx)
         val rightList = if (useLeftHanded) hotkeys.take(splitIdx).reversed() else hotkeys.drop(splitIdx)
-        val wingShape = if (profile.hotkeyStyle.equals("circle", ignoreCase = true)) {
-            RoundedCornerShape(11.dp)
-        } else {
-            OverlayCustomizationKit.resolveHotkeyShape(profile.hotkeyStyle)
-        }
+        val wingShape = OverlayCustomizationKit.resolveHotkeyShape(profile.hotkeyStyle)
 
         LandscapeWingHotkeyGrid(
             wingRect = playfield.leftWingRect,
+            isLeftWing = true,
             items = leftList,
             hotkeyScale = hotkeyScale,
             shape = wingShape,
-            accentColor = style.glow,
+            accentColor = nesCrimson,
             alpha = alpha,
             onRewindHoldChanged = onRewindHoldChanged,
             onRewindRadialStart = onRewindRadialStart,
@@ -286,10 +283,11 @@ internal fun GamepadDockBarHost(
         )
         LandscapeWingHotkeyGrid(
             wingRect = playfield.rightWingRect,
+            isLeftWing = false,
             items = rightList,
             hotkeyScale = hotkeyScale,
             shape = wingShape,
-            accentColor = style.glow,
+            accentColor = nesCrimson,
             alpha = alpha,
             onRewindHoldChanged = onRewindHoldChanged,
             onRewindRadialStart = onRewindRadialStart,
@@ -306,7 +304,7 @@ internal fun GamepadDockBarHost(
     // Stretch/Fullscreen compact edge trigger pill (Menu + FF + Quick Save/Load)
     val edge = playfield.edgeHandleRect
     val edgeSzDp = with(density) { edge.width.toDp() }.coerceIn(32.dp, 40.dp)
-    val shape = RoundedCornerShape(10.dp)
+    val shape = OverlayCustomizationKit.resolveHotkeyShape(profile.hotkeyStyle)
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.offset { IntOffset(edge.left.roundToInt(), edge.top.roundToInt()) },
@@ -323,7 +321,7 @@ internal fun GamepadDockBarHost(
                 sizeDp = edgeSzDp,
                 shape = shape,
                 accentColor = item.accent,
-                borderGlow = if (item.id == DockHotkeyId.REWIND) Color(0xFF00E5FF) else style.glow,
+                borderGlow = if (item.id == DockHotkeyId.REWIND) Color(0xFF00E5FF) else nesCrimson,
                 active = item.active,
                 pulseGlow = item.pulseGlow,
                 alpha = alpha * 0.85f,
@@ -346,6 +344,7 @@ internal fun GamepadDockBarHost(
 @Composable
 private fun LandscapeWingHotkeyGrid(
     wingRect: androidx.compose.ui.geometry.Rect,
+    isLeftWing: Boolean,
     items: List<DockHotkeySpec>,
     hotkeyScale: Float,
     shape: androidx.compose.ui.graphics.Shape,
@@ -372,15 +371,15 @@ private fun LandscapeWingHotkeyGrid(
     val rows = items.chunked(2)
 
     Box(
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = if (isLeftWing) Alignment.TopStart else Alignment.TopEnd,
         modifier = Modifier
             .offset { IntOffset(wingRect.left.roundToInt(), (wingRect.top + 6.dp.toPx()).roundToInt()) }
             .size(width = wingWDp, height = btnSizeDp * rows.size + gapDp * (rows.size + 1)),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(gapDp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = if (isLeftWing) Alignment.Start else Alignment.End,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
         ) {
             rows.forEach { rowItems ->
                 Row(

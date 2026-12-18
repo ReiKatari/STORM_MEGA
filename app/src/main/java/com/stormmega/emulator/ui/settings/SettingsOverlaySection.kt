@@ -1,5 +1,7 @@
 package com.stormmega.emulator.ui.settings
 
+import androidx.compose.runtime.getValue
+
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -111,6 +113,13 @@ internal fun SettingsOverlaySection(
         summary = stringResource(bezelStyle.labelRes),
         icon = Icons.Filled.Wallpaper,
         onClick = { onOpenBezelPicker(controlsTabSystem) },
+    )
+    val autoOrient by MegaPrefs.autoSkinBezelState
+    StormDsSwitchPreferenceCard(
+        title = stringResource(R.string.auto_skin_bezel_title),
+        summary = stringResource(R.string.auto_skin_bezel_sub),
+        checked = autoOrient,
+        onCheckedChange = { MegaPrefs.setAutoSkinBezelOrientation(it) },
     )
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.ctrl_skin_enabled),

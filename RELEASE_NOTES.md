@@ -1,4 +1,4 @@
-# STORM MEGA 1.4.10
+# STORM MEGA 1.4.11
 
 ## Русский (RU)
 - **Кристально чистый звук и стабильность Android 13 / TV Box:** полностью устранены принудительные глухие low-pass фильтры звука и инверсия Oboe DRC (возвращено чистое звучание эталона 1.3.0), перенесены защита пересоздания Vulkan-семафоров, безопасный жизненный цикл пользовательских ICD-драйверов (`safe_close_vk_lib`), единственная активная видеоповерхность и троттленный ADPF, исключающие белый экран и вылеты на Android 13 и ТВ-приставках.
@@ -8,6 +8,7 @@
 - **Платформенные улучшения STORM MEGA:** Панель горячих клавиш обновлена цветными иконками, плавными анимациями нажатий и подсветкой по эталону STORM NES; в меню паузы добавлены канонические цветные значки и порядок плиток (уникальные настройки Sega в конце); удалена дублирующая плашка обновлений SGW, кнопка выхода скрыта на телефонах и планшетах, добавлены выпадающий фильтр MOD с уникальными иконками и полноширинная панель Сортировки с 4 новыми иконками, уменьшен заголовок (280 правил EQ8 Ultra).
 
 ## English (EN)
+- **MTK/Mali Vulkan & MaliSX2 Driver Support:** removed SELinux-fragile `/dev/mali0` gate blocking MaliSX2 detection on Android 11+ devices and added `panvkPreferred` library fallback when custom driver packages omit `libraryName` in `meta.json`.
 - **Crystal-Clear Audio & Android 13 / TV Box Stability:** eliminated forced muffled audio low-pass filters and Oboe DRC issues (restoring crystal-clear 1.3.0-grade fidelity), deployed Vulkan acquire semaphore recreation, safe custom ICD lifecycle (`safe_close_vk_lib`), single active video surface allocation, and throttled ADPF to eliminate 2-3 minute white-screen exits on Android 13 TV boxes.
 - **True Slow-Motion Rewind Calibration:** calibrated 0.5x rewind to smooth millisecond-accurate slow motion (~6 game frames/sec backward, capture-interval compensated) with unified 3-gesture controls (tap toggle, hold momentary, double-tap radial speed wheel) for both Fast-Forward and Rewind.
 - **Larger Landscape Hotkeys & Authentic Overlays:** enlarged landscape wing hotkeys by 1.5x+ (>= 44dp) with dedicated clearance preventing MIC/COIN/shoulder overlap, unified edge-to-edge rectangular portrait hotkey bars, and authentic straight real-hardware controller geometry across all platforms.
@@ -15,34 +16,34 @@
 - **STORM MEGA Highlights:** Upgraded in-game hotkey bar with colored icons, press animations, and active glow matching STORM NES; unified Pause Menu colored tile icons and canonical ordering (Sega-specific controls at the end); removed top SGW banner, gated Exit to TV only, added MOD dropdown with unique icons, full-width Sort bar with 4 new icons, compact title, and proper SGW URI encoding (280-rule EQ8 Ultra).
 
 ## Español (ES)
-- **STORM MEGA 1.4.10:** Audio cristalino sin filtro low-pass forzado, estabilidad total en Android 13 y TV Box (semaforos Vulkan y superficie unica), rebobinado 0.5x en camara lenta real, teclas rapidas horizontales 1.5x mas grandes sin solapamiento, barra de ordenacion unificada estilo STORM GCW, 12 secciones de Ajustes y paridad completa en Windows x64.
+- **STORM MEGA 1.4.11:** Audio cristalino sin filtro low-pass forzado, estabilidad total en Android 13 y TV Box (semaforos Vulkan y superficie unica), rebobinado 0.5x en camara lenta real, teclas rapidas horizontales 1.5x mas grandes sin solapamiento, barra de ordenacion unificada estilo STORM GCW, 12 secciones de Ajustes y paridad completa en Windows x64. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.4.10:** Audio cristallin sans filtre passe-bas force, stabilite Android 13 / TV Box (semaphores Vulkan et surface unique), rembobinage 0.5x au ralenti precis, raccourcis paysage agrandis 1.5x sans chevauchement, barre de tri unifiee style STORM GCW, 12 sections de Parametres et parite Windows x64 complete.
+- **STORM MEGA 1.4.11:** Audio cristallin sans filtre passe-bas force, stabilite Android 13 / TV Box (semaphores Vulkan et surface unique), rembobinage 0.5x au ralenti precis, raccourcis paysage agrandis 1.5x sans chevauchement, barre de tri unifiee style STORM GCW, 12 sections de Parametres et parite Windows x64 complete. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.4.10:** Kristallklarer Ton ohne erzwungenen Tiefpassfilter, volle Android 13 / TV-Box-Stabilitaet (Vulkan-Semaphoren und Einzelflaeche), echtes Zeitlupen-Rewind bei 0.5x, 1.5x groessere Querformat-Hotkeys ohne Ueberlappung, einheitliche STORM GCW-Sortierleiste, 12 Einstellungsbereiche und Windows x64 Paritaet.
+- **STORM MEGA 1.4.11:** Kristallklarer Ton ohne erzwungenen Tiefpassfilter, volle Android 13 / TV-Box-Stabilitaet (Vulkan-Semaphoren und Einzelflaeche), echtes Zeitlupen-Rewind bei 0.5x, 1.5x groessere Querformat-Hotkeys ohne Ueberlappung, einheitliche STORM GCW-Sortierleiste, 12 Einstellungsbereiche und Windows x64 Paritaet. Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.4.10:** Audio cristallino senza filtro passa-basso forzato, stabilita completa su Android 13 e TV Box (semafori Vulkan e superficie singola), riavvolgimento 0.5x al rallentatore reale, tasti rapidi orizzontali 1.5x piu grandi senza sovrapposizioni, barra ordinamento stile STORM GCW, 12 sezioni Impostazioni e parita Windows x64.
+- **STORM MEGA 1.4.11:** Audio cristallino senza filtro passa-basso forzato, stabilita completa su Android 13 e TV Box (semafori Vulkan e superficie singola), riavvolgimento 0.5x al rallentatore reale, tasti rapidi orizzontali 1.5x piu grandi senza sovrapposizioni, barra ordinamento stile STORM GCW, 12 sezioni Impostazioni e parita Windows x64. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT-BR)
-- **STORM MEGA 1.4.10:** Audio cristalino sem filtro passa-baixa forcado, estabilidade total no Android 13 e TV Box (semaforos Vulkan e superficie unica), retrocesso 0.5x em camera lenta real, atalhos horizontais 1.5x maiores sem sobreposicao, barra de ordenacao unificada estilo STORM GCW, 12 secoes de Configuracoes e paridade Windows x64.
+- **STORM MEGA 1.4.11:** Audio cristalino sem filtro passa-baixa forcado, estabilidade total no Android 13 e TV Box (semaforos Vulkan e superficie unica), retrocesso 0.5x em camera lenta real, atalhos horizontais 1.5x maiores sem sobreposicao, barra de ordenacao unificada estilo STORM GCW, 12 secoes de Configuracoes e paridade Windows x64. Inclui suporte aprimorado para drivers Vulkan MaliSX2/PanVK em MTK/Mali sem bloqueio SELinux.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.4.10:** Audio jernih tanpa filter low-pass paksa, stabilitas penuh Android 13 / TV Box (semafor Vulkan dan permukaan tunggal), rewind 0.5x gerak lambat presisi, tombol pintas lanskap 1.5x lebih besar tanpa tumpang tindih, bilah urut terpadu gaya STORM GCW, 12 halaman Pengaturan, dan paritas Windows x64.
+- **STORM MEGA 1.4.11:** Audio jernih tanpa filter low-pass paksa, stabilitas penuh Android 13 / TV Box (semafor Vulkan dan permukaan tunggal), rewind 0.5x gerak lambat presisi, tombol pintas lanskap 1.5x lebih besar tanpa tumpang tindih, bilah urut terpadu gaya STORM GCW, 12 halaman Pengaturan, dan paritas Windows x64. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.4.10:** 強制ローパスフィルタを除去したクリアな音質、Android 13 / TV Box向けVulkanセマフォ再生成・単一サーフェスによる安定化、真のスローモーション0.5x巻き戻し、重なりのない1.5倍大型横画面ホットキー、STORM GCW形式の並び替えバー、12カテゴリ統一設定およびWindows x64完全統一を実現しました。
+- **STORM MEGA 1.4.11:** 強制ローパスフィルタを除去したクリアな音質、Android 13 / TV Box向けVulkanセマフォ再生成・単一サーフェスによる安定化、真のスローモーション0.5x巻き戻し、重なりのない1.5倍大型横画面ホットキー、STORM GCW形式の並び替えバー、12カテゴリ統一設定およびWindows x64完全統一を実現しました。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.4.10:** 강제 로우패스 필터를 제거한 선명한 오디오, Android 13 / TV 박스 안정화(Vulkan 세마포어 재생성 및 단일 서피스), 진정한 슬로우모션 0.5x 되감기, 겹침 없는 1.5배 대형 가로 핫키, STORM GCW 스타일 정렬 바, 12개 통합 설정 페이지 및 Windows x64 완전 통일을 적용했습니다.
+- **STORM MEGA 1.4.11:** 강제 로우패스 필터를 제거한 선명한 오디오, Android 13 / TV 박스 안정화(Vulkan 세마포어 재생성 및 단일 서피스), 진정한 슬로우모션 0.5x 되감기, 겹침 없는 1.5배 대형 가로 핫키, STORM GCW 스타일 정렬 바, 12개 통합 설정 페이지 및 Windows x64 완전 통일을 적용했습니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH-Hans)
-- **STORM MEGA 1.4.10:** 彻底移除强制闷音低通滤波并恢复清澈音质，全面加固 Android 13 与电视盒子稳定性（Vulkan 信号量重建与单一画面层），精准校准 0.5x 慢动作倒带，横屏快捷键放大 1.5 倍以上且零重叠，统一 STORM GCW 风格排序栏、12 大设置页面及 Windows x64 完整体验。
+- **STORM MEGA 1.4.11:** 彻底移除强制闷音低通滤波并恢复清澈音质，全面加固 Android 13 与电视盒子稳定性（Vulkan 信号量重建与单一画面层），精准校准 0.5x 慢动作倒带，横屏快捷键放大 1.5 倍以上且零重叠，统一 STORM GCW 风格排序栏、12 大设置页面及 Windows x64 完整体验。 新增绕过 SELinux 限制的 MTK/Mali Vulkan 与 MaliSX2/PanVK 驱动兼容支持。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.4.10:** जबरन मफल लो-पास ऑडियो हटाकर साफ ध्वनि, Android 13 और TV Box स्थिरता (Vulkan सेमाफोर और सिंगल सरफेस), सटीक स्लो-मोशन 0.5x रिवाइंड, बिना ओवरलैप 1.5x बड़े लैंडस्केप हॉटकी, STORM GCW शैली की सॉर्ट बार, 12 एकीकृत सेटिंग पेज और Windows x64 पूर्ण समानता जोड़ी गई है।
+- **STORM MEGA 1.4.11:** जबरन मफल लो-पास ऑडियो हटाकर साफ ध्वनि, Android 13 और TV Box स्थिरता (Vulkan सेमाफोर और सिंगल सरफेस), सटीक स्लो-मोशन 0.5x रिवाइंड, बिना ओवरलैप 1.5x बड़े लैंडस्केप हॉटकी, STORM GCW शैली की सॉर्ट बार, 12 एकीकृत सेटिंग पेज और Windows x64 पूर्ण समानता जोड़ी गई है। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 
 ---
 
@@ -61,34 +62,34 @@
 - **Opt-In Direct Launch from STORM GAMES WORLD:** added a reactive Settings toggle to merge SGW catalog games into the main library and launch them via a temporary LRU `sgw_stream_cache` without manual download.
 
 ## Español (ES)
-- **STORM MEGA 1.4.4:** Iconos de plataforma en STORM GAMES WORLD para los 20 sistemas Sega, eliminación segura de juegos con confirmación y protección para entradas en la nube, soporte completo de MicroSD y USB OTG con conservación de carpetas desconectadas y escaneo seguro en Windows, además de inicio directo opcional desde STORM GAMES WORLD mediante caché LRU temporal.
+- **STORM MEGA 1.4.4:** Iconos de plataforma en STORM GAMES WORLD para los 20 sistemas Sega, eliminación segura de juegos con confirmación y protección para entradas en la nube, soporte completo de MicroSD y USB OTG con conservación de carpetas desconectadas y escaneo seguro en Windows, además de inicio directo opcional desde STORM GAMES WORLD mediante caché LRU temporal. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.4.4:** Icônes de plateforme dans STORM GAMES WORLD pour les 20 systèmes Sega, suppression sécurisée des jeux avec confirmation et blocage des entrées cloud, prise en charge complète MicroSD et USB OTG avec préservation des dossiers déconnectés et analyse sécurisée sous Windows, ainsi que lancement direct optionnel depuis STORM GAMES WORLD via le cache LRU temporaire.
+- **STORM MEGA 1.4.4:** Icônes de plateforme dans STORM GAMES WORLD pour les 20 systèmes Sega, suppression sécurisée des jeux avec confirmation et blocage des entrées cloud, prise en charge complète MicroSD et USB OTG avec préservation des dossiers déconnectés et analyse sécurisée sous Windows, ainsi que lancement direct optionnel depuis STORM GAMES WORLD via le cache LRU temporaire. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.4.4:** Plattformsymbole in STORM GAMES WORLD für alle 20 Sega-Systeme, sicheres Löschen von Spielen mit Bestätigung und Schreibschutz für Cloud-Einträge, vollständige MicroSD- und USB-OTG-Unterstützung mit Erhalt getrennter Ordner und sicherem Windows-Scan sowie optionaler Direktstart aus STORM GAMES WORLD über den temporären LRU-Cache.
+- **STORM MEGA 1.4.4:** Plattformsymbole in STORM GAMES WORLD für alle 20 Sega-Systeme, sicheres Löschen von Spielen mit Bestätigung und Schreibschutz für Cloud-Einträge, vollständige MicroSD- und USB-OTG-Unterstützung mit Erhalt getrennter Ordner und sicherem Windows-Scan sowie optionaler Direktstart aus STORM GAMES WORLD über den temporären LRU-Cache. Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.4.4:** Icone delle piattaforme in STORM GAMES WORLD per tutti i 20 sistemi Sega, eliminazione sicura dei giochi con conferma e protezione per i titoli cloud, supporto completo MicroSD e USB OTG con conservazione delle cartelle scollegate e scansione sicura su Windows, più avvio diretto opzionale da STORM GAMES WORLD tramite cache LRU temporanea.
+- **STORM MEGA 1.4.4:** Icone delle piattaforme in STORM GAMES WORLD per tutti i 20 sistemi Sega, eliminazione sicura dei giochi con conferma e protezione per i titoli cloud, supporto completo MicroSD e USB OTG con conservazione delle cartelle scollegate e scansione sicura su Windows, più avvio diretto opzionale da STORM GAMES WORLD tramite cache LRU temporanea. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT-BR)
-- **STORM MEGA 1.4.4:** Ícones de plataforma no STORM GAMES WORLD para todos os 20 sistemas Sega, exclusão segura de jogos com confirmação e proteção para jogos na nuvem, suporte completo a MicroSD e USB OTG com preservação de pastas desconectadas e varredura segura no Windows, além de inicialização direta opcional pelo STORM GAMES WORLD via cache LRU temporário.
+- **STORM MEGA 1.4.4:** Ícones de plataforma no STORM GAMES WORLD para todos os 20 sistemas Sega, exclusão segura de jogos com confirmação e proteção para jogos na nuvem, suporte completo a MicroSD e USB OTG com preservação de pastas desconectadas e varredura segura no Windows, além de inicialização direta opcional pelo STORM GAMES WORLD via cache LRU temporário. Inclui suporte aprimorado para drivers Vulkan MaliSX2/PanVK em MTK/Mali sem bloqueio SELinux.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.4.4:** Ikon platform di STORM GAMES WORLD untuk 20 sistem Sega, penghapusan game aman dengan konfirmasi dan perlindungan entri cloud, dukungan penuh MicroSD dan USB OTG dengan pelestarian folder terputus serta pemindaian drive Windows yang aman, dan peluncuran langsung opsional dari STORM GAMES WORLD melalui cache LRU sementara.
+- **STORM MEGA 1.4.4:** Ikon platform di STORM GAMES WORLD untuk 20 sistem Sega, penghapusan game aman dengan konfirmasi dan perlindungan entri cloud, dukungan penuh MicroSD dan USB OTG dengan pelestarian folder terputus serta pemindaian drive Windows yang aman, dan peluncuran langsung opsional dari STORM GAMES WORLD melalui cache LRU sementara. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.4.4:** STORM GAMES WORLD に全20機種のセガ専用プラットフォームアイコンを追加。確認ダイアログとクラウド保護付きの安全なゲーム削除、UUID未設定ドライブ対応と切断フォルダ保持を含む MicroSD / USB OTG 完全対応、さらに一時 LRU キャッシュ経由で STORM GAMES WORLD から直接起動できる設定を追加しました。
+- **STORM MEGA 1.4.4:** STORM GAMES WORLD に全20機種のセガ専用プラットフォームアイコンを追加。確認ダイアログとクラウド保護付きの安全なゲーム削除、UUID未設定ドライブ対応と切断フォルダ保持を含む MicroSD / USB OTG 完全対応、さらに一時 LRU キャッシュ経由で STORM GAMES WORLD から直接起動できる設定を追加しました。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.4.4:** STORM GAMES WORLD에 20개 세가 플랫폼 아이콘을 추가하고, 확인 창과 클라우드 보호 기능이 포함된 안전한 게임 삭제, null-UUID 감지 및 분리된 폴더 보존을 포함한 MicroSD/USB OTG 완전 지원, 임시 LRU 캐시를 통한 STORM GAMES WORLD 바로 실행 옵션을 추가했습니다.
+- **STORM MEGA 1.4.4:** STORM GAMES WORLD에 20개 세가 플랫폼 아이콘을 추가하고, 확인 창과 클라우드 보호 기능이 포함된 안전한 게임 삭제, null-UUID 감지 및 분리된 폴더 보존을 포함한 MicroSD/USB OTG 완전 지원, 임시 LRU 캐시를 통한 STORM GAMES WORLD 바로 실행 옵션을 추가했습니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH-Hans)
-- **STORM MEGA 1.4.4:** 为 STORM GAMES WORLD 全部 20 款世嘉平台添加专属图标；新增带确认弹窗与云端保护的安全删除游戏功能；完善 MicroSD 与 USB OTG 支持（兼容无 UUID 设备、动态刷新、保留离线文件夹及 Windows 根目录安全扫描）；新增 STORM GAMES WORLD 临时 LRU 缓存直启开关。
+- **STORM MEGA 1.4.4:** 为 STORM GAMES WORLD 全部 20 款世嘉平台添加专属图标；新增带确认弹窗与云端保护的安全删除游戏功能；完善 MicroSD 与 USB OTG 支持（兼容无 UUID 设备、动态刷新、保留离线文件夹及 Windows 根目录安全扫描）；新增 STORM GAMES WORLD 临时 LRU 缓存直启开关。 新增绕过 SELinux 限制的 MTK/Mali Vulkan 与 MaliSX2/PanVK 驱动兼容支持。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.4.4:** STORM GAMES WORLD में सभी 20 सेगा प्लेटफ़ॉर्म के लिए विशेष आइकन जोड़े गए; पुष्टि संवाद और क्लाउड सुरक्षा के साथ सुरक्षित गेम हटाने की सुविधा; MicroSD और USB OTG का पूर्ण समर्थन (null-UUID, हॉट-प्लग रीफ़्रेश, ऑफ़लाइन फ़ोल्डर संरक्षण और सुरक्षित Windows स्कैन); तथा अस्थायी LRU कैश के माध्यम से STORM GAMES WORLD से सीधे लॉन्च करने का विकल्प जोड़ा गया।
+- **STORM MEGA 1.4.4:** STORM GAMES WORLD में सभी 20 सेगा प्लेटफ़ॉर्म के लिए विशेष आइकन जोड़े गए; पुष्टि संवाद और क्लाउड सुरक्षा के साथ सुरक्षित गेम हटाने की सुविधा; MicroSD और USB OTG का पूर्ण समर्थन (null-UUID, हॉट-प्लग रीफ़्रेश, ऑफ़लाइन फ़ोल्डर संरक्षण और सुरक्षित Windows स्कैन); तथा अस्थायी LRU कैश के माध्यम से STORM GAMES WORLD से सीधे लॉन्च करने का विकल्प जोड़ा गया। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 
 ---
 
@@ -107,34 +108,34 @@
 - **Per-Platform Sega Bezels & Unified STORM CORE:** wired per-platform bezel asset resolution across all 20 Sega systems with manifest-aligned screen cutouts on Android and Windows, and removed the manual core-selector row from Settings while preserving attributions in About -> Credits.
 
 ## Español (ES)
-- **STORM MEGA 1.4.3:** Interruptores reactivos instantáneos en la personalización del menú de pausa y en todos los ajustes, además de navegación Atrás y atajos en sticks/gatillos; diálogos a pantalla completa para superposiciones y marcos sin recorte de texto, localización completa al 100% en Android y Windows, marcos por plataforma Sega y unificación en STORM CORE.
+- **STORM MEGA 1.4.3:** Interruptores reactivos instantáneos en la personalización del menú de pausa y en todos los ajustes, además de navegación Atrás y atajos en sticks/gatillos; diálogos a pantalla completa para superposiciones y marcos sin recorte de texto, localización completa al 100% en Android y Windows, marcos por plataforma Sega y unificación en STORM CORE. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.4.3:** Interrupteurs réactifs instantanés dans la personnalisation du menu pause et tous les paramètres, ainsi que navigation Retour et raccourcis sur sticks/gâchettes; fenêtres plein écran sans troncature, traduction intégrale sur Android et Windows, bordures par plateforme Sega et unification STORM CORE.
+- **STORM MEGA 1.4.3:** Interrupteurs réactifs instantanés dans la personnalisation du menu pause et tous les paramètres, ainsi que navigation Retour et raccourcis sur sticks/gâchettes; fenêtres plein écran sans troncature, traduction intégrale sur Android et Windows, bordures par plateforme Sega et unification STORM CORE. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.4.3:** Sofort reaktive Schalter bei der Anpassung des Pausenmenüs und allen Einstellungen sowie zuverlässige Zurück-Taste und Stick-/Trigger-Hotkeys; Vollbild-Dialoge ohne Textabschneidung, vollständige Lokalisierung unter Android und Windows, plattformspezifische Sega-Rahmen und einheitlicher STORM CORE.
+- **STORM MEGA 1.4.3:** Sofort reaktive Schalter bei der Anpassung des Pausenmenüs und allen Einstellungen sowie zuverlässige Zurück-Taste und Stick-/Trigger-Hotkeys; Vollbild-Dialoge ohne Textabschneidung, vollständige Lokalisierung unter Android und Windows, plattformspezifische Sega-Rahmen und einheitlicher STORM CORE. Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.4.3:** Interruttori reattivi istantanei nella personalizzazione del menu di pausa e in tutte le impostazioni, più tasto Indietro e scorciatoie su stick/grilletti; finestre a schermo intero senza troncamenti, localizzazione completa su Android e Windows, cornici dedicate per piattaforma Sega e unificazione STORM CORE.
+- **STORM MEGA 1.4.3:** Interruttori reattivi istantanei nella personalizzazione del menu di pausa e in tutte le impostazioni, più tasto Indietro e scorciatoie su stick/grilletti; finestre a schermo intero senza troncamenti, localizzazione completa su Android e Windows, cornici dedicate per piattaforma Sega e unificazione STORM CORE. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT-BR)
-- **STORM MEGA 1.4.3:** Interruptores reativos instantâneos na personalização do menu de pausa e em todas as configurações, além de botão Voltar e atalhos em analógicos/gatilhos; diálogos em tela cheia sem corte de texto, localização completa no Android e Windows, molduras por plataforma Sega e núcleo unificado STORM CORE.
+- **STORM MEGA 1.4.3:** Interruptores reativos instantâneos na personalização do menu de pausa e em todas as configurações, além de botão Voltar e atalhos em analógicos/gatilhos; diálogos em tela cheia sem corte de texto, localização completa no Android e Windows, molduras por plataforma Sega e núcleo unificado STORM CORE. Inclui suporte aprimorado para drivers Vulkan MaliSX2/PanVK em MTK/Mali sem bloqueio SELinux.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.4.3:** Sakelar reaktif instan pada penyesuaian menu jeda dan semua pengaturan, serta tombol Kembali dan pintasan stik/pemicu yang andal; dialog layar penuh tanpa pemotongan teks, lokalisasi penuh di Android dan Windows, bingkai khusus per platform Sega, dan inti terpadu STORM CORE.
+- **STORM MEGA 1.4.3:** Sakelar reaktif instan pada penyesuaian menu jeda dan semua pengaturan, serta tombol Kembali dan pintasan stik/pemicu yang andal; dialog layar penuh tanpa pemotongan teks, lokalisasi penuh di Android dan Windows, bingkai khusus per platform Sega, dan inti terpadu STORM CORE. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.4.3:** ポーズメニューのボタン設定および全設定画面のスイッチを即時反映化し、戻るボタンとスティック/トリガーのホットキー操作を改善。オーバーレイ・ベゼルのフルスクリーン化、12言語完全ローカライズ、セガ20機種専用ベゼル、STORM CORE 統合にも対応しています。
+- **STORM MEGA 1.4.3:** ポーズメニューのボタン設定および全設定画面のスイッチを即時反映化し、戻るボタンとスティック/トリガーのホットキー操作を改善。オーバーレイ・ベゼルのフルスクリーン化、12言語完全ローカライズ、セガ20機種専用ベゼル、STORM CORE 統合にも対応しています。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.4.3:** 일시정지 메뉴 버튼 설정 및 모든 설정의 스위치가 창을 닫지 않고 즉시 반영되도록 수정하고 뒤로 버튼과 스틱/트리거 단축키 동작을 개선했습니다. 전체 화면 편집기, 12개 언어 완전 번역, 20개 세가 플랫폼 전용 베젤 및 STORM CORE 통합을 포함합니다.
+- **STORM MEGA 1.4.3:** 일시정지 메뉴 버튼 설정 및 모든 설정의 스위치가 창을 닫지 않고 즉시 반영되도록 수정하고 뒤로 버튼과 스틱/트리거 단축키 동작을 개선했습니다. 전체 화면 편집기, 12개 언어 완전 번역, 20개 세가 플랫폼 전용 베젤 및 STORM CORE 통합을 포함합니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH-Hans)
-- **STORM MEGA 1.4.3:** 修复暂停菜单按钮自定义开关与全部设置项的即时响应同步问题，无需关闭重开即可生效，并完善返回键与摇杆/扳机快捷键；同时包含全屏编辑器、12 语言完整本地化、全 20 款世嘉平台独立边框及 STORM CORE 统一内核。
+- **STORM MEGA 1.4.3:** 修复暂停菜单按钮自定义开关与全部设置项的即时响应同步问题，无需关闭重开即可生效，并完善返回键与摇杆/扳机快捷键；同时包含全屏编辑器、12 语言完整本地化、全 20 款世嘉平台独立边框及 STORM CORE 统一内核。 新增绕过 SELinux 限制的 MTK/Mali Vulkan 与 MaliSX2/PanVK 驱动兼容支持。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.4.3:** पॉज़ मेनू बटन कस्टमाइज़र और सभी सेटिंग्स के स्विच को बिना विंडो बंद किए तुरंत सक्रिय होने के लिए ठीक किया गया, साथ ही बैक बटन और स्टिक/ट्रिगर हॉटकीज़ को बेहतर बनाया गया; इसमें फ़ुल-स्क्रीन संपादक, 12 भाषाओं का पूर्ण स्थानीयकरण, सभी 20 सेगा प्लेटफ़ॉर्म के लिए विशिष्ट बेज़ेल और एकीकृत STORM CORE शामिल हैं।
+- **STORM MEGA 1.4.3:** पॉज़ मेनू बटन कस्टमाइज़र और सभी सेटिंग्स के स्विच को बिना विंडो बंद किए तुरंत सक्रिय होने के लिए ठीक किया गया, साथ ही बैक बटन और स्टिक/ट्रिगर हॉटकीज़ को बेहतर बनाया गया; इसमें फ़ुल-स्क्रीन संपादक, 12 भाषाओं का पूर्ण स्थानीयकरण, सभी 20 सेगा प्लेटफ़ॉर्म के लिए विशिष्ट बेज़ेल और एकीकृत STORM CORE शामिल हैं। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 
 ---
 
@@ -151,34 +152,34 @@
 - **Core, Performance & Fixes:** added animated 8-way arcade lever and full English titles for Sega System E/C/C2, Mega-Tech, and Mega Play, plus fixed Vulkan 1.0 landscape mode.
 
 ## Español (ES)
-- **STORM MEGA 1.3.0:** Animaciones unificadas de cruceta hundida, palanca arcade de 8 direcciones, panel desplegable de 2 filas para teclas rapidas con intercambio de cruceta y stick, correccion de Vulkan 1.0 en horizontal y mejoras de rendimiento y estabilidad.
+- **STORM MEGA 1.3.0:** Animaciones unificadas de cruceta hundida, palanca arcade de 8 direcciones, panel desplegable de 2 filas para teclas rapidas con intercambio de cruceta y stick, correccion de Vulkan 1.0 en horizontal y mejoras de rendimiento y estabilidad. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.3.0:** Animations unifiees de croix directionnelle, levier arcade 8 directions, tiroir de raccourcis sur 2 lignes masque par defaut avec permutation croix/stick, correctif Vulkan 1.0 en mode paysage et optimisations de performances.
+- **STORM MEGA 1.3.0:** Animations unifiees de croix directionnelle, levier arcade 8 directions, tiroir de raccourcis sur 2 lignes masque par defaut avec permutation croix/stick, correctif Vulkan 1.0 en mode paysage et optimisations de performances. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.3.0:** Einheitliche 3D-Steuerkreuz-Animationen, animierter 8-Wege-Arcade-Hebel, standardmaessig ausgeblendete 2-zeilige Hotkey-Leiste mit D-Pad/Stick-Tausch, Vulkan-1.0-Querformat-Fix sowie Leistungs- und Stabilitaetsverbesserungen.
+- **STORM MEGA 1.3.0:** Einheitliche 3D-Steuerkreuz-Animationen, animierter 8-Wege-Arcade-Hebel, standardmaessig ausgeblendete 2-zeilige Hotkey-Leiste mit D-Pad/Stick-Tausch, Vulkan-1.0-Querformat-Fix sowie Leistungs- und Stabilitaetsverbesserungen. Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.3.0:** Animazioni unificate del D-Pad, leva arcade a 8 direzioni, pannello tasti rapidi su 2 righe nascosto di default con scambio D-Pad/Stick, correzione Vulkan 1.0 in orizzontale e miglioramenti di prestazioni e stabilita.
+- **STORM MEGA 1.3.0:** Animazioni unificate del D-Pad, leva arcade a 8 direzioni, pannello tasti rapidi su 2 righe nascosto di default con scambio D-Pad/Stick, correzione Vulkan 1.0 in orizzontale e miglioramenti di prestazioni e stabilita. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT-BR)
-- **STORM MEGA 1.3.0:** Animacoes unificadas do D-Pad, alavanca arcade de 8 direcoes, painel recolhivel de atalhos em 2 linhas com troca de posicao D-Pad/Stick, correcao do Vulkan 1.0 no modo paisagem e melhorias de desempenho e estabilidade.
+- **STORM MEGA 1.3.0:** Animacoes unificadas do D-Pad, alavanca arcade de 8 direcoes, painel recolhivel de atalhos em 2 linhas com troca de posicao D-Pad/Stick, correcao do Vulkan 1.0 no modo paisagem e melhorias de desempenho e estabilidade. Inclui suporte aprimorado para drivers Vulkan MaliSX2/PanVK em MTK/Mali sem bloqueio SELinux.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.3.0:** Animasi D-Pad terpadu, tuas arkade 8 arah, panel tombol pintas 2 baris tersembunyi secara default dengan penukaran posisi D-Pad/Stick, perbaikan Vulkan 1.0 mode lanskap, serta peningkatan performa dan stabilitas.
+- **STORM MEGA 1.3.0:** Animasi D-Pad terpadu, tuas arkade 8 arah, panel tombol pintas 2 baris tersembunyi secara default dengan penukaran posisi D-Pad/Stick, perbaikan Vulkan 1.0 mode lanskap, serta peningkatan performa dan stabilitas. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.3.0:** 全エミュレータ共通の十字キー押し込みアニメーション、8方向アーケードレバー、標準非表示の2段ホットキーパネル(十字キー/スティック切替・位置入替対応)、横画面Vulkan 1.0修正、パフォーマンスと安定性の向上を実施しました。
+- **STORM MEGA 1.3.0:** 全エミュレータ共通の十字キー押し込みアニメーション、8方向アーケードレバー、標準非表示の2段ホットキーパネル(十字キー/スティック切替・位置入替対応)、横画面Vulkan 1.0修正、パフォーマンスと安定性の向上を実施しました。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.3.0:** 통합 십자키 눌림 애니메이션, 8방향 아케이드 레버, 기본 숨김 2줄 단축키 패널(십자키/스틱 전환 및 위치 교환 지원), 가로 화면 Vulkan 1.0 수정 및 성능/안정성 개선을 적용했습니다.
+- **STORM MEGA 1.3.0:** 통합 십자키 눌림 애니메이션, 8방향 아케이드 레버, 기본 숨김 2줄 단축키 패널(십자키/스틱 전환 및 위치 교환 지원), 가로 화면 Vulkan 1.0 수정 및 성능/안정성 개선을 적용했습니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH-Hans)
-- **STORM MEGA 1.3.0:** 统一十字键下沉按压动画与8方向街机摇杆，新增默认隐藏的双行快捷键抽屉(支持十字键与摇杆切换及位置互换)，修复横屏 Vulkan 1.0 回退问题并全面优化核心性能与稳定性。
+- **STORM MEGA 1.3.0:** 统一十字键下沉按压动画与8方向街机摇杆，新增默认隐藏的双行快捷键抽屉(支持十字键与摇杆切换及位置互换)，修复横屏 Vulkan 1.0 回退问题并全面优化核心性能与稳定性。 新增绕过 SELinux 限制的 MTK/Mali Vulkan 与 MaliSX2/PanVK 驱动兼容支持。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.3.0:** एकीकृत D-Pad एनिमेशन, 8-दिशा आर्केड लीवर, डिफॉल्ट रूप से छिपा हुआ 2-पंक्ति हॉटकी पैनल (D-Pad/स्टिक स्विच और स्थान अदला-बदली सहित), लैंडस्केप Vulkan 1.0 सुधार तथा प्रदर्शन और स्थिरता अनुकूलन शामिल हैं।
+- **STORM MEGA 1.3.0:** एकीकृत D-Pad एनिमेशन, 8-दिशा आर्केड लीवर, डिफॉल्ट रूप से छिपा हुआ 2-पंक्ति हॉटकी पैनल (D-Pad/स्टिक स्विच और स्थान अदला-बदली सहित), लैंडस्केप Vulkan 1.0 सुधार तथा प्रदर्शन और स्थिरता अनुकूलन शामिल हैं। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 
 ---
 
@@ -195,34 +196,34 @@
 - **Platform Optimizations & Fixes:** separated `SG-1000` / `SG-1000 II` and `Pico` / `Beena` filters, added distinct overlay styles for Genesis / Mega Drive / Nomad / TeraDrive, added an explicit `START` button for SG-1000, and expanded Sega arcade discovery.
 
 ## Español (ES)
-- **STORM MEGA 1.2.0:** Soporte completo de Vulkan 1.0 y controlador `bmdhacks/malisx2` 0.7.0, personalizacion flexible de controles y superposiciones, ademas de mejoras de rendimiento y estabilidad de plataforma.
+- **STORM MEGA 1.2.0:** Soporte completo de Vulkan 1.0 y controlador `bmdhacks/malisx2` 0.7.0, personalizacion flexible de controles y superposiciones, ademas de mejoras de rendimiento y estabilidad de plataforma. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.2.0:** Prise en charge de Vulkan 1.0 et du pilote `bmdhacks/malisx2` 0.7.0, personnalisation avancee des commandes tactiles, ainsi que des optimisations de performances et correctifs de plateforme.
+- **STORM MEGA 1.2.0:** Prise en charge de Vulkan 1.0 et du pilote `bmdhacks/malisx2` 0.7.0, personnalisation avancee des commandes tactiles, ainsi que des optimisations de performances et correctifs de plateforme. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.2.0:** Volle Vulkan-1.0-Unterstuetzung und `bmdhacks/malisx2` 0.7.0 Treiberintegration, flexible Overlay- und Steuerungsanpassung sowie Plattform-Optimierungen und Fehlerbehebungen.
+- **STORM MEGA 1.2.0:** Volle Vulkan-1.0-Unterstuetzung und `bmdhacks/malisx2` 0.7.0 Treiberintegration, flexible Overlay- und Steuerungsanpassung sowie Plattform-Optimierungen und Fehlerbehebungen. Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.2.0:** Supporto completo Vulkan 1.0 e driver `bmdhacks/malisx2` 0.7.0, personalizzazione avanzata dei controlli e degli overlay, insieme a miglioramenti di prestazioni e stabilita.
+- **STORM MEGA 1.2.0:** Supporto completo Vulkan 1.0 e driver `bmdhacks/malisx2` 0.7.0, personalizzazione avanzata dei controlli e degli overlay, insieme a miglioramenti di prestazioni e stabilita. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT-BR)
-- **STORM MEGA 1.2.0:** Suporte a Vulkan 1.0 e driver `bmdhacks/malisx2` 0.7.0, personalizacao flexivel de controles e overlays, alem de otimizacoes de desempenho e correcoes de plataforma.
+- **STORM MEGA 1.2.0:** Suporte a Vulkan 1.0 e driver `bmdhacks/malisx2` 0.7.0, personalizacao flexivel de controles e overlays, alem de otimizacoes de desempenho e correcoes de plataforma. Inclui suporte aprimorado para drivers Vulkan MaliSX2/PanVK em MTK/Mali sem bloqueio SELinux.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.2.0:** Dukungan penuh Vulkan 1.0 dan driver `bmdhacks/malisx2` 0.7.0, kustomisasi kontrol dan overlay yang fleksibel, serta optimasi performa dan perbaikan platform.
+- **STORM MEGA 1.2.0:** Dukungan penuh Vulkan 1.0 dan driver `bmdhacks/malisx2` 0.7.0, kustomisasi kontrol dan overlay yang fleksibel, serta optimasi performa dan perbaikan platform. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.2.0:** Vulkan 1.0対応および `bmdhacks/malisx2` 0.7.0 ドライバー統合、柔軟なオーバーレイ・操作カスタマイズ、プラットフォーム最適化と不具合修正を実施しました。
+- **STORM MEGA 1.2.0:** Vulkan 1.0対応および `bmdhacks/malisx2` 0.7.0 ドライバー統合、柔軟なオーバーレイ・操作カスタマイズ、プラットフォーム最適化と不具合修正を実施しました。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.2.0:** Vulkan 1.0 지원 및 `bmdhacks/malisx2` 0.7.0 드라이버 통합, 유연한 오버레이 및 컨트롤 사용자 지정, 플랫폼 성능 최적화와 오류 수정을 적용했습니다.
+- **STORM MEGA 1.2.0:** Vulkan 1.0 지원 및 `bmdhacks/malisx2` 0.7.0 드라이버 통합, 유연한 오버레이 및 컨트롤 사용자 지정, 플랫폼 성능 최적화와 오류 수정을 적용했습니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH-Hans)
-- **STORM MEGA 1.2.0:** 完整支持 Vulkan 1.0 与 `bmdhacks/malisx2` 0.7.0 驱动，新增灵活的触控覆盖层与按键定制，并进行平台性能优化与问题修复。
+- **STORM MEGA 1.2.0:** 完整支持 Vulkan 1.0 与 `bmdhacks/malisx2` 0.7.0 驱动，新增灵活的触控覆盖层与按键定制，并进行平台性能优化与问题修复。 新增绕过 SELinux 限制的 MTK/Mali Vulkan 与 MaliSX2/PanVK 驱动兼容支持。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.2.0:** Vulkan 1.0 और `bmdhacks/malisx2` 0.7.0 ड्राइवर समर्थन, लचीला कंट्रोल व ओवरले कस्टमाइजेशन, तथा प्लेटफॉर्म प्रदर्शन अनुकूलन और बग सुधार शामिल किए गए हैं।
+- **STORM MEGA 1.2.0:** Vulkan 1.0 और `bmdhacks/malisx2` 0.7.0 ड्राइवर समर्थन, लचीला कंट्रोल व ओवरले कस्टमाइजेशन, तथा प्लेटफॉर्म प्रदर्शन अनुकूलन और बग सुधार शामिल किए गए हैं। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 
 ---
 
@@ -241,34 +242,34 @@
 - **UI Unification & Compact RA Badge:** unified achievement badges to compact `RA` across Android and Windows cards/inspector, and unified shader labels (`STORM LCD`, `RetroArch Shaders`, Shader & Filter Gallery).
 
 ## Español (ES)
-- **STORM MEGA 1.1.1:** filtro «Todo» primero por defecto en STORM GAMES WORLD, indice de caratulas corregido con soporte de Sega Pico y arcade (`MAME` / `FBNeo`), copia automatica de BIOS 32X y arcade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), insignia compacta `RA` y etiquetas unificadas `STORM LCD` / `RetroArch Shaders`.
+- **STORM MEGA 1.1.1:** filtro «Todo» primero por defecto en STORM GAMES WORLD, indice de caratulas corregido con soporte de Sega Pico y arcade (`MAME` / `FBNeo`), copia automatica de BIOS 32X y arcade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), insignia compacta `RA` y etiquetas unificadas `STORM LCD` / `RetroArch Shaders`. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.1.1:** filtre «Tout» en premier par defaut dans STORM GAMES WORLD, index des jaquettes corrige avec prise en charge Sega Pico et arcade (`MAME` / `FBNeo`), extraction automatique des BIOS 32X et arcade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), badge compact `RA` et libelles unifies `STORM LCD` / `RetroArch Shaders`.
+- **STORM MEGA 1.1.1:** filtre «Tout» en premier par defaut dans STORM GAMES WORLD, index des jaquettes corrige avec prise en charge Sega Pico et arcade (`MAME` / `FBNeo`), extraction automatique des BIOS 32X et arcade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), badge compact `RA` et libelles unifies `STORM LCD` / `RetroArch Shaders`. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.1.1:** Filter „Alle“ standardmaessig zuerst in STORM GAMES WORLD, korrigierter Cover-Index inklusive Sega Pico und Arcade (`MAME` / `FBNeo`), automatisches Kopieren der 32X- und Arcade-BIOS-Dateien (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), kompaktes `RA`-Abzeichen und einheitliche `STORM LCD` / `RetroArch Shaders`-Bezeichnungen.
+- **STORM MEGA 1.1.1:** Filter „Alle“ standardmaessig zuerst in STORM GAMES WORLD, korrigierter Cover-Index inklusive Sega Pico und Arcade (`MAME` / `FBNeo`), automatisches Kopieren der 32X- und Arcade-BIOS-Dateien (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), kompaktes `RA`-Abzeichen und einheitliche `STORM LCD` / `RetroArch Shaders`-Bezeichnungen. Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.1.1:** filtro «Tutti» per primo e predefinito in STORM GAMES WORLD, indice copertine corretto con supporto Sega Pico e arcade (`MAME` / `FBNeo`), copia automatica dei BIOS 32X e arcade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), badge compatto `RA` ed etichette unificate `STORM LCD` / `RetroArch Shaders`.
+- **STORM MEGA 1.1.1:** filtro «Tutti» per primo e predefinito in STORM GAMES WORLD, indice copertine corretto con supporto Sega Pico e arcade (`MAME` / `FBNeo`), copia automatica dei BIOS 32X e arcade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), badge compatto `RA` ed etichette unificate `STORM LCD` / `RetroArch Shaders`. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT-BR)
-- **STORM MEGA 1.1.1:** filtro «Todos» primeiro por padrao no STORM GAMES WORLD, indice de capas corrigido com suporte a Sega Pico e arcade (`MAME` / `FBNeo`), copia automatica dos BIOS 32X e arcade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), selo compacto `RA` e rotulos unificados `STORM LCD` / `RetroArch Shaders`.
+- **STORM MEGA 1.1.1:** filtro «Todos» primeiro por padrao no STORM GAMES WORLD, indice de capas corrigido com suporte a Sega Pico e arcade (`MAME` / `FBNeo`), copia automatica dos BIOS 32X e arcade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), selo compacto `RA` e rotulos unificados `STORM LCD` / `RetroArch Shaders`. Inclui suporte aprimorado para drivers Vulkan MaliSX2/PanVK em MTK/Mali sem bloqueio SELinux.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.1.1:** filter "Semua" di posisi pertama dan default di STORM GAMES WORLD, perbaikan indeks sampul termasuk Sega Pico dan arkade (`MAME` / `FBNeo`), salin otomatis BIOS 32X dan arkade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), lencana ringkas `RA`, serta label `STORM LCD` / `RetroArch Shaders` yang seragam.
+- **STORM MEGA 1.1.1:** filter "Semua" di posisi pertama dan default di STORM GAMES WORLD, perbaikan indeks sampul termasuk Sega Pico dan arkade (`MAME` / `FBNeo`), salin otomatis BIOS 32X dan arkade (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`), lencana ringkas `RA`, serta label `STORM LCD` / `RetroArch Shaders` yang seragam. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.1.1:** STORM GAMES WORLDで「すべて」タブを先頭・デフォルト化、カバーインデックス参照修正とSega Pico・アーケード (`MAME` / `FBNeo`) 対応、32XおよびアーケードBIOS (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`) の自動展開・コピー、コンパクトな `RA` バッジと `STORM LCD` / `RetroArch Shaders` 表記の統一を行いました。
+- **STORM MEGA 1.1.1:** STORM GAMES WORLDで「すべて」タブを先頭・デフォルト化、カバーインデックス参照修正とSega Pico・アーケード (`MAME` / `FBNeo`) 対応、32XおよびアーケードBIOS (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`) の自動展開・コピー、コンパクトな `RA` バッジと `STORM LCD` / `RetroArch Shaders` 表記の統一を行いました。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.1.1:** STORM GAMES WORLD 기본 첫 번째 탭을 '전체'로 설정, Sega Pico 및 아케이드(`MAME` / `FBNeo`) 포함 커버 인덱스 수정 및 SGW 폴백 지원, 32X/아케이드 BIOS(`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`) 자동 복사, `RA` 컴팩트 배지 및 `STORM LCD` / `RetroArch Shaders` UI 통일을 적용했습니다.
+- **STORM MEGA 1.1.1:** STORM GAMES WORLD 기본 첫 번째 탭을 '전체'로 설정, Sega Pico 및 아케이드(`MAME` / `FBNeo`) 포함 커버 인덱스 수정 및 SGW 폴백 지원, 32X/아케이드 BIOS(`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`) 자동 복사, `RA` 컴팩트 배지 및 `STORM LCD` / `RetroArch Shaders` UI 통일을 적용했습니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH-Hans)
-- **STORM MEGA 1.1.1:** STORM GAMES WORLD 默认首项显示「全部」标签，修复本地封面索引映射并新增 Sega Pico 与街机（`MAME` / `FBNeo`）封面及 SGW 回退加载，自动提取与复制 32X 及街机 BIOS（`32X_*_BIOS.BIN`、`megaplay.zip`、`megatech.zip`），统一精简 `RA` 徽章与 `STORM LCD` / `RetroArch Shaders` 标签。
+- **STORM MEGA 1.1.1:** STORM GAMES WORLD 默认首项显示「全部」标签，修复本地封面索引映射并新增 Sega Pico 与街机（`MAME` / `FBNeo`）封面及 SGW 回退加载，自动提取与复制 32X 及街机 BIOS（`32X_*_BIOS.BIN`、`megaplay.zip`、`megatech.zip`），统一精简 `RA` 徽章与 `STORM LCD` / `RetroArch Shaders` 标签。 新增绕过 SELinux 限制的 MTK/Mali Vulkan 与 MaliSX2/PanVK 驱动兼容支持。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.1.1:** STORM GAMES WORLD में "सभी" टैब को पहला व डिफ़ॉल्ट बनाया गया, Sega Pico व आर्केड (`MAME` / `FBNeo`) सहित कवर इंडेक्स और SGW फ़ॉलबैक ठीक किया गया, 32X व आर्केड BIOS (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`) की स्वतः कॉपी जोड़ी गई, तथा `RA` बैज और `STORM LCD` / `RetroArch Shaders` लेबल एकरूप किए गए।
+- **STORM MEGA 1.1.1:** STORM GAMES WORLD में "सभी" टैब को पहला व डिफ़ॉल्ट बनाया गया, Sega Pico व आर्केड (`MAME` / `FBNeo`) सहित कवर इंडेक्स और SGW फ़ॉलबैक ठीक किया गया, 32X व आर्केड BIOS (`32X_*_BIOS.BIN`, `megaplay.zip`, `megatech.zip`) की स्वतः कॉपी जोड़ी गई, तथा `RA` बैज और `STORM LCD` / `RetroArch Shaders` लेबल एकरूप किए गए। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 
 ---
 
@@ -289,34 +290,34 @@
 - **4-Mode Multiplayer:** Local, LAN Discovery/TCP, Internet Room Code Relay, and Local-over-Internet tunneling.
 
 ## Español (ES)
-- **STORM MEGA 1.1.0:** Video nitido sin desenfoque ni alteracion de color, altura completa en horizontal con proporcion original, biseles HD en vertical y horizontal, AMD FSR 3.1 (Super Quality 80%), bloqueo automatico de ajustes conflictivos, BIOS integrados, mejoras AVX2/NEON y multijugador Local, LAN, Internet y Local por Internet.
+- **STORM MEGA 1.1.0:** Video nitido sin desenfoque ni alteracion de color, altura completa en horizontal con proporcion original, biseles HD en vertical y horizontal, AMD FSR 3.1 (Super Quality 80%), bloqueo automatico de ajustes conflictivos, BIOS integrados, mejoras AVX2/NEON y multijugador Local, LAN, Internet y Local por Internet. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.1.0:** Image nette sans flou ni derive de couleur, hauteur 100% en paysage avec ratio original, bordures HD portrait/paysage, AMD FSR 3.1 (Super Quality 80%), verrouillage mutuel des options conflictuelles, BIOS integres, optimisations AVX2/NEON et multijoueur Local, LAN, Internet et Local sur Internet.
+- **STORM MEGA 1.1.0:** Image nette sans flou ni derive de couleur, hauteur 100% en paysage avec ratio original, bordures HD portrait/paysage, AMD FSR 3.1 (Super Quality 80%), verrouillage mutuel des options conflictuelles, BIOS integres, optimisations AVX2/NEON et multijoueur Local, LAN, Internet et Local sur Internet. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.1.0:** Gestochen scharfes Bild ohne Unschaerfe oder Farbverschiebung, volle Hoehe im Querformat bei Original-Seitenverhaeltnis, HD-Bezels im Hoch- und Querformat, AMD FSR 3.1 (Super Quality 80%), automatische Konfliktsperre, integrierte BIOS-Dateien, AVX2/NEON-Optimierungen und Mehrspieler (Lokal, LAN, Internet, Lokal ueber Internet).
+- **STORM MEGA 1.1.0:** Gestochen scharfes Bild ohne Unschaerfe oder Farbverschiebung, volle Hoehe im Querformat bei Original-Seitenverhaeltnis, HD-Bezels im Hoch- und Querformat, AMD FSR 3.1 (Super Quality 80%), automatische Konfliktsperre, integrierte BIOS-Dateien, AVX2/NEON-Optimierungen und Mehrspieler (Lokal, LAN, Internet, Lokal ueber Internet). Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.1.0:** Video nitido pixel-perfetto senza alterazioni di colore, schermo a tutta altezza in orizzontale con proporzioni originali, cornici HD verticali e orizzontali, AMD FSR 3.1 (Super Quality 80%), blocco automatico delle impostazioni in conflitto, BIOS integrati, ottimizzazioni AVX2/NEON e multigiocatore Locale, LAN, Internet e Locale via Internet.
+- **STORM MEGA 1.1.0:** Video nitido pixel-perfetto senza alterazioni di colore, schermo a tutta altezza in orizzontale con proporzioni originali, cornici HD verticali e orizzontali, AMD FSR 3.1 (Super Quality 80%), blocco automatico delle impostazioni in conflitto, BIOS integrati, ottimizzazioni AVX2/NEON e multigiocatore Locale, LAN, Internet e Locale via Internet. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT-BR)
-- **STORM MEGA 1.1.0:** Imagem nitida sem desfoque ou desvio de cor, altura total na horizontal mantendo proporcao original, molduras HD em retrato e paisagem, AMD FSR 3.1 (Super Quality 80%), bloqueio mutuo de opcoes conflitantes, BIOS embutidos, otimizacoes AVX2/NEON e multiplayer Local, LAN, Internet e Local pela Internet.
+- **STORM MEGA 1.1.0:** Imagem nitida sem desfoque ou desvio de cor, altura total na horizontal mantendo proporcao original, molduras HD em retrato e paisagem, AMD FSR 3.1 (Super Quality 80%), bloqueio mutuo de opcoes conflitantes, BIOS embutidos, otimizacoes AVX2/NEON e multiplayer Local, LAN, Internet e Local pela Internet. Inclui suporte aprimorado para drivers Vulkan MaliSX2/PanVK em MTK/Mali sem bloqueio SELinux.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.1.0:** Tampilan tajam tanpa blur atau pergeseran warna, tinggi layar penuh di lanskap dengan rasio asli, bezel HD potret & lanskap, AMD FSR 3.1 (Super Quality 80%), penguncian otomatis pengaturan bentrok, BIOS terintegrasi, optimasi AVX2/NEON, serta multipemain Lokal, LAN, Internet, dan Lokal via Internet.
+- **STORM MEGA 1.1.0:** Tampilan tajam tanpa blur atau pergeseran warna, tinggi layar penuh di lanskap dengan rasio asli, bezel HD potret & lanskap, AMD FSR 3.1 (Super Quality 80%), penguncian otomatis pengaturan bentrok, BIOS terintegrasi, optimasi AVX2/NEON, serta multipemain Lokal, LAN, Internet, dan Lokal via Internet. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.1.0:** 滲み・色ずれゼロの鮮明映像、横向きフルハイト表示 (元アスペクト比維持)、縦横高精細スタジオベゼル、AMD FSR 3.1 (Super Quality 80%)、競合設定の相互ロック、BIOS内蔵、AVX2/NEON最適化、ローカル・LAN・インターネット・インターネット経由ローカルマルチプレイに対応しました。
+- **STORM MEGA 1.1.0:** 滲み・色ずれゼロの鮮明映像、横向きフルハイト表示 (元アスペクト比維持)、縦横高精細スタジオベゼル、AMD FSR 3.1 (Super Quality 80%)、競合設定の相互ロック、BIOS内蔵、AVX2/NEON最適化、ローカル・LAN・インターネット・インターネット経由ローカルマルチプレイに対応しました。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.1.0:** 흐림 및 색상 왜곡 없는 선명한 화질, 원본 비율 유지 가로 전체 높이, 가로/세로 고해상도 베젤, AMD FSR 3.1 (Super Quality 80%), 충돌 설정 상호 잠금, BIOS 내장, AVX2/NEON 최적화, 로컬/LAN/인터넷/인터넷 경유 로컬 멀티플레이를 지원합니다.
+- **STORM MEGA 1.1.0:** 흐림 및 색상 왜곡 없는 선명한 화질, 원본 비율 유지 가로 전체 높이, 가로/세로 고해상도 베젤, AMD FSR 3.1 (Super Quality 80%), 충돌 설정 상호 잠금, BIOS 내장, AVX2/NEON 최적화, 로컬/LAN/인터넷/인터넷 경유 로컬 멀티플레이를 지원합니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH-Hans)
-- **STORM MEGA 1.1.0:** 清晰无模糊、无偏色画面输出，横屏全高保持原始比例，横竖屏高分辨率边框，AMD FSR 3.1（80% 超级质量），冲突设置自动互斥锁定，内置 BIOS，AVX2/NEON 性能优化，以及本地、局域网、互联网与互联网联机隧道多人模式。
+- **STORM MEGA 1.1.0:** 清晰无模糊、无偏色画面输出，横屏全高保持原始比例，横竖屏高分辨率边框，AMD FSR 3.1（80% 超级质量），冲突设置自动互斥锁定，内置 BIOS，AVX2/NEON 性能优化，以及本地、局域网、互联网与互联网联机隧道多人模式。 新增绕过 SELinux 限制的 MTK/Mali Vulkan 与 MaliSX2/PanVK 驱动兼容支持。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.1.0:** बिना धुंधलापन व रंग बदलाव के स्पष्ट वीडियो, मूल अनुपात में पूर्ण ऊंचाई लैंडस्केप, पोर्ट्रेट/लैंडस्केप HD बेज़ेल, AMD FSR 3.1 (Super Quality 80%), परस्पर विरोधी सेटिंग लॉक, एम्बेडेड BIOS, AVX2/NEON सुधार और लोकल, LAN, इंटरनेट व इंटरनेट-द्वारा-लोकल मल्टीप्लेयर।
+- **STORM MEGA 1.1.0:** बिना धुंधलापन व रंग बदलाव के स्पष्ट वीडियो, मूल अनुपात में पूर्ण ऊंचाई लैंडस्केप, पोर्ट्रेट/लैंडस्केप HD बेज़ेल, AMD FSR 3.1 (Super Quality 80%), परस्पर विरोधी सेटिंग लॉक, एम्बेडेड BIOS, AVX2/NEON सुधार और लोकल, LAN, इंटरनेट व इंटरनेट-द्वारा-लोकल मल्टीप्लेयर। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 
 ---
 
@@ -333,34 +334,34 @@
 - **Overlay Fade & Resolution Scale:** smooth gamepad overlay fade and enabled 2x-4x internal scaling in Nearest mode.
 
 ## Español (ES)
-- **STORM MEGA 1.0.2:** Actualizacion de estabilidad, ocultacion suave de controles con gamepad y escalado de resolucion real.
+- **STORM MEGA 1.0.2:** Actualizacion de estabilidad, ocultacion suave de controles con gamepad y escalado de resolucion real. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.0.2:** Mise a jour de stabilite, masquage fluide de l'overlay avec manette et mise a l'echelle de resolution.
+- **STORM MEGA 1.0.2:** Mise a jour de stabilite, masquage fluide de l'overlay avec manette et mise a l'echelle de resolution. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.0.2:** Stabilitaetsupdate mit sanftem Controller-Overlay-Fade und echter Aufloesungsskalierung.
+- **STORM MEGA 1.0.2:** Stabilitaetsupdate mit sanftem Controller-Overlay-Fade und echter Aufloesungsskalierung. Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.0.2:** Aggiornamento stabilita con dissolvenza fluida dell'overlay con gamepad e scaling reale della risoluzione.
+- **STORM MEGA 1.0.2:** Aggiornamento stabilita con dissolvenza fluida dell'overlay con gamepad e scaling reale della risoluzione. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT)
 - **STORM MEGA 1.0.2:** Atualizacao de estabilidade com ocultacao suave do overlay com controle e escala de resolucao real.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.0.2:** Pembaruan stabilitas dengan transisi sembunyi kontrol halus saat gamepad terhubung dan skala resolusi penuh.
+- **STORM MEGA 1.0.2:** Pembaruan stabilitas dengan transisi sembunyi kontrol halus saat gamepad terhubung dan skala resolusi penuh. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.0.2:** 映像描画の安定化、ゲームパッド接続時のオーバーレイ滑らかフェード、解像度スケーリング動作を改善しました。
+- **STORM MEGA 1.0.2:** 映像描画の安定化、ゲームパッド接続時のオーバーレイ滑らかフェード、解像度スケーリング動作を改善しました。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.0.2:** 영상 갱신 안정화, 게임패드 연결 시 오버레이 부드러운 페이드 및 해상도 스케일링 동작을 개선했습니다.
+- **STORM MEGA 1.0.2:** 영상 갱신 안정화, 게임패드 연결 시 오버레이 부드러운 페이드 및 해상도 스케일링 동작을 개선했습니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH)
 - **STORM MEGA 1.0.2:** 修复画面刷新与渲染问题，新增手柄连接平滑淡出并完善全平台分辨率缩放功能。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.0.2:** वीडियो रेंडरिंग स्थिरता, गेमपैड कनेक्ट होने पर स्मूद ओवरले फेड और पूर्ण रिज़ॉल्यूशन स्केलिंग में सुधार।
+- **STORM MEGA 1.0.2:** वीडियो रेंडरिंग स्थिरता, गेमपैड कनेक्ट होने पर स्मूद ओवरले फेड और पूर्ण रिज़ॉल्यूशन स्केलिंग में सुधार। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 # STORM MEGA 1.0.1
 
 ## Русский (RU)
@@ -372,34 +373,34 @@
 - **Rotation Viewport & Controls:** fixed Vulkan/GLES viewport sync on rotation and enlarged 6-button layout and landscape D-Pad.
 
 ## Español (ES)
-- **STORM MEGA 1.0.1:** Actualizacion de rendimiento, portadas de STORM GAMES WORLD, rotacion de pantalla, botones comodos y nombres completos de plataformas.
+- **STORM MEGA 1.0.1:** Actualizacion de rendimiento, portadas de STORM GAMES WORLD, rotacion de pantalla, botones comodos y nombres completos de plataformas. Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 
 ## Français (FR)
-- **STORM MEGA 1.0.1:** Mise a jour des performances, jaquettes STORM GAMES WORLD, rotation de l'ecran, boutons tactiles agrandis et noms complets des plateformes.
+- **STORM MEGA 1.0.1:** Mise a jour des performances, jaquettes STORM GAMES WORLD, rotation de l'ecran, boutons tactiles agrandis et noms complets des plateformes. Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 
 ## Deutsch (DE)
-- **STORM MEGA 1.0.1:** Leistungsverbesserungen, STORM GAMES WORLD Cover, stabiler Bildschirm-Drehungs-Viewport, groessere Tasten und vollstaendige Plattformnamen.
+- **STORM MEGA 1.0.1:** Leistungsverbesserungen, STORM GAMES WORLD Cover, stabiler Bildschirm-Drehungs-Viewport, groessere Tasten und vollstaendige Plattformnamen. Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 
 ## Italiano (IT)
-- **STORM MEGA 1.0.1:** Miglioramenti delle prestazioni, copertine STORM GAMES WORLD, rotazione schermo stabile, tasti piu comodi e nomi completi delle piattaforme.
+- **STORM MEGA 1.0.1:** Miglioramenti delle prestazioni, copertine STORM GAMES WORLD, rotazione schermo stabile, tasti piu comodi e nomi completi delle piattaforme. Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 
 ## Português (PT)
 - **STORM MEGA 1.0.1:** Melhorias de desempenho, capas STORM GAMES WORLD, rotacao de tela estavel, botoes maiores e nomes completos das plataformas.
 
 ## Bahasa Indonesia (ID)
-- **STORM MEGA 1.0.1:** Pembaruan performa, sampul STORM GAMES WORLD, rotasi layar stabil, ukuran tombol nyaman, dan nama platform lengkap.
+- **STORM MEGA 1.0.1:** Pembaruan performa, sampul STORM GAMES WORLD, rotasi layar stabil, ukuran tombol nyaman, dan nama platform lengkap. Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 
 ## 日本語 (JA)
-- **STORM MEGA 1.0.1:** パフォーマンス改善、STORM GAMES WORLDカバー表示修正、画面回転時のビューポート安定化、ボタンサイズ最適化、プラットフォーム正式名称統一。
+- **STORM MEGA 1.0.1:** パフォーマンス改善、STORM GAMES WORLDカバー表示修正、画面回転時のビューポート安定化、ボタンサイズ最適化、プラットフォーム正式名称統一。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 
 ## 한국어 (KO)
-- **STORM MEGA 1.0.1:** 성능 최적화, STORM GAMES WORLD 커버 표시 수정, 화면 회전 뷰포트 안정화, 버튼 크기 개선 및 정식 플랫폼 명칭 적용.
+- **STORM MEGA 1.0.1:** 성능 최적화, STORM GAMES WORLD 커버 표시 수정, 화면 회전 뷰포트 안정화, 버튼 크기 개선 및 정식 플랫폼 명칭 적용. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 
 ## 简体中文 (ZH)
 - **STORM MEGA 1.0.1:** 性能优化、STORM GAMES WORLD封面加载修复、横竖屏旋转视口同步修复、触控按键尺寸优化以及完整平台名称统一。
 
 ## हिन्दी (HI)
-- **STORM MEGA 1.0.1:** प्रदर्शन सुधार, STORM GAMES WORLD कवर लोडिंग, स्क्रीन रोटेशन व्यूपोर्ट फिक्स, बड़े टच बटन और पूर्ण प्लेटफ़ॉर्म नाम।
+- **STORM MEGA 1.0.1:** प्रदर्शन सुधार, STORM GAMES WORLD कवर लोडिंग, स्क्रीन रोटेशन व्यूपोर्ट फिक्स, बड़े टच बटन और पूर्ण प्लेटफ़ॉर्म नाम। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 # STORM MEGA 1.0.0
 
 ## Русский (RU)
@@ -415,19 +416,19 @@
 - **Complete STORM Feature Set:** 5-profile STORM COMPILER, `.chd` (`libchdr` + `zstd`) Sega CD disc swapping, RetroAchievements across Sega consoles, Game Genie / PAR cheats, RAM search, RetroArch shaders, CRT NTSC mode, and 12-language localization.
 
 ## Español (ES)
-- **Lanzamiento inicial de STORM MEGA 1.0.0 para Android y Windows x64:** motor unificado STORM CORE compatible con las 12 plataformas Sega (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`).
+- **Lanzamiento inicial de STORM MEGA 1.0.0 para Android y Windows x64:** motor unificado STORM CORE compatible con las 12 plataformas Sega (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`). Incluye soporte mejorado para drivers Vulkan MaliSX2/PanVK en MTK/Mali sin bloqueo SELinux.
 - **120 carcasas 3D unicas:** 10 modelos por plataforma con controles tactiles sin superposiciones, soporte `.chd` (`libchdr` + `zstd`), RetroAchievements, trucos Game Genie / PAR y localizacion completa en 12 idiomas.
 
 ## Français (FR)
-- **Sortie initiale de STORM MEGA 1.0.0 pour Android et Windows x64 :** moteur unifie STORM CORE prenant en charge les 12 systemes Sega (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`).
+- **Sortie initiale de STORM MEGA 1.0.0 pour Android et Windows x64 :** moteur unifie STORM CORE prenant en charge les 12 systemes Sega (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`). Inclut le support ameliore des pilotes Vulkan MaliSX2/PanVK sur MTK/Mali sans blocage SELinux.
 - **120 coques 3D uniques :** 10 modeles par console, controles tactiles adaptes sans chevauchement, decompression `.chd` (`libchdr` + `zstd`), RetroAchievements, codes Game Genie / PAR et traduction complete en 12 langues.
 
 ## Deutsch (DE)
-- **Erste Veroeffentlichung von STORM MEGA 1.0.0 fuer Android und Windows x64:** vereinter STORM CORE fuer alle 12 Sega-Plattformen (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`).
+- **Erste Veroeffentlichung von STORM MEGA 1.0.0 fuer Android und Windows x64:** vereinter STORM CORE fuer alle 12 Sega-Plattformen (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`). Enthaelt verbesserte Unterstuetzung fuer MTK/Mali Vulkan- und MaliSX2/PanVK-Treiber ohne SELinux-Blockade.
 - **120 einzigartige 3D-Konsolen-Skins:** 10 Designs pro Plattform, ueberlappungsfreie Steuerung, `.chd`-Unterstuetzung (`libchdr` + `zstd`), RetroAchievements, Game Genie / PAR Cheats und 12 Sprachen.
 
 ## Italiano (IT)
-- **Prima versione ufficiale di STORM MEGA 1.0.0 per Android e Windows x64:** motore unificato STORM CORE per tutte le 12 piattaforme Sega (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`).
+- **Prima versione ufficiale di STORM MEGA 1.0.0 per Android e Windows x64:** motore unificato STORM CORE per tutte le 12 piattaforme Sega (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`). Include supporto migliorato per i driver Vulkan MaliSX2/PanVK su MTK/Mali senza blocchi SELinux.
 - **120 skin console 3D uniche:** 10 modelli per sistema, overlay senza sovrapposizioni, supporto `.chd` (`libchdr` + `zstd`), RetroAchievements, trucchi Game Genie / PAR e traduzione in 12 lingue.
 
 ## Português (PT)
@@ -435,15 +436,15 @@
 - **120 skins 3D exclusivas:** 10 modelos por plataforma, controles adaptativos sem sobreposicao, `.chd` (`libchdr` + `zstd`), RetroAchievements, codigos Game Genie / PAR e 12 idiomas.
 
 ## Bahasa Indonesia (ID)
-- **Rilis perdana STORM MEGA 1.0.0 untuk Android dan Windows x64:** mesin terpadu STORM CORE yang mendukung 12 platform Sega (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`).
+- **Rilis perdana STORM MEGA 1.0.0 untuk Android dan Windows x64:** mesin terpadu STORM CORE yang mendukung 12 platform Sega (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`). Menyertakan dukungan driver Vulkan MaliSX2/PanVK untuk MTK/Mali tanpa hambatan SELinux.
 - **120 Skin Konsol 3D Unik:** 10 desain per platform, tata letak tombol tanpa tumpang tindih, dukungan `.chd` (`libchdr` + `zstd`), RetroAchievements, cheat Game Genie / PAR, dan 12 bahasa.
 
 ## 日本語 (JA)
-- **Android / Windows x64 版 STORM MEGA 1.0.0 初回リリース:** 統合ネイティブコア STORM CORE によりセガ全12機種（`Genesis` / `Mega Drive` / `Sega CD` / `32X` / `Master System` / `Mark III` / `Game Gear` / `SG-1000` / `SC-3000` / `Pico` / `Nomad` / `Sega Arcade`）に対応。
+- **Android / Windows x64 版 STORM MEGA 1.0.0 初回リリース:** 統合ネイティブコア STORM CORE によりセガ全12機種（`Genesis` / `Mega Drive` / `Sega CD` / `32X` / `Master System` / `Mark III` / `Game Gear` / `SG-1000` / `SC-3000` / `Pico` / `Nomad` / `Sega Arcade`）に対応。 SELinux制限を回避したMTK/Mali向けMaliSX2/PanVKカスタムドライバ検出にも対応しました。
 - **120種類の3Dコンソールシェル:** 各プラットフォーム10種類の実機デザイン＆オリジナルスタイル、重なりのない最適レイアウト、`.chd`（`libchdr` + `zstd`）対応、RetroAchievements、Game Genie / PAR チート、12言語完全対応を搭載。
 
 ## 한국어 (KO)
-- **Android 및 Windows x64용 STORM MEGA 1.0.0 정식 출시:** 통합 STORM CORE 엔진으로 12개 세가 플랫폼(`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`)을 완벽 지원합니다.
+- **Android 및 Windows x64용 STORM MEGA 1.0.0 정식 출시:** 통합 STORM CORE 엔진으로 12개 세가 플랫폼(`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`)을 완벽 지원합니다. SELinux 차단을 우회한 MTK/Mali용 MaliSX2/PanVK 커스텀 드라이버 지원이 강화되었습니다.
 - **120종 3D 콘솔 스킨:** 플랫폼별 10개 스킨, 겹침 없는 플랫폼별 터치 오버레이, `.chd` (`libchdr` + `zstd`) 지원, RetroAchievements, Game Genie / PAR 치트 및 12개 언어 현지화를 제공합니다.
 
 ## 简体中文 (ZH)
@@ -451,5 +452,5 @@
 - **120款3D机身外观:** 每个平台标配10款独特外观，独立防遮挡按键布局，支持 `.chd`（`libchdr` + `zstd`）、RetroAchievements 成就、Game Genie / PAR 金手指与 12 种语言。
 
 ## हिन्दी (HI)
-- **Android और Windows x64 के लिए STORM MEGA 1.0.0 का पहला रिलीज़:** एकीकृत STORM CORE इंजन सभी 12 सेगा सिस्टम (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`) का समर्थन करता है।
+- **Android और Windows x64 के लिए STORM MEGA 1.0.0 का पहला रिलीज़:** एकीकृत STORM CORE इंजन सभी 12 सेगा सिस्टम (`Genesis`, `Mega Drive`, `Sega CD`, `32X`, `Master System`, `Mark III`, `Game Gear`, `SG-1000`, `SC-3000`, `Pico`, `Nomad`, `Sega Arcade`) का समर्थन करता है। SELinux बाधा के बिना MTK/Mali Vulkan और MaliSX2/PanVK कस्टम ड्राइवर सपोर्ट जोड़ा गया है।
 - **120 अनोखी 3D कंसोल स्किन:** प्रति प्लेटफॉर्म 10 डिज़ाइन, बिना ओवरलैप टच कंट्रोल, `.chd` (`libchdr` + `zstd`) समर्थन, RetroAchievements, Game Genie / PAR चीट्स और 12 भाषाएं शामिल हैं।

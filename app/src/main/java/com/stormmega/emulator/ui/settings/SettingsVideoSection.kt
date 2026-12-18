@@ -1,5 +1,7 @@
 package com.stormmega.emulator.ui.settings
 
+import androidx.compose.runtime.getValue
+
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,6 +86,7 @@ internal fun SettingsVideoSection(
         !MegaPrefs.overlayStateFor(it).value.bezelStyle.equals("none", ignoreCase = true)
     }
     val isStretchAspect = cfg.aspectMode == 2
+    val autoOrient by MegaPrefs.autoSkinBezelState
     val interlockSnap = SettingsInterlockRules.enforceCoreConflicts(
         FullInterlockSnapshot(
             consoleSkinEnabled = cfg.consoleSkinEnabled,
@@ -97,6 +100,7 @@ internal fun SettingsVideoSection(
             raHardcoreActive = RetroAchievementsClient.isLoggedIn() && RetroAchievementsClient.isHardcore(),
             backendKind = effectiveRendererIdx,
             depth3dEnabled = cfg.depth3dMode != 0,
+            autoSkinBezelOrientation = autoOrient,
         ),
     )
     val interlock = computeVideoInterlockState(
@@ -113,6 +117,7 @@ internal fun SettingsVideoSection(
         depth3dActive = interlockSnap.depth3dEnabled,
         raHardcoreActive = interlockSnap.raHardcoreActive,
         isSoftwareBackend = interlockSnap.backendKind == 2,
+        autoSkinBezelOrientation = interlockSnap.autoSkinBezelOrientation,
     )
 
     StormDsPreferenceCategory(stringResource(R.string.vid_renderer_section))
@@ -202,6 +207,12 @@ internal fun SettingsVideoSection(
             2 -> R.string.vid_aspect_full
             else -> R.string.vid_aspect_orig
         },
+    )
+    StormDsSwitchPreferenceCard(
+        title = stringResource(R.string.auto_skin_bezel_title),
+        summary = stringResource(R.string.auto_skin_bezel_sub),
+        checked = autoOrient,
+        onCheckedChange = { MegaPrefs.setAutoSkinBezelOrientation(it) },
     )
     StormDsPreferenceCard(
         title = stringResource(R.string.vid_aspect),

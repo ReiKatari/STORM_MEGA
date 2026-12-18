@@ -122,7 +122,7 @@ class LibraryViewModel : ViewModel() {
     fun initialize(context: Context) {
         if (initialized) return
         initialized = true
-        val initialFilter = MegaPrefs.getRomFilter()
+        val initialFilter = RomFilter.ALL
         val initialSort = MegaPrefs.getRomSortMode()
         val initialAsc = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM
         val initialView = MegaPrefs.getRomViewMode()

@@ -144,7 +144,7 @@ object PlayfieldLayoutSolver {
                 preset == 3 -> safeH * 0.90f
                 has3DSkin -> safeH * 0.88f
                 bezelCutout != null -> fullH * (bezelCutout.bottom - bezelCutout.top).coerceIn(0.78f, 0.98f)
-                else -> fullH * 0.88f
+                else -> fullH
             }
             val integerSnap = (effAspect == 1 || preset == 3)
             val (tw, th) = fitAspect(availW, availH, srcAspect, integerSnap = integerSnap, baseW = baseW, baseH = baseH)
@@ -156,7 +156,7 @@ object PlayfieldLayoutSolver {
             val top = if (has3DSkin || preset == 3) {
                 safeT + (safeH - th) * 0.5f
             } else {
-                ((fullH - th) * 0.5f).coerceAtLeast(safeT * 0.25f)
+                ((fullH - th) * 0.5f).coerceAtLeast(0f)
             }
             val gameRect = Rect(left, top, left + tw, top + th)
             return buildAuxiliaryRegions(
@@ -249,17 +249,28 @@ object PlayfieldLayoutSolver {
 
         if (isLandscape) {
             val symSafeX = maxOf(safeRect.left, fullW - safeRect.right)
-            val useSymWings = gameRect.left >= symSafeX + MIN_WING_DP * d &&
-                (fullW - gameRect.right) >= symSafeX + MIN_WING_DP * d
-            val leftStart = if (useSymWings) symSafeX else safeRect.left
-            val rightEnd = if (useSymWings) fullW - symSafeX else safeRect.right
-            val leftWingW = (gameRect.left - leftStart).coerceAtLeast(0f)
-            val rightWingW = (rightEnd - gameRect.right).coerceAtLeast(0f)
+            val outerPad = 8f * d
+            val outerEdgeX = maxOf(symSafeX, outerPad)
+            val maxWingW = 156f * d
+            val useSymWings = !forceStretch &&
+                gameRect.left >= outerEdgeX + MIN_WING_DP * d &&
+                (fullW - outerEdgeX) - gameRect.right >= MIN_WING_DP * d
+            val leftWingRect: Rect
+            val rightWingRect: Rect
+            if (useSymWings) {
+                val rawLeftW = (gameRect.left - outerEdgeX).coerceAtLeast(0f)
+                val rawRightW = ((fullW - outerEdgeX) - gameRect.right).coerceAtLeast(0f)
+                val wingW = minOf(rawLeftW, rawRightW, maxWingW)
+                leftWingRect = Rect(outerEdgeX, safeRect.top, outerEdgeX + wingW, safeRect.bottom)
+                rightWingRect = Rect(fullW - outerEdgeX - wingW, safeRect.top, fullW - outerEdgeX, safeRect.bottom)
+            } else {
+                leftWingRect = Rect(safeRect.left, safeRect.top, gameRect.left.coerceAtLeast(safeRect.left), safeRect.bottom)
+                rightWingRect = Rect(gameRect.right.coerceAtMost(safeRect.right), safeRect.top, safeRect.right, safeRect.bottom)
+            }
+            val leftWingW = leftWingRect.width
+            val rightWingW = rightWingRect.width
             val isStretch = forceStretch || leftWingW < STRETCH_WING_THRESHOLD_DP * d || rightWingW < STRETCH_WING_THRESHOLD_DP * d
             val hasSideWings = !isStretch && leftWingW >= MIN_WING_DP * d && rightWingW >= MIN_WING_DP * d
-
-            val leftWingRect = Rect(leftStart, safeRect.top, gameRect.left.coerceAtLeast(leftStart), safeRect.bottom)
-            val rightWingRect = Rect(gameRect.right.coerceAtMost(rightEnd), safeRect.top, rightEnd, safeRect.bottom)
             return PlayfieldLayout(
                 gameRect = gameRect,
                 dockBarRect = Rect.Zero,
