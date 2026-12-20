@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_MEGA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_MEGA_VERSION_STRING "1.4.11"
+#define STORM_MEGA_VERSION_STRING "1.4.12"
 
 /* Key bitmask (3-btn / 6-btn / SMS / GG / Pico / Arcade) */
 enum {
@@ -331,6 +331,8 @@ STORM_MEGA_API int  storm_mega_get_raw_frame_rgba(const StormMegaContext* ctx, c
 STORM_MEGA_API int  storm_mega_read_audio(StormMegaContext* ctx, int16_t* dst_interleaved, int max_frames);
 STORM_MEGA_API void storm_mega_set_audio_buffer_level(StormMegaContext* ctx, float fill_ratio);
 STORM_MEGA_API void storm_mega_set_rewind_active(StormMegaContext* ctx, int active);
+STORM_MEGA_API void storm_mega_set_audio_latency_ms(StormMegaContext* ctx, int latency_ms);
+STORM_MEGA_API void storm_mega_set_audio_stereo_panorama(StormMegaContext* ctx, int level_0_to_12);
 STORM_MEGA_API void storm_mega_flush_rewind_audio(StormMegaContext* ctx);
 
 /* Savestates & SRAM/BRAM */

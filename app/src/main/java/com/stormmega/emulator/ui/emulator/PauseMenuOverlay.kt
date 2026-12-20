@@ -2,6 +2,16 @@ package com.stormmega.emulator.ui.emulator
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import com.stormmega.emulator.ui.theme.stormBlockFocusCycle
+import com.stormmega.emulator.ui.theme.rememberStormBlockFocusCycle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +65,7 @@ import com.stormmega.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormmega.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormmega.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormmega.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
+import com.stormmega.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormmega.emulator.ui.ra.GameAchievementsDialog
 import com.stormmega.emulator.ui.ra.RaSwitchToHardcoreConfirmDialog
 import com.stormmega.emulator.ui.emulator.overlay.STORM_RW_SPEED_PRESETS
@@ -83,6 +94,9 @@ fun PauseMenuOverlay(
     val resources = LocalResources.current
     val cfgScreen = LocalConfiguration.current
     val isLandscape = cfgScreen.screenWidthDp > cfgScreen.screenHeightDp
+    val isLandscapePauseSplit = isLandscape
+    val leftPaneWeight = 0.42f
+    val excludeSpeedTiles = isLandscapePauseSplit
     val colors = watermelon
     val cfg by MegaPrefs.coreConfigState
     val system = rom.consoleSystem
@@ -117,7 +131,7 @@ fun PauseMenuOverlay(
             title = rom.formattedTitle(cfg.romDisplayNameMode == 1),
             subtitle = raSubtitle,
             icon = Icons.Filled.Pause,
-            maxWidth = if (isLandscape) 880.dp else 720.dp,
+            maxWidth = if (isLandscapePauseSplit) 1400.dp else 720.dp,
             maxHeightFraction = if (isLandscape) 1.0f else 0.88f,
             headerAction = {
                 val custSrc = remember { MutableInteractionSource() }
@@ -138,17 +152,7 @@ fun PauseMenuOverlay(
                 }
             },
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 7.dp else 10.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = if (isLandscape) 8.dp else 12.dp),
-            ) {
-                PauseResumeBannerButton(focusRequester = resumeFocus, onResume = onResume)
-
-                val tiles = buildPauseQuickTiles(
+            val tiles = buildPauseQuickTiles(
                     system = system,
                     sixButtonPad = cfg.sixButtonPad,
                     fastForwardActive = controller.fastForwardActiveState.value,
@@ -184,8 +188,31 @@ fun PauseMenuOverlay(
                     onRequestRestart = { confirmAction = PauseConfirmAction.RESET },
                     onRequestExit = { confirmAction = PauseConfirmAction.EXIT },
                 )
-
+            val displayedTiles = remember(tiles, excludeSpeedTiles) {
+                if (excludeSpeedTiles) tiles.filter { it.key != "ff" && it.key != "fast_forward" && it.key != "rewind" } else tiles
+            }
+            if (isLandscapePauseSplit) {
+                val pauseFocusCycle = rememberStormBlockFocusCycle(2)
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .stormBlockFocusCycle(pauseFocusCycle),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .weight(leftPaneWeight)
+                            .fillMaxHeight()
+                            .focusRequester(pauseFocusCycle.blocks[0])
+                            .onFocusChanged { if (it.hasFocus) pauseFocusCycle.syncActiveBlock(0) }
+                            .focusGroup()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        PauseResumeBannerButton(focusRequester = resumeFocus, onResume = onResume)
+                        Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -224,23 +251,106 @@ fun PauseMenuOverlay(
                         Text(formatRewindSpeedLabel(curRw), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-
-                // Responsive 3-column grid
-                tiles.chunked(3).forEach { rowTiles ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        Text(
+                            text = stringResource(R.string.gamepad_block_switch_hint),
+                            color = colors.text2,
+                            fontSize = 10.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .weight(1f - leftPaneWeight)
+                            .fillMaxHeight()
+                            .focusRequester(pauseFocusCycle.blocks[1])
+                            .onFocusChanged { if (it.hasFocus) pauseFocusCycle.syncActiveBlock(1) }
+                            .focusGroup(),
                     ) {
-                        rowTiles.forEach { item ->
-                            PauseTileCard(item = item, modifier = Modifier.weight(1f))
-                        }
-                        repeat(3 - rowTiles.size) {
-                            Spacer(Modifier.weight(1f))
+                        Text(
+                            text = stringResource(R.string.pause_landscape_actions_header),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(if (displayedTiles.size > 12) 4 else 3),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                        ) {
+                            itemsIndexed(displayedTiles, key = { _, item -> item.key }) { _, item ->
+                                PauseTileCard(item = item, modifier = Modifier.fillMaxWidth())
+                            }
                         }
                     }
                 }
-
-                Spacer(Modifier.height(4.dp))
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    PauseResumeBannerButton(focusRequester = resumeFocus, onResume = onResume)
+                    Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val ffPresets = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f)
+                    val curFf = controller.fastForwardSpeedState.floatValue
+                    val curRw = controller.rewindSpeedState.floatValue
+                    val ffSrc = remember { MutableInteractionSource() }; val rwSrc = remember { MutableInteractionSource() }
+                    Row(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)).stormTvFocusRing(ffSrc, shape = RoundedCornerShape(10.dp))
+                            .clickable(interactionSource = ffSrc, indication = null) {
+                                val idx = ffPresets.indexOfFirst { kotlin.math.abs(it - curFf) < 0.08f }
+                                val next = ffPresets[(idx + 1) % ffPresets.size]
+                                MegaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = next) }
+                                controller.fastForwardSpeedState.floatValue = next
+                                controller.applyConfigNow()
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.ff_speed_menu_title), color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(formatRewindSpeedLabel(curFf), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)).stormTvFocusRing(rwSrc, shape = RoundedCornerShape(10.dp))
+                            .clickable(interactionSource = rwSrc, indication = null) {
+                                val idx = STORM_RW_SPEED_PRESETS.indexOfFirst { kotlin.math.abs(it - curRw) < 0.08f }
+                                val next = STORM_RW_SPEED_PRESETS[(idx + 1) % STORM_RW_SPEED_PRESETS.size]
+                                MegaPrefs.updateCoreConfig { it.copy(rewindSpeedMultiplier = next) }
+                                controller.rewindSpeedState.floatValue = next
+                                controller.applyConfigNow()
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.rewind_speed_menu_title), color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(formatRewindSpeedLabel(curRw), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                    displayedTiles.chunked(3).forEach { rowTiles ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            rowTiles.forEach { item ->
+                                PauseTileCard(item = item, modifier = Modifier.weight(1f))
+                            }
+                            repeat(3 - rowTiles.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
             }
         }
     }
@@ -338,9 +448,11 @@ fun PauseMenuOverlay(
             },
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
-        PauseSubDialog.SKIN_PICKER -> ConsoleSkinPickerDialog(
+        PauseSubDialog.SKIN_PICKER -> UnifiedSkinBezelDialog(
             initialSystem = system,
+            initialTab = 0,
             onDismiss = { subDialog = PauseSubDialog.NONE },
+            onImportCustomPng = onImportCustomBezel,
         )
         PauseSubDialog.BEZEL_PICKER -> BezelPickerDialog(
             initialSystem = system,

@@ -1,6 +1,7 @@
 package com.stormmega.emulator.model
 
 import kotlinx.serialization.Serializable
+import com.stormmega.emulator.data.RomRepository
 import ru.stormgames.mega.NativeCore
 
 enum class ConsoleSystem(
@@ -219,6 +220,9 @@ data class RomEntry(
     val displayTitle: String get() {
         ArcadeTitleResolver.resolveOrNull(fileName)?.let { return it }
         val base = fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
+        if (RomRepository.isGenericRomTitle(base) && internalTitle.isNotBlank() && !RomRepository.isGenericRomTitle(internalTitle)) {
+            return internalTitle
+        }
         return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName.replace('_', ' ') }
     }
 
@@ -339,6 +343,9 @@ data class MegaCoreConfig(
     val fastForwardMode: String = FastForwardMode.TOGGLE.prefValue,
     val screenViewLocked: Boolean = false,
     val sgwDirectPlayEnabled: Boolean = false,
+    val audioStereoPanorama: Int = 0,
+    val tvCalibrationMode: String = "off",
+    val tvCalibrationAsBackground: Boolean = false,
 )
 
 enum class FastForwardMode(val prefValue: String) {

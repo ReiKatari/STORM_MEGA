@@ -122,7 +122,7 @@ internal fun StormDrawerIconButton(
     val isPressedByClick by clickInteraction.collectIsPressedAsState()
     val isPressed = pressedLocally || isPressedByClick
     val highlighted = active || isPressed
-    val activeAccent = lerp(borderGlow, accentColor, 0.35f)
+    val activeAccent = if (isRewindHold) Color(0xFF00E5FF) else lerp(borderGlow, accentColor, 0.35f)
     val idleBg = Color(0xCC111827)
 
     val animDuration = 220

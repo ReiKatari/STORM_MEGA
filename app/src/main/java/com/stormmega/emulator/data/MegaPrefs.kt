@@ -230,23 +230,30 @@ object MegaPrefs {
 
     fun setAutoSkinBezelOrientation(enabled: Boolean) {
         autoSkinBezelState.value = enabled
-        if (::prefs.isInitialized) {
-            prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
-        }
-        if (enabled) {
+        if (::prefs.isInitialized) prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
+        if (!enabled) {
+            val bezelEnabled = false
             ConsoleSystem.entries.forEach { sys ->
                 val cur = getOverlayProfile(sys)
-                if (cur.bezelStyle.equals("none", ignoreCase = true)) {
-                    saveOverlayProfile(sys, cur.copy(bezelStyle = "hardware_art"))
+                if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = if (bezelEnabled) cur.bezelStyle else "none"))
                 }
             }
-            updateCoreConfig {
-                it.copy(
-                    consoleSkinEnabled = true,
-                    aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
-                    depth3dMode = 0,
-                )
+            updateCoreConfig { it.copy(consoleSkinEnabled = false) }
+            return
+        }
+        ConsoleSystem.entries.forEach { sys ->
+            val cur = getOverlayProfile(sys)
+            if (cur.bezelStyle.equals("none", ignoreCase = true)) {
+                saveOverlayProfile(sys, cur.copy(bezelStyle = "hardware_art"))
             }
+        }
+        updateCoreConfig {
+            it.copy(
+                consoleSkinEnabled = true,
+                aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
+                depth3dMode = 0,
+            )
         }
     }
 

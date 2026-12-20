@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.stormmega.emulator.ui.common.isSoftwareKeyboardVisible
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -91,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     private val topToastState = mutableStateOf<String?>(null)
     private lateinit var cloudLaunchController: SgwCloudLaunchController
     private var activeFocusManager: FocusManager? = null
+    private var cycleFocusBlockAction: ((Int) -> Boolean)? = null
 
     private val libraryFilterOrder = listOf(
         RomFilter.ALL, RomFilter.FAVORITES, RomFilter.RECENTLY_PLAYED, RomFilter.UNPLAYED,
@@ -123,8 +125,8 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
             true
         },
-        onPrevTab = { cycleLibraryFilter(-1); true },
-        onNextTab = { cycleLibraryFilter(1); true },
+        onPrevTab = { cycleFocusBlockAction?.invoke(-1) ?: run { cycleLibraryFilter(-1); true } },
+        onNextTab = { cycleFocusBlockAction?.invoke(1) ?: run { cycleLibraryFilter(1); true } },
     )
 
     private fun cycleLibraryFilter(delta: Int) {
@@ -260,6 +262,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 RomBrowserScreen(
+                    onRegisterFocusBlockCycler = { cycleFocusBlockAction = it },
                     roms = uiState.filteredRoms,
                     continuePlayingRoms = uiState.continuePlayingRoms,
                     quickResumeHasSave = uiState.quickResumeHasSave,
@@ -525,6 +528,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(event)
+        }
         return tvInputDispatcher.dispatchGenericMotionEvent(event) { super.dispatchGenericMotionEvent(it) }
     }
 
@@ -540,7 +546,7 @@ class MainActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            AppThemeManager.applyImmersiveFullscreen(this)
+            if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
         }
     }
 

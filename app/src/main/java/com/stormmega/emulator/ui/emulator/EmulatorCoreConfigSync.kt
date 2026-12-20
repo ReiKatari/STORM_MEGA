@@ -97,6 +97,8 @@ object EmulatorCoreConfigSync {
         )
 
         // Upscaling, Performance, STORM CORE Optimization Profile & STORM COMPILER
+        runCatching { NativeCore.nativeSetAudioLatencyMs(nativeHandle, cfg.audioLatencyMs.coerceIn(6, 250)) }
+        runCatching { NativeCore.nativeSetAudioStereoPanorama(nativeHandle, cfg.audioStereoPanorama.coerceIn(0, 12)) }
         NativeCore.nativeSetUpscale(nativeHandle, cfg.resolutionScale.coerceIn(1, 4), cfg.upscaleMode)
         NativeCore.nativeSetPerformance(nativeHandle, effectiveOverclock, cfg.frameSkip.coerceIn(0, 4))
         NativeCore.nativeSetOptimizationProfile(nativeHandle, MegaPrefs.getEffectiveOptimizationProfile())

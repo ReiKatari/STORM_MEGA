@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.11",
-  "version_code": 151,
-  "artifact_path": "releases/STORM_MEGA_1.4.11.apk",
-  "artifact_sha256": "6520b495e4ea16b292eea70a416f810026282ea349066facd0c37f116e02b555",
+  "version": "1.4.12",
+  "version_code": 152,
+  "artifact_path": "releases/STORM_MEGA_1.4.12.apk",
+  "artifact_sha256": "5bcf5644c49d88fc798422d1edd480d32003a03316dbcea19bd0507e677988a3",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_MEGA_1.4.11.apk",
-      "sha256": "6520b495e4ea16b292eea70a416f810026282ea349066facd0c37f116e02b555",
-      "size_bytes": 52665064
+      "path": "releases/STORM_MEGA_1.4.12.apk",
+      "sha256": "5bcf5644c49d88fc798422d1edd480d32003a03316dbcea19bd0507e677988a3",
+      "size_bytes": 52709946
     },
     "windows_setup": {
-      "path": "releases/STORM_MEGA_1.4.11_Setup.exe",
-      "sha256": "baff4543c7c355eced1cad69c88e2bf8d9dea401e1b68a51b248f1c69e1d483d",
+      "path": "releases/STORM_MEGA_1.4.12_Setup.exe",
+      "sha256": "964e6b96eb3fc0b7c7e512b6c70b3151cefae4710daf01f335ee8cd8c34a7335",
       "size_bytes": 133693352
     },
     "windows_zip": {
-      "path": "releases/STORM_MEGA_1.4.11_Windows.zip",
-      "sha256": "9a001e62ec427cbaa2316c037d57ac456f7cb84981c7876a816c86def24770b8",
-      "size_bytes": 81630716
+      "path": "releases/STORM_MEGA_1.4.12_Windows.zip",
+      "sha256": "8e0efb4534e9fa8834732e6ed5887890011bb2afe9d79947c8433e7804e3ea82",
+      "size_bytes": 81630743
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 285,
+  "rules_version_audited": 300,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -91,9 +91,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
-  "verified_at_utc": "2026-12-18T15:12:32Z",
-  "previous_version": "1.4.10",
+  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
+  "verified_at_utc": "2026-12-20T16:39:32Z",
+  "previous_version": "1.4.11",
   "platforms_verified": [
     {
       "platform": "Sega Genesis",

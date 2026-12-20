@@ -13,6 +13,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.runtime.Composable
+import com.stormmega.emulator.ui.theme.stormBlockFocusCycle
+import com.stormmega.emulator.ui.theme.rememberStormBlockFocusCycle
+import com.stormmega.emulator.ui.theme.TvCalibrationMode
+import com.stormmega.emulator.ui.theme.StormTvCalibrationBackgroundLayer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.foundation.layout.Box
 import com.stormmega.emulator.ui.common.hasConnectedPhysicalGamepad
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.focus.focusRequester
@@ -52,6 +59,7 @@ import com.stormmega.emulator.ui.common.tvOverscanPadding
 import com.stormmega.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormmega.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormmega.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
+import com.stormmega.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormmega.emulator.ui.theme.findComponentActivity
 import com.stormmega.emulator.ui.theme.watermelon
 import com.stormmega.emulator.update.DualMirrorUpdateBundle
@@ -195,6 +203,14 @@ internal fun SettingsScreen(
     val homeFirstFocus = remember { FocusRequester() }
     val pageContentFocus = remember { FocusRequester() }
     val pageScrollState = rememberScrollState()
+    val settingsFocusCycle = rememberStormBlockFocusCycle(2)
+    var lastFocusedSettingKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val scrollPosByPage = remember { mutableStateMapOf<String, Int>() }
+    LaunchedEffect(currentPageName, pageScrollState.value) {
+        if (!searchOpen && activeChoiceDialog == null) {
+            scrollPosByPage[currentPageName] = pageScrollState.value
+        }
+    }
     val settingsView = LocalView.current
     val settingsCtx = LocalContext.current
     val cyclablePages = remember {
@@ -216,7 +232,8 @@ internal fun SettingsScreen(
     }
     LaunchedEffect(currentPageName, searchOpen, activeChoiceDialog == null, isTv) {
         if (searchOpen || activeChoiceDialog != null) return@LaunchedEffect
-        runCatching { pageScrollState.scrollTo(0) }
+        val savedScroll = scrollPosByPage[currentPageName] ?: 0
+        runCatching { pageScrollState.scrollTo(savedScroll) }
         val wantFocus = isTv || !settingsView.isInTouchMode || hasConnectedPhysicalGamepad(settingsCtx)
         if (!wantFocus) return@LaunchedEffect
         val target = if (currentPage == SettingsPage.HOME) homeFirstFocus else pageContentFocus
@@ -250,13 +267,13 @@ internal fun SettingsScreen(
                     vkSupported = gfxTelemetry.vulkanSupported,
                     isTabletTwoCol = isTabletTwoCol,
                     firstCardFocusRequester = homeFirstFocus,
-                    onNavigatePage = { currentPageName = it.name },
+                    onNavigatePage = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; currentPageName = it.name },
                 )
                 SettingsPage.SYSTEM -> SettingsCoreBiosSection(
                     cfg = cfg,
                     biosStatuses = biosStatuses,
                     onUpdateConfig = onUpdateConfig,
-                    onOpenChoice = { activeChoiceDialog = it },
+                    onOpenChoice = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; activeChoiceDialog = it },
                     onImportBios = onPickBios,
                     onResetBios = onResetBios,
                     onVerifyBios = onVerifyBios,
@@ -269,7 +286,7 @@ internal fun SettingsScreen(
                     shaderPresets = shaderPresets,
                     displayRefreshHz = displayRefreshHz,
                     onUpdateConfig = onUpdateConfig,
-                    onOpenChoice = { activeChoiceDialog = it },
+                    onOpenChoice = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; activeChoiceDialog = it },
                     onShaderSystemChange = { shaderTabSystem = it },
                     onOpenVulkanDriverSheet = { showVulkanDriverSheet = true },
                     onImportShader = onImportShader,
@@ -278,13 +295,13 @@ internal fun SettingsScreen(
                 SettingsPage.AUDIO -> SettingsAudioSection(
                     cfg = cfg,
                     onUpdateConfig = onUpdateConfig,
-                    onOpenChoice = { activeChoiceDialog = it },
+                    onOpenChoice = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; activeChoiceDialog = it },
                 )
                 SettingsPage.CONTROLS -> SettingsOverlaySection(
                     cfg = cfg,
                     controlsTabSystem = controlsTabSystem,
                     onUpdateConfig = onUpdateConfig,
-                    onOpenChoice = { activeChoiceDialog = it },
+                    onOpenChoice = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; activeChoiceDialog = it },
                     onControlsSystemChange = { controlsTabSystemName = it.name },
                     onOpenLayoutEditor = onOpenLayoutEditor,
                     onOpenSkinPicker = { skinDialogSystem = it },
@@ -302,20 +319,20 @@ internal fun SettingsScreen(
                 SettingsPage.SAVE_FILES -> SettingsSaveFilesSection(
                     cfg = cfg,
                     onUpdateConfig = onUpdateConfig,
-                    onOpenChoice = { activeChoiceDialog = it },
+                    onOpenChoice = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; activeChoiceDialog = it },
                 )
                 SettingsPage.MULTIPLAYER -> SettingsMultiplayerSection()
                 SettingsPage.RETROACHIEVEMENTS -> SettingsRaSection()
                 SettingsPage.LIBRARY -> SettingsLibrarySection(
                     cfg = cfg,
                     onUpdateConfig = onUpdateConfig,
-                    onOpenChoice = { activeChoiceDialog = it },
+                    onOpenChoice = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; activeChoiceDialog = it },
                     onAddRomFolder = onAddRomFolder,
                 )
                 SettingsPage.GENERAL -> SettingsGeneralSection(
                     cfg = cfg,
                     onUpdateConfig = onUpdateConfig,
-                    onOpenChoice = { activeChoiceDialog = it },
+                    onOpenChoice = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; activeChoiceDialog = it },
                     onExportBackup = onExportBackup,
                     onRequestResetAll = { showResetAllConfirm = true },
                 )
@@ -325,7 +342,7 @@ internal fun SettingsScreen(
                     librashaderReady = librashaderReady,
                     updateStatus = updateStatus,
                     onUpdateConfig = onUpdateConfig,
-                    onOpenChoice = { activeChoiceDialog = it },
+                    onOpenChoice = { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = it.name; activeChoiceDialog = it },
                     onManualUpdateCheck = runManualUpdateCheck,
                 )
             }
@@ -357,10 +374,10 @@ internal fun SettingsScreen(
     }
 
     skinDialogSystem?.let { sys ->
-        ConsoleSkinPickerDialog(initialSystem = sys, onDismiss = { skinDialogSystem = null })
+        UnifiedSkinBezelDialog(initialSystem = sys, initialTab = 0, onDismiss = { skinDialogSystem = null }, onImportCustomPng = onImportBezel)
     }
     bezelDialogSystem?.let { sys ->
-        BezelPickerDialog(initialSystem = sys, onDismiss = { bezelDialogSystem = null }, onImportCustomPng = onImportBezel)
+        UnifiedSkinBezelDialog(initialSystem = sys, initialTab = 1, onDismiss = { bezelDialogSystem = null }, onImportCustomPng = onImportBezel)
     }
     overlayDialogSystem?.let { sys ->
         OverlayPickerDialog(initialSystem = sys, onDismiss = { overlayDialogSystem = null })

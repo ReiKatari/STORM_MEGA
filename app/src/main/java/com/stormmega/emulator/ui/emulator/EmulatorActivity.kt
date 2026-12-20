@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.stormmega.emulator.ui.common.isSoftwareKeyboardVisible
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -375,11 +376,14 @@ class EmulatorActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) AppThemeManager.applyImmersiveFullscreen(this)
+        if (hasFocus) if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
     }
 
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return super.dispatchKeyEvent(event)
+        }
         if (::controller.isInitialized && ::inputBridge.isInitialized) {
             if (inputBridge.handleKeyEvent(event, controller.isPausedState.value)) return true
         }
@@ -387,6 +391,9 @@ class EmulatorActivity : ComponentActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(ev)
+        }
         if (::controller.isInitialized && ::inputBridge.isInitialized && !controller.isPausedState.value) {
             if (inputBridge.handleGenericMotionEvent(ev, false)) return true
         }

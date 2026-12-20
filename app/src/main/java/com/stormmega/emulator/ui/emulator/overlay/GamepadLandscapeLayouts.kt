@@ -25,16 +25,17 @@ internal fun computeLandscapeOverlayRects(
     val safe = playfield.safeRect
     val hasWings = playfield.hasSideWings
 
-    // Define effective left & right wings (when in stretch mode, fallback to outer 25% edges)
+    val edgeAnchorMargin = 8f * d
+    val bezelInvariantRail = minOf(safe.width * 0.19f, 148f * d)
     val leftWing = if (hasWings) {
         playfield.leftWingRect
     } else {
-        Rect(safe.left, safe.top, safe.left + safe.width * 0.25f, safe.bottom)
+        Rect(safe.left + edgeAnchorMargin, safe.top, safe.left + edgeAnchorMargin + bezelInvariantRail, safe.bottom)
     }
     val rightWing = if (hasWings) {
         playfield.rightWingRect
     } else {
-        Rect(safe.right - safe.width * 0.25f, safe.top, safe.right, safe.bottom)
+        Rect(safe.right - edgeAnchorMargin - bezelInvariantRail, safe.top, safe.right - edgeAnchorMargin, safe.bottom)
     }
 
     val padX = 5f * d

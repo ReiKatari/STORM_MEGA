@@ -213,6 +213,9 @@ class EmulatorController(
                 }
 
                 NativeCore.nativeAudioStart(handle)
+                val initCfg = MegaPrefs.coreConfigState.value
+                runCatching { NativeCore.nativeSetAudioLatencyMs(handle, initCfg.audioLatencyMs.coerceIn(6, 250)) }
+                runCatching { NativeCore.nativeSetAudioStereoPanorama(handle, initCfg.audioStereoPanorama.coerceIn(0, 12)) }
                 NativeCore.nativeAudioPause(false)
             }
 

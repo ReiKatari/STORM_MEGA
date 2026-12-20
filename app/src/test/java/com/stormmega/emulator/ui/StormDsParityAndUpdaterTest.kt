@@ -177,11 +177,11 @@ class StormDsParityAndUpdaterTest {
         assertTrue(phys.contains(PhysicalAction.TURBO_X))
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 151"))
-        assertTrue(gradle.contains("versionName = \"1.4.11\""))
+        assertTrue(gradle.contains("versionCode = 152"))
+        assertTrue(gradle.contains("versionName = \"1.4.12\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_mega_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_MEGA_VERSION_STRING \"1.4.11\""))
+        assertTrue(coreHeader.contains("#define STORM_MEGA_VERSION_STRING \"1.4.12\""))
         assertTrue(coreHeader.contains("STORM_CORE_BRAND_NAME"))
 
         val syncKt = File(repoRoot, "app/src/main/java/com/stormmega/emulator/ui/emulator/EmulatorCoreConfigSync.kt").readText(Charsets.UTF_8)
@@ -240,7 +240,8 @@ class StormDsParityAndUpdaterTest {
 
         val overlayDialogKt = File(repoRoot, "app/src/main/java/com/stormmega/emulator/ui/emulator/overlay/OverlayPickerDialog.kt").readText(Charsets.UTF_8)
         val bezelDialogKt = File(repoRoot, "app/src/main/java/com/stormmega/emulator/ui/emulator/skin/BezelPickerDialog.kt").readText(Charsets.UTF_8)
+        val unifiedDialogKt = File(repoRoot, "app/src/main/java/com/stormmega/emulator/ui/emulator/skin/UnifiedSkinBezelDialog.kt").readText(Charsets.UTF_8)
         assertTrue(overlayDialogKt.contains("fullScreen = true"))
-        assertTrue(bezelDialogKt.contains("fullScreen = true"))
+        assertTrue(bezelDialogKt.contains("UnifiedSkinBezelDialog(") || bezelDialogKt.contains("fullScreen = true") || unifiedDialogKt.contains("fullScreen = true"))
     }
 }

@@ -2404,6 +2404,17 @@ STORM_MEGA_API void storm_mega_set_rewind_active(StormMegaContext* ctx, int acti
     ctx->audio_dsp.set_rewind_active(active != 0);
 }
 
+
+STORM_MEGA_API void storm_mega_set_audio_latency_ms(StormMegaContext* ctx, int latency_ms) {
+    (void)ctx;
+    (void)latency_ms;
+}
+
+
+STORM_MEGA_API void storm_mega_set_audio_stereo_panorama(StormMegaContext* ctx, int level_0_to_12) {
+    if (ctx) ctx->audio_dsp.set_stereo_panorama(level_0_to_12);
+}
+
 STORM_MEGA_API void storm_mega_flush_rewind_audio(StormMegaContext* ctx) {
     if (!ctx) return;
     ctx->audio_dsp.flush_rewind_audio();

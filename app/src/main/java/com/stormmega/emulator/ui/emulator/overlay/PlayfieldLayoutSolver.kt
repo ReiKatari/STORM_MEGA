@@ -249,18 +249,18 @@ object PlayfieldLayoutSolver {
 
         if (isLandscape) {
             val symSafeX = maxOf(safeRect.left, fullW - safeRect.right)
-            val outerPad = 8f * d
-            val outerEdgeX = maxOf(symSafeX, outerPad)
-            val maxWingW = 156f * d
+            val edgeAnchorMargin = 8f * d
+            val outerEdgeX = maxOf(symSafeX, edgeAnchorMargin)
+            val bezelInvariantRail = 156f * d
             val useSymWings = !forceStretch &&
                 gameRect.left >= outerEdgeX + MIN_WING_DP * d &&
                 (fullW - outerEdgeX) - gameRect.right >= MIN_WING_DP * d
             val leftWingRect: Rect
             val rightWingRect: Rect
             if (useSymWings) {
-                val rawLeftW = (gameRect.left - outerEdgeX).coerceAtLeast(0f)
-                val rawRightW = ((fullW - outerEdgeX) - gameRect.right).coerceAtLeast(0f)
-                val wingW = minOf(rawLeftW, rawRightW, maxWingW)
+                val availLeftW = (gameRect.left - outerEdgeX).coerceAtLeast(0f)
+                val availRightW = ((fullW - outerEdgeX) - gameRect.right).coerceAtLeast(0f)
+                val wingW = minOf(availLeftW, availRightW, bezelInvariantRail)
                 leftWingRect = Rect(outerEdgeX, safeRect.top, outerEdgeX + wingW, safeRect.bottom)
                 rightWingRect = Rect(fullW - outerEdgeX - wingW, safeRect.top, fullW - outerEdgeX, safeRect.bottom)
             } else {

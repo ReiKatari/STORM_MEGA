@@ -188,8 +188,7 @@ internal fun buildPauseQuickTiles(
         add(PauseTileItem("multiplayer", stringResource(R.string.menu_multiplayer), Icons.Filled.Groups, enabled = !raHardcoreActive, onClick = onOpenMultiplayer))
         add(PauseTileItem("trophies", stringResource(R.string.pause_achievements), Icons.Filled.EmojiEvents, accent = Color(0xFFFACC15), onClick = onOpenAchievements))
         add(PauseTileItem("overlay", stringResource(R.string.pause_customize), Icons.Filled.VideogameAsset, onClick = onOpenOverlay))
-        add(PauseTileItem("skin", stringResource(R.string.screen_preset_skin), Icons.Filled.Palette, onClick = onOpenSkin))
-        add(PauseTileItem("bezel", stringResource(R.string.bezel_picker_title), Icons.Filled.Image, onClick = onOpenBezel))
+        add(PauseTileItem("skins", stringResource(R.string.skin_bezel_unified_title), Icons.Filled.Palette, onClick = onOpenSkin))
         add(PauseTileItem("layout", stringResource(R.string.layout_screen_btn), Icons.Filled.Edit, onClick = onOpenLayoutEditor))
 
         // Mandatory order: Restart right before Exit!

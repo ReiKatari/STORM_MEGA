@@ -108,32 +108,13 @@ internal fun SettingsOverlaySection(
         icon = Icons.Filled.Palette,
         onClick = { onOpenOverlayPicker(controlsTabSystem) },
     )
+    val bezelStyleLabel = stringResource(SystemBezelStyle.fromKey(profile.bezelStyle).labelRes)
+    val skinSummary = if (cfg.consoleSkinEnabled) MegaPrefs.getSkinKey(controlsTabSystem) else stringResource(R.string.disabled)
     StormDsPreferenceCard(
-        title = stringResource(R.string.ctrl_bezel_fmt, controlsTabSystem.label),
-        summary = stringResource(bezelStyle.labelRes),
-        icon = Icons.Filled.Wallpaper,
-        onClick = { onOpenBezelPicker(controlsTabSystem) },
+        title = stringResource(R.string.skin_bezel_unified_title),
+        summary = "${controlsTabSystem.label} - $skinSummary / $bezelStyleLabel",
+        onClick = { onOpenSkinPicker(controlsTabSystem) },
     )
-    val autoOrient by MegaPrefs.autoSkinBezelState
-    StormDsSwitchPreferenceCard(
-        title = stringResource(R.string.auto_skin_bezel_title),
-        summary = stringResource(R.string.auto_skin_bezel_sub),
-        checked = autoOrient,
-        onCheckedChange = { MegaPrefs.setAutoSkinBezelOrientation(it) },
-    )
-    StormDsSwitchPreferenceCard(
-        title = stringResource(R.string.ctrl_skin_enabled),
-        summary = stringResource(R.string.ctrl_skin_enabled_sub),
-        checked = cfg.consoleSkinEnabled,
-        onCheckedChange = { enabled -> MegaPrefs.setConsoleSkinEnabled(enabled) },
-    )
-    if (cfg.consoleSkinEnabled) {
-        StormDsPreferenceCard(
-            title = stringResource(R.string.ctrl_skin_fmt, controlsTabSystem.label),
-            summary = "$resolvedSkinLabel | $activeSkinDim%",
-            onClick = { onOpenSkinPicker(controlsTabSystem) },
-        )
-    }
 
     StormDsPreferenceCategory(stringResource(R.string.ctrl_show_touch_title))
     StormDsSwitchPreferenceCard(

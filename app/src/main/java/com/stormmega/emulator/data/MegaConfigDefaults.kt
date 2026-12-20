@@ -128,7 +128,7 @@ object MegaConfigDefaults {
             rewindSpeedMultiplier = cfg.rewindSpeedMultiplier.coerceIn(0.5f, 4.0f),
             runAheadFrames = cfg.runAheadFrames.coerceIn(0, 4),
             fastForwardMultiplier = effFfMult,
-            audioLatencyMs = cfg.audioLatencyMs.coerceIn(16, 160),
+            audioLatencyMs = cfg.audioLatencyMs.coerceIn(6, 250),
             periodicAutoSaveMin = cfg.periodicAutoSaveMin.coerceIn(0, 60),
             resolutionScale = cfg.resolutionScale.coerceIn(1, 4),
             fsrSharpness = cfg.fsrSharpness.coerceIn(0, 100),
@@ -136,6 +136,7 @@ object MegaConfigDefaults {
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
             turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
+            audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
             leftControlMode = cfg.leftControlMode.coerceIn(0, 2),
             updateChannel = "stable",
             stormCompilerMode = if (cfg.enableStormCompiler) {

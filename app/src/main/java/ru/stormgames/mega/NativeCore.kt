@@ -258,6 +258,8 @@ object NativeCore {
     @JvmStatic external fun nativeAudioStart(handle: Long): Boolean
     @JvmStatic external fun nativeAudioStop()
     @JvmStatic external fun nativeAudioPause(paused: Boolean)
+    @JvmStatic external fun nativeSetAudioLatencyMs(handle: Long, latencyMs: Int)
+    @JvmStatic external fun nativeSetAudioStereoPanorama(handle: Long, level: Int)
     @JvmStatic external fun nativeSetRewindActive(handle: Long, active: Boolean)
     @JvmStatic external fun nativeFlushRewindAudio(handle: Long)
 

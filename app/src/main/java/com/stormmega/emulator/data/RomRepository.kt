@@ -27,6 +27,16 @@ object RomRepository {
     )
     private val DISC_EXTENSIONS = setOf("chd", "cue", "iso", "m3u")
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
+    private val GENERIC_ROM_BASENAMES = setOf(
+        "disc", "disk", "cd", "cd1", "cd2", "disc1", "disc2", "disk1", "disk2",
+        "game", "rom", "image", "iso", "track01", "track 01", "track1", "track 1",
+        "data", "sega", "segacd", "megacd", "default", "main", "boot", "title",
+    )
+    private val GENERIC_PARENT_FOLDERS = setOf(
+        "roms", "rom", "games", "game", "sega", "sega cd", "segacd", "mega cd",
+        "mega-cd", "cd", "iso", "chd", "chds", "cue", "bin", "disc", "disk",
+        "download", "downloads", "0", "primary", "emulated", "storage", "tree", "document", "root",
+    )
     private val AUTO_DISCOVERY_SUBDIRS = listOf(
         "SEGA/Genesis",
         "SEGA/Mega Drive",
@@ -275,7 +285,7 @@ object RomRepository {
             val childSize = child.length()
             val folderHint = child.parentFile?.absolutePath ?: dir.absolutePath
             val prev = existingByUri[uriStr]
-            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() &&
+            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && !isGenericRomTitle(prev.internalTitle) &&
                 (isArchive || childSize <= 0L || prev.romSize == childSize)
             ) {
                 val fixedPlat = resolveFolderPlatformOverride(folderHint, prev.platform)
@@ -318,7 +328,7 @@ object RomRepository {
             val childSize = child.length()
             val folderHint = dir.name ?: child.uri.path
             val prev = existingByUri[uriStr]
-            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() &&
+            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && !isGenericRomTitle(prev.internalTitle) &&
                 (isArchive || childSize <= 0L || prev.romSize == childSize)
             ) {
                 val fixedPlat = resolveFolderPlatformOverride(folderHint, prev.platform)
@@ -369,7 +379,7 @@ object RomRepository {
             return RomEntry(
                 uriString = uri.toString(),
                 fileName = name,
-                internalTitle = name.substringBeforeLast('.'),
+                internalTitle = resolveGenericRomTitle(name, uri, effectiveFolderHint),
                 platform = discPlatform,
                 gameCode = "",
                 region = resolveNormalizedRomRegion("WW", name),
@@ -393,7 +403,7 @@ object RomRepository {
                 return RomEntry(
                     uriString = uri.toString(),
                     fileName = name,
-                    internalTitle = ArcadeTitleResolver.resolveOrNull(name) ?: name.substringBeforeLast('.'),
+                    internalTitle = ArcadeTitleResolver.resolveOrNull(name) ?: resolveGenericRomTitle(name, uri, effectiveFolderHint),
                     platform = resolveFolderPlatformOverride(effectiveFolderHint, arcadeKnownPlatform),
                     gameCode = "",
                     region = resolveNormalizedRomRegion("WW", name),
@@ -447,7 +457,7 @@ object RomRepository {
         return RomEntry(
             uriString = uri.toString(),
             fileName = name,
-            internalTitle = info?.title?.ifBlank { name.substringBeforeLast('.') } ?: name.substringBeforeLast('.'),
+            internalTitle = info?.title?.takeIf { it.isNotBlank() && !isGenericRomTitle(it) } ?: resolveGenericRomTitle(name, uri, effectiveFolderHint),
             platform = resolvedPlatform,
             gameCode = info?.gameCode.orEmpty(),
             region = resolveNormalizedRomRegion(info?.region.orEmpty(), name),
@@ -456,6 +466,28 @@ object RomRepository {
             romSize = info?.romSize?.takeIf { it > 0L } ?: bytes.size.toLong(),
             hwFlags = info?.hwFlags ?: 0,
         )
+    }
+
+    internal fun isGenericRomTitle(rawTitle: String): Boolean {
+        val trimmed = rawTitle.trim()
+        if (trimmed.isBlank()) return true
+        val ext = trimmed.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val noExt = if ('.' in trimmed && ext in (ROM_EXTENSIONS + ARCHIVE_EXTENSIONS + setOf("gdi"))) trimmed.substringBeforeLast('.') else trimmed
+        val norm = noExt.replace('_', ' ').replace('-', ' ').replace(Regex("""\s+"""), " ").trim().lowercase(Locale.ROOT)
+        return norm.isBlank() || norm in GENERIC_ROM_BASENAMES || Regex("""^(?:disc|disk|cd|track)\s*\d+$""").matches(norm)
+    }
+
+    internal fun resolveGenericRomTitle(fileName: String, uri: Uri, folderHint: String?): String {
+        val fallback = fileName.substringBeforeLast('.').ifBlank { fileName }
+        if (!isGenericRomTitle(fallback)) return fallback
+        val uriSegs = Uri.decode(uri.path.orEmpty()).split('/', '\\')
+            .filter { it.isNotBlank() && !it.equals(fileName, ignoreCase = true) }.map { it.substringAfter(':') }.reversed()
+        val hintSegs = folderHint.orEmpty().split('/', '\\').filter { it.isNotBlank() }.map { it.substringAfter(':') }.reversed()
+        for (raw in (hintSegs + uriSegs)) {
+            val clean = raw.replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
+            if (clean.isNotBlank() && clean.lowercase(Locale.ROOT) !in GENERIC_PARENT_FOLDERS && !isGenericRomTitle(clean)) return clean
+        }
+        return fallback
     }
 
     fun resolveFileName(context: Context, uri: Uri): String {

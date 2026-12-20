@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.stormmega.emulator.ui.common.isSoftwareKeyboardVisible
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -91,15 +92,23 @@ class LayoutEditorActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) AppThemeManager.applyImmersiveFullscreen(this)
+        if (hasFocus) if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
     }
 
     @SuppressLint("RestrictedApi")
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        tvDispatcher.dispatchKeyEvent(event) { super.dispatchKeyEvent(it) }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return super.dispatchKeyEvent(event)
+        }
+        return tvDispatcher.dispatchKeyEvent(event) { super.dispatchKeyEvent(it) }
+    }
 
-    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean =
-        tvDispatcher.dispatchGenericMotionEvent(ev) { super.dispatchGenericMotionEvent(it) }
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(ev)
+        }
+        return tvDispatcher.dispatchGenericMotionEvent(ev) { super.dispatchGenericMotionEvent(it) }
+    }
 }
 
 @Composable
