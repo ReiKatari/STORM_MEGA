@@ -59,6 +59,7 @@ public sealed class SgwCatalogGame
     public double AverageRating { get; set; }
     public string Md5 { get; set; } = string.Empty;
     public string Crc { get; set; } = string.Empty;
+    public string ChdSha1 { get; set; } = string.Empty;
     public bool IsInMainCatalog { get; set; }
     public bool IsTranslationRelease { get; set; }
     public bool HasTranslation { get; set; }
@@ -189,7 +190,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-MEGA/1.4.11 (Windows)";
+    public const string UserAgentHeader = "STORM-MEGA/1.4.13 (Windows)";
     public const int FallbackGenesisPlatformId = 229;
     public const int FallbackMegaDrivePlatformId = 608;
     public const int FallbackSegaCdPlatformId = 235;
@@ -223,10 +224,13 @@ public sealed class SgwCatalogService
     private static readonly Regex s_regionTagRegex = new(@"\[(US|EU|JP|AU|WW)\]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_coverRegionParenRegex = new(@"\((USA|Europe|Japan|Australia|World)\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_fullParenMetaRegex = new(
-        @"\([^()]*?\s-\s((?:DMG|CGB|AGB|SGB|NTR|TWL|USG)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\s-\s([0-9A-Fa-f]{4,16})\)",
+        @"\([^()]*?\s-\s((?:DMG|CGB|AGB|SGB|NTR|TWL|USG|HDR|MK|GM|T|G|H|M|S|R)-[A-Za-z0-9]{2,8}(?:-[A-Za-z0-9]{1,4})?)\s-\s([0-9A-Fa-f]{4,16})\)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_codeNameRegex = new(
-        @"\b((?:DMG|CGB|AGB|SGB|NTR|TWL|USG)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\b",
+        @"\b((?:DMG|CGB|AGB|SGB|NTR|TWL|USG|HDR|MK|GM|T|G|H|M|S|R)-[A-Za-z0-9]{2,8}(?:-[A-Za-z0-9]{1,4})?)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex s_baseRomTupleStripRegex = new(
+        @"\(\s*(?:(?:v|ver\.?|rev\.?)\s*)?(?:\d+(?:\.\d+)*|[A-Z])\s+-\s+[A-Za-z0-9]{1,6}-[A-Za-z0-9-]{2,16}\s+-\s+[0-9A-Fa-f]{4,16}\s*\)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_parenSerialHexRegex = new(
         @"\([^()]*-\s*([0-9A-Fa-f]{6,16})\s*\)",
@@ -509,17 +513,16 @@ public sealed class SgwCatalogService
             .Select(grp => grp.First())
             .ToList();
 
-        var rawTranslations = transTasks
+        var perPlatformTranslations = transTasks
             .SelectMany(t => t.Result)
             .Where(g => g.GameId > 0)
-            .GroupBy(g => (g.Platform, g.GameId))
-            .Select(grp => grp.First())
             .ToList();
-
-        if (rawTranslations.Count == 0)
-        {
-            rawTranslations = await FetchTranslationsOverviewAsync(host, ids, ct).ConfigureAwait(false);
-        }
+        var overviewTranslations = await FetchTranslationsOverviewAsync(host, ids, ct).ConfigureAwait(false);
+        var rawTranslations = perPlatformTranslations
+            .Concat(overviewTranslations.Where(g => g.GameId > 0))
+            .GroupBy(g => (g.Platform, g.GameId))
+            .Select(grp => MergeTranslationGroup(grp.ToList(), host))
+            .ToList();
 
         var transByPlatId = rawTranslations.ToDictionary(t => (t.Platform, t.GameId));
         var transById = rawTranslations.GroupBy(t => t.GameId).ToDictionary(g => g.Key, g => g.First());
@@ -563,6 +566,86 @@ public sealed class SgwCatalogService
             .ThenByDescending(g => g.Downloads)
             .ThenBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    private static SgwCatalogGame MergeTranslationGroup(List<SgwCatalogGame> group, string host)
+    {
+        if (group.Count == 1) return group[0];
+        var best = group.OrderByDescending(g =>
+            (g.IsStormTeam ? 16 : 0) +
+            (g.TranslationReleaseId > 0 ? 8 : 0) +
+            (!string.IsNullOrWhiteSpace(g.TranslatorTeam) ? 8 : 0) +
+            (!string.IsNullOrWhiteSpace(g.TranslationVersion) ? 4 : 0) +
+            (g.FileSizeBytes > 0 ? 2 : 0) +
+            ((!string.IsNullOrWhiteSpace(g.Md5) || !string.IsNullOrWhiteSpace(g.Crc) || !string.IsNullOrWhiteSpace(g.ChdSha1)) ? 2 : 0)
+        ).First();
+        foreach (var item in group)
+        {
+            if (ReferenceEquals(item, best)) continue;
+            if (string.IsNullOrWhiteSpace(best.Md5) && !string.IsNullOrWhiteSpace(item.Md5)) best.Md5 = item.Md5;
+            if (string.IsNullOrWhiteSpace(best.Crc) && !string.IsNullOrWhiteSpace(item.Crc)) best.Crc = item.Crc;
+            if (string.IsNullOrWhiteSpace(best.ChdSha1) && !string.IsNullOrWhiteSpace(item.ChdSha1)) best.ChdSha1 = item.ChdSha1;
+            if (best.FileSizeBytes <= 0 && item.FileSizeBytes > 0) { best.FileSizeBytes = item.FileSizeBytes; best.SizeText = item.SizeText; }
+            if (string.IsNullOrWhiteSpace(best.TranslationVersion) && !string.IsNullOrWhiteSpace(item.TranslationVersion)) best.TranslationVersion = item.TranslationVersion;
+            if (best.TranslationReleaseId <= 0 && item.TranslationReleaseId > 0) best.TranslationReleaseId = item.TranslationReleaseId;
+            if (string.IsNullOrWhiteSpace(best.TranslatorTeam) && !string.IsNullOrWhiteSpace(item.TranslatorTeam)) best.TranslatorTeam = item.TranslatorTeam;
+            if (string.IsNullOrWhiteSpace(best.TranslationAuthor) && !string.IsNullOrWhiteSpace(item.TranslationAuthor)) best.TranslationAuthor = item.TranslationAuthor;
+            if (string.IsNullOrWhiteSpace(best.TranslationFileUrl) && !string.IsNullOrWhiteSpace(item.TranslationFileUrl)) best.TranslationFileUrl = item.TranslationFileUrl;
+            if (string.IsNullOrWhiteSpace(best.TranslationFileName) && !string.IsNullOrWhiteSpace(item.TranslationFileName)) best.TranslationFileName = item.TranslationFileName;
+            if (string.IsNullOrWhiteSpace(best.CodeName) && !string.IsNullOrWhiteSpace(item.CodeName)) best.CodeName = item.CodeName;
+            if (string.IsNullOrWhiteSpace(best.SerialId) && !string.IsNullOrWhiteSpace(item.SerialId)) best.SerialId = item.SerialId;
+            if (string.IsNullOrWhiteSpace(best.CoverUrl) && !string.IsNullOrWhiteSpace(item.CoverUrl)) best.CoverUrl = item.CoverUrl;
+            if (best.Regions.Count == 0 && item.Regions.Count > 0) best.Regions = item.Regions;
+        }
+        var ordered = new List<string>();
+        void AddUniqueUrl(string? u)
+        {
+            if (!string.IsNullOrWhiteSpace(u) && !ordered.Contains(u, StringComparer.OrdinalIgnoreCase)) ordered.Add(u);
+        }
+        if (best.TranslationReleaseId > 0) AddUniqueUrl($"{host}/dl/{best.TranslationReleaseId}");
+        AddUniqueUrl(best.TranslationFileUrl);
+        foreach (var item in group)
+        {
+            AddUniqueUrl(item.DownloadUrl);
+            foreach (var fb in item.FallbackDownloadUrls) AddUniqueUrl(fb);
+        }
+        AddUniqueUrl($"{host}/dl/game/{best.GameId}");
+        AddUniqueUrl($"{host}/api/games/{best.GameId}/download");
+        if (ordered.Count > 0)
+        {
+            best.DownloadUrl = ordered[0];
+            best.FallbackDownloadUrls = ordered.Skip(1).ToList();
+        }
+        return best;
+    }
+
+    public static string ReadChdV5Sha1(string filePath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return string.Empty;
+            var info = new FileInfo(filePath);
+            if (info.Length < 124) return string.Empty;
+            Span<byte> header = stackalloc byte[124];
+            using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            int total = 0;
+            while (total < header.Length)
+            {
+                int n = fs.Read(header[total..]);
+                if (n <= 0) return string.Empty;
+                total += n;
+            }
+            if (Encoding.ASCII.GetString(header[..8]) != "MComprHD") return string.Empty;
+            uint headerLen = ((uint)header[8] << 24) | ((uint)header[9] << 16) | ((uint)header[10] << 8) | header[11];
+            uint version = ((uint)header[12] << 24) | ((uint)header[13] << 16) | ((uint)header[14] << 8) | header[15];
+            if (headerLen < 124 || version != 5) return string.Empty;
+            var sha = header.Slice(84, 20);
+            bool anyNonZero = false;
+            for (int i = 0; i < 20; i++) { if (sha[i] != 0) { anyNonZero = true; break; } }
+            if (!anyNonZero) return string.Empty;
+            return Convert.ToHexString(sha).ToLowerInvariant();
+        }
+        catch { return string.Empty; }
     }
 
     private static SgwCatalogGame EnrichMainWithTranslation(SgwCatalogGame main, SgwCatalogGame? trans, string host)
@@ -674,6 +757,7 @@ public sealed class SgwCatalogService
         if (string.IsNullOrWhiteSpace(trans.CoverUrl)) trans.CoverUrl = main.CoverUrl;
         if (string.IsNullOrWhiteSpace(trans.Md5)) trans.Md5 = main.Md5;
         if (string.IsNullOrWhiteSpace(trans.Crc)) trans.Crc = main.Crc;
+        if (string.IsNullOrWhiteSpace(trans.ChdSha1)) trans.ChdSha1 = main.ChdSha1;
         trans.HasRetroAchievements = trans.HasRetroAchievements || main.HasRetroAchievements;
         if (trans.Downloads <= 0) trans.Downloads = main.Downloads;
         if (trans.AverageRating <= 0) trans.AverageRating = main.AverageRating;
@@ -987,8 +1071,8 @@ public sealed class SgwCatalogService
         }
         else
         {
-            AddUrl(staticFileUrl);
             if (releaseId > 0) AddUrl($"{host}/dl/{releaseId}");
+            AddUrl(staticFileUrl);
             AddUrl($"{host}/dl/game/{id}");
             AddUrl($"{host}/api/games/{id}/download");
         }
@@ -1020,6 +1104,7 @@ public sealed class SgwCatalogService
             AverageRating = GetDouble(item, "averageRating"),
             Md5 = GetString(item, "md5"),
             Crc = GetString(item, "crc"),
+            ChdSha1 = FirstNonEmpty(GetString(item, "chdSha1"), GetString(item, "chd_sha1"), GetString(item, "sha1")),
             IsInMainCatalog = !isTranslationSource,
             IsTranslationRelease = isTranslationSource,
             HasTranslation = hasTrans,
@@ -1847,7 +1932,15 @@ public sealed class SgwCatalogService
 
         string downloadsCacheDir = Path.Combine(StormMegaPaths.CacheDirectory, "downloads");
         Directory.CreateDirectory(downloadsCacheDir);
-        string tempRawPath = Path.Combine(downloadsCacheDir, $"sgw_{game.GameId}_{Guid.NewGuid():N}.part");
+        string tempRawPath = Path.Combine(downloadsCacheDir, $"sgw_{game.GameId}_{game.TranslationReleaseId}.part");
+        string tempMetaPath = tempRawPath + ".meta";
+        string dlFingerprint = $"{game.GameId}|{game.TranslationReleaseId}|{game.TranslationVersion}|{game.Version}|{game.FileSizeBytes}";
+        string prevFp = File.Exists(tempMetaPath) ? File.ReadAllText(tempMetaPath) : string.Empty;
+        if (!string.Equals(prevFp, dlFingerprint, StringComparison.Ordinal))
+        {
+            try { if (File.Exists(tempRawPath)) File.Delete(tempRawPath); } catch { }
+            try { File.WriteAllText(tempMetaPath, dlFingerprint); } catch { }
+        }
         string? stagedRomPath = null;
 
         try
@@ -1904,9 +1997,17 @@ public sealed class SgwCatalogService
                         }
                         else if (outcome.Success)
                         {
-                            headerFileName = outcome.FileName;
-                            downloaded = true;
-                            break;
+                            if (game.FileSizeBytes > 0 && File.Exists(tempRawPath) && new FileInfo(tempRawPath).Length != game.FileSizeBytes)
+                            {
+                                try { File.Delete(tempRawPath); } catch { }
+                                lastError = $"Size mismatch (expected {game.FileSizeBytes})";
+                            }
+                            else
+                            {
+                                headerFileName = outcome.FileName;
+                                downloaded = true;
+                                break;
+                            }
                         }
                         else
                         {
@@ -2956,7 +3057,7 @@ public sealed class SgwCatalogService
     public static string ExtractVersion(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
-        string noDates = s_dateDdMmYyyyRegex.Replace(raw, " ");
+        string noDates = s_dateDdMmYyyyRegex.Replace(s_baseRomTupleStripRegex.Replace(raw, " "), " ");
 
         var rusMatch = s_translationRusVersionRegex.Match(noDates);
         if (rusMatch.Success) return CleanVersionString(rusMatch.Groups[1].Value);

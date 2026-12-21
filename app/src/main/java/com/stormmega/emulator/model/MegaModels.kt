@@ -190,6 +190,7 @@ data class RomEntry(
     val region: String,
     val crc32: Long,
     val md5: String,
+    val chdSha1: String = "",
     val romSize: Long,
     val hwFlags: Int,
     val isFavorite: Boolean = false,

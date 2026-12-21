@@ -16,11 +16,11 @@ internal object SgwJsonParser {
     private val EM_EN_DASH_REGEX = Regex("""[\u2012\u2013\u2014\u2015]""")
     private val MOD_DIRECT_VERSION_REGEX = Regex("""(?i)^\s*(?:[vV]+\.?|ver\.?|rev\.?)?\s*(\d+(?:\.\d+)*(?:[a-zA-Z]{1,2})?)\s*$""")
     private val FULL_PAREN_META_REGEX = Regex(
-        """\([^()]*?\s-\s((?:NUS|NDD|NUD|NDJ|NK4|NA4)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\s-\s([0-9A-Fa-f]{4,16})\)""",
+        """\([^()]*?\s-\s((?:NUS|NDD|NUD|NDJ|NK4|NA4|HDR|MK|GM|T|G|H|M|S|R)-[A-Za-z0-9]{2,8}(?:-[A-Za-z0-9]{1,4})?)\s-\s([0-9A-Fa-f]{4,16})\)""",
         RegexOption.IGNORE_CASE,
     )
     private val CODE_NAME_REGEX = Regex(
-        """\b((?:NUS|NDD|NUD|NDJ|NK4|NA4)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\b""",
+        """\b((?:NUS|NDD|NUD|NDJ|NK4|NA4|HDR|MK|GM|T|G|H|M|S|R)-[A-Za-z0-9]{2,8}(?:-[A-Za-z0-9]{1,4})?)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val PAREN_SERIAL_HEX_REGEX = Regex(
@@ -190,8 +190,8 @@ internal object SgwJsonParser {
             val best = pickBestTranslationRelease(o.optJSONArray("translationReleases"), baseGame.id)
             val resolvedEntry = if (best != null) {
                 val orderedUrls = listOfNotNull(
-                    best.fileUrl.takeIf { it.isNotBlank() }?.let(::resolveUrl),
                     best.id.takeIf { it > 0 }?.let { "${SgwApiClient.BASE_URL}/dl/$it" },
+                    best.fileUrl.takeIf { it.isNotBlank() }?.let(::resolveUrl),
                     "${SgwApiClient.BASE_URL}/dl/game/${baseGame.id}",
                     "${SgwApiClient.BASE_URL}/api/games/${baseGame.id}/download",
                 ).distinct()
@@ -220,6 +220,7 @@ internal object SgwJsonParser {
                     translationType = best.translationType?.takeIf { it.isNotBlank() } ?: baseGame.translationType,
                     translationProgress = best.progress ?: baseGame.translationProgress,
                     translationNotes = best.notes.takeIf { it.isNotBlank() } ?: baseGame.translationNotes,
+                    chdSha1 = best.chdSha1?.takeIf { it.isNotBlank() } ?: baseGame.chdSha1,
                     fileName = best.fileName?.takeIf { it.isNotBlank() } ?: baseGame.fileName,
                 )
             } else {
@@ -252,6 +253,10 @@ internal object SgwJsonParser {
             val progress = parseProgressPercent(o)
             val fileName = o.optCleanString("fileName")
                 .ifBlank { o.optCleanString("filename") }
+                .takeIf { it.isNotBlank() }
+            val chdSha1 = o.optCleanString("chdSha1")
+                .ifBlank { o.optCleanString("chd_sha1") }
+                .ifBlank { o.optCleanString("sha1") }
                 .takeIf { it.isNotBlank() }
 
             val changelog = stripHtmlTagsAndEntities(o.optCleanString("changelog"))
@@ -288,6 +293,7 @@ internal object SgwJsonParser {
                         translationType = translationType,
                         progress = progress,
                         fileName = fileName,
+                        chdSha1 = chdSha1,
                     ),
                     isCurrent = isCurrent,
                     internalBuild = internalBuild,
@@ -386,6 +392,7 @@ internal object SgwJsonParser {
 
         val translationVersion = SgwVersionMatcher.stripVersionPrefix(o.optCleanString("translationVersion"))
             .ifBlank { SgwVersionMatcher.stripVersionPrefix(o.optCleanString("rusVersion")) }
+            .ifBlank { SgwVersionMatcher.stripVersionPrefix(o.optCleanString("latestVersion")) }
             .takeIf { it.isNotBlank() }
             ?: modTranslation.version
 
@@ -428,6 +435,10 @@ internal object SgwJsonParser {
 
         val md5 = o.optCleanString("md5").takeIf { it.isNotBlank() }
         val crc = o.optCleanString("crc").takeIf { it.isNotBlank() }
+        val chdSha1 = o.optCleanString("chdSha1")
+            .ifBlank { o.optCleanString("chd_sha1") }
+            .ifBlank { o.optCleanString("sha1") }
+            .takeIf { it.isNotBlank() }
         val fileName = o.optCleanString("fileName")
             .ifBlank { o.optCleanString("filename") }
             .takeIf { it.isNotBlank() }
@@ -455,6 +466,7 @@ internal object SgwJsonParser {
             fallbackDownloadUrls = fallbackUrls,
             md5 = md5,
             crc = crc,
+            chdSha1 = chdSha1,
             fileName = fileName,
             gameVersion = gameVersion,
         )

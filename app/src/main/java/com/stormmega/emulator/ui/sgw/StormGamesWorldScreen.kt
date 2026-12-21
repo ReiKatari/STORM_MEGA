@@ -262,11 +262,13 @@ fun StormGamesWorldScreen(
         StormRequestInitialFocus(firstCardFocus, selectedTab to filteredAndSortedItems.size)
     }
 
+    val tvBgCfg = MegaPrefs.coreConfigState.value
+    val tvBgMode = TvCalibrationMode.fromId(tvBgCfg.tvCalibrationMode)
+    val tvBgActive = tvBgCfg.tvCalibrationAsBackground && tvBgMode != TvCalibrationMode.OFF
     Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
-        val tvBgCfg = MegaPrefs.coreConfigState.value
         StormTvCalibrationBackgroundLayer(
-            mode = TvCalibrationMode.fromId(tvBgCfg.tvCalibrationMode),
-            enabled = tvBgCfg.tvCalibrationAsBackground,
+            mode = tvBgMode,
+            enabled = tvBgActive,
             isDarkTheme = colors.isDark,
         )
         Column(
@@ -282,6 +284,7 @@ fun StormGamesWorldScreen(
             isLoading = isLoading,
             refreshRotation = refreshRotation,
             onRefresh = onRefresh,
+            tvBgActive = tvBgActive,
         )
 
         Column(
@@ -393,6 +396,7 @@ fun StormGamesWorldScreen(
             onOpenSortDialog = { showSortDialog = true },
             onResetFilters = onResetFilters,
             onBack = onBack,
+            tvBgActive = tvBgActive,
         )
     }
     }

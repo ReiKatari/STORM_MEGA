@@ -63,6 +63,8 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
     private readonly object _coreLock = new();
     private readonly object _frameLock = new();
     private readonly WinMmAudioOutput _audioOut = new();
+    private readonly StormAudioStereoPanorama _stereoPanorama = new();
+    private volatile int _stereoPanoramaLevel;
     private readonly XInputGamepadService _gamepad = new();
     private readonly short[] _audioScratch = new short[4096 * 2];
 
@@ -291,6 +293,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
         }
 
         _muteAudioOnFastForward = settings.MuteAudioOnFastForward;
+        _stereoPanoramaLevel = Math.Clamp(settings.AudioStereoPanorama, 0, 12);
         _audioOut.IsMuted = settings.AudioMuted;
         _audioOut.Volume = 1.0f;
         _turboRateHz = Math.Clamp(settings.TurboRateHz, 5, 30);
@@ -479,8 +482,16 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
         }
     }
 
+    public void SetStereoPanorama(int level0To12)
+    {
+        int clamped = Math.Clamp(level0To12, 0, 12);
+        _stereoPanoramaLevel = clamped;
+        if (clamped == 0) _stereoPanorama.Reset();
+    }
+
     public void Stop()
     {
+        _stereoPanorama.Reset();
         StopRaPingTimer();
         _stopRequested = true;
         _isRunning = false;
@@ -537,6 +548,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
 
     public void Reset()
     {
+        _stereoPanorama.Reset();
         lock (_coreLock)
         {
             if (_ctx != nint.Zero && _isRunning)
@@ -1063,7 +1075,13 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
                             if (gotFrames <= 0) break;
                             if (submitAudio)
                             {
-                                _audioOut.SubmitSamples(_audioScratch.AsSpan(0, gotFrames * 2), gotFrames);
+                                var audioSpan = _audioScratch.AsSpan(0, gotFrames * 2);
+                                int panoLevel = _stereoPanoramaLevel;
+                                if (panoLevel > 0)
+                                {
+                                    _stereoPanorama.ProcessS16(audioSpan, gotFrames, panoLevel, 48000f, monoBassAnchor: true);
+                                }
+                                _audioOut.SubmitSamples(audioSpan, gotFrames);
                             }
                             if (gotFrames < 4096) break;
                         }

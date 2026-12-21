@@ -317,6 +317,11 @@ object SgwApiClient {
                                 lastError = StormMegaApplication.appString(R.string.err_empty_download)
                                 return@use
                             }
+                            if (entry.fileSizeBytes > 0L && partFile.length() != entry.fileSizeBytes) {
+                                partFile.delete()
+                                lastError = StormMegaApplication.appString(R.string.err_download_failed)
+                                return@use
+                            }
 
                             return@withContext DownloadOutcome(
                                 success = true,

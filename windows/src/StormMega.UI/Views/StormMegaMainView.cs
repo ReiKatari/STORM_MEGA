@@ -51,6 +51,7 @@ public class StormMegaMainView : Grid
     private readonly StormStatusBar _statusBar;
     private readonly DropImportOverlay _dropOverlay;
     private readonly AuroraModalHost _modalHost;
+    private readonly StormTvCalibrationCanvasControl _tvBgLayer;
 
     private SettingsWindow? _settingsWindow;
     private AuroraSearchBox? _searchBox;
@@ -75,6 +76,10 @@ public class StormMegaMainView : Grid
         RowDefinitions = includeTitleBar
             ? new RowDefinitions("Auto,Auto,*,Auto")
             : new RowDefinitions("Auto,*,Auto");
+
+        _tvBgLayer = new StormTvCalibrationCanvasControl();
+        Children.Add(_tvBgLayer);
+        Grid.SetRowSpan(_tvBgLayer, totalRows);
 
         if (includeTitleBar)
         {
@@ -161,8 +166,10 @@ public class StormMegaMainView : Grid
         StormMegaUiState.Instance.CoverViewerRequested += ShowCoverViewer;
         StormMegaUiState.Instance.DeleteRomRequested += ShowDeleteConfirmModal;
         StormMegaUiState.Instance.CloudLaunchRequested += ShowCloudLaunchModal;
+        StormMegaUiState.Instance.SkinOrOverlayChanged += RefreshTvCalibrationBackground;
         MegaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
-        StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
+        StormThemeBrushes.BindTheme(this, () => { ApplyHeaderTextsAndTheme(); RefreshTvCalibrationBackground(); });
+        RefreshTvCalibrationBackground();
 
         _ = ScanLibraryAndCheckGameUpdatesAsync();
 
@@ -256,9 +263,29 @@ public class StormMegaMainView : Grid
         return root;
     }
 
+    private void RefreshTvCalibrationBackground()
+    {
+        var s = StormMegaUiState.Instance.Settings;
+        var mode = TvCalibrationModeExtensions.FromId(s.TvCalibrationMode);
+        bool active = s.TvCalibrationAsBackground && mode != TvCalibrationMode.Off && !StormMegaUiState.Instance.IsEmulationActive;
+        bool isDark = StormThemeBrushes.IsDark;
+        float opacity = isDark ? 0.52f : 0.38f;
+        _tvBgLayer.RefreshState(mode, active, opacity, showScrim: true, isDark: isDark);
+        _bodyHeaderGrid.Background = active ? Brushes.Transparent : StormThemeBrushes.ChromeSurface;
+    }
+
+    private void ShowTvCalibrationViewer()
+    {
+        var viewer = new StormTvCalibrationViewerModal();
+        viewer.CloseRequested += () => _modalHost.Dismiss();
+        _modalHost.Show(viewer);
+    }
+
     private void ApplyHeaderTextsAndTheme()
     {
-        _bodyHeaderGrid.Background = StormThemeBrushes.ChromeSurface;
+        var s = StormMegaUiState.Instance.Settings;
+        bool tvActive = s.TvCalibrationAsBackground && TvCalibrationModeExtensions.FromId(s.TvCalibrationMode) != TvCalibrationMode.Off && !StormMegaUiState.Instance.IsEmulationActive;
+        _bodyHeaderGrid.Background = tvActive ? Brushes.Transparent : StormThemeBrushes.ChromeSurface;
         if (_stormTitleText != null) _stormTitleText.Foreground = StormThemeBrushes.Accent;
         if (_gbcaTitleText != null) _gbcaTitleText.Foreground = StormThemeBrushes.PrimaryText;
         if (_subTitleText != null)
@@ -366,6 +393,7 @@ public class StormMegaMainView : Grid
         flyout.Items.Add(CreateMenuItem(MegaLoc.T("NavNetplay"), () => StormMegaUiState.Instance.SetNavSection(NavSectionKind.Netplay)));
         flyout.Items.Add(CreateMenuItem(MegaLoc.T("NavCatalog"), () => StormMegaUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
         flyout.Items.Add(CreateMenuItem(MegaLoc.T("MenuSkins"), () => StormMegaUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
+        flyout.Items.Add(CreateMenuItem(MegaLoc.T("TvCalibrationTitle"), ShowTvCalibrationViewer));
         flyout.Items.Add(new Separator());
         flyout.Items.Add(CreateMenuItem(MegaLoc.T("MenuCommandPalette"), ShowCommandPalette));
         flyout.ShowAt(anchor, true);
@@ -740,6 +768,7 @@ public class StormMegaMainView : Grid
         _netplayView.IsVisible = !active && sec == NavSectionKind.Netplay;
         _statsView.IsVisible = !active && sec == NavSectionKind.Stats;
         _settingsView.IsVisible = !active && sec == NavSectionKind.Settings;
+        RefreshTvCalibrationBackground();
         UpdateResponsiveChrome();
         if (active) _emulationView.Focus();
     }

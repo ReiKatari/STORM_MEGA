@@ -188,6 +188,8 @@ class RomDetailsActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppThemeManager.init(this)
+        setTheme(AppThemeManager.themeState.value.getThemeResId())
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
@@ -361,7 +363,7 @@ class RomDetailsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         supportActionBar?.hide()
-        AppThemeManager.applyImmersiveFullscreen(this)
+        window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
         romState.value?.let { cur ->
             val refreshed = MegaPrefs.getCachedRoms().firstOrNull { it.uriString == cur.uriString } ?: cur
             romState.value = refreshed

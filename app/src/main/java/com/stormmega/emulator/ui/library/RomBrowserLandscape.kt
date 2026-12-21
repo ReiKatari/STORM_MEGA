@@ -75,6 +75,7 @@ internal fun ContinuePlayingLandscapeColumn(
     quickResumeSaveTimestampMs: Long? = null,
     onRomClicked: (RomEntry) -> Unit,
     onRomLongPressed: (RomEntry) -> Unit,
+    tvBgActive: Boolean = false,
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -126,7 +127,7 @@ internal fun ContinuePlayingLandscapeColumn(
                     .fillMaxWidth()
                     .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surface)
+                    .background(if (tvBgActive) colors.surface.copy(alpha = 0.78f) else colors.surface)
                     .border(1.dp, colors.line, RoundedCornerShape(12.dp))
                     .padding(16.dp),
                 contentAlignment = Alignment.Center,

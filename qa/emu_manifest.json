@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.12",
-  "version_code": 152,
-  "artifact_path": "releases/STORM_MEGA_1.4.12.apk",
-  "artifact_sha256": "5bcf5644c49d88fc798422d1edd480d32003a03316dbcea19bd0507e677988a3",
+  "version": "1.4.13",
+  "version_code": 153,
+  "artifact_path": "releases/STORM_MEGA_1.4.13.apk",
+  "artifact_sha256": "79924a19f09c2dfca90725df82f133b057f632051a3edb81c07f5f393421d790",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_MEGA_1.4.12.apk",
-      "sha256": "5bcf5644c49d88fc798422d1edd480d32003a03316dbcea19bd0507e677988a3",
-      "size_bytes": 52709946
+      "path": "releases/STORM_MEGA_1.4.13.apk",
+      "sha256": "79924a19f09c2dfca90725df82f133b057f632051a3edb81c07f5f393421d790",
+      "size_bytes": 52726878
     },
     "windows_setup": {
-      "path": "releases/STORM_MEGA_1.4.12_Setup.exe",
-      "sha256": "964e6b96eb3fc0b7c7e512b6c70b3151cefae4710daf01f335ee8cd8c34a7335",
-      "size_bytes": 133693352
+      "path": "releases/STORM_MEGA_1.4.13_Setup.exe",
+      "sha256": "a3f3360e6555b38d46c0b7c797045e4a81cd720a98e706c36b8e069f3791fd49",
+      "size_bytes": 134621608
     },
     "windows_zip": {
-      "path": "releases/STORM_MEGA_1.4.12_Windows.zip",
-      "sha256": "8e0efb4534e9fa8834732e6ed5887890011bb2afe9d79947c8433e7804e3ea82",
-      "size_bytes": 81630743
+      "path": "releases/STORM_MEGA_1.4.13_Windows.zip",
+      "sha256": "5e8fb7d5b706d87427d8ebcfd7c9035035e7a504656062fc70ca458c05ead343",
+      "size_bytes": 82558861
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 300,
+  "rules_version_audited": 308,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -92,8 +92,8 @@
     "Sega Mega Play": 58.57
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-20T16:39:32Z",
-  "previous_version": "1.4.11",
+  "verified_at_utc": "2026-12-21T07:02:20Z",
+  "previous_version": "1.4.12",
   "platforms_verified": [
     {
       "platform": "Sega Genesis",

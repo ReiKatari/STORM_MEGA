@@ -209,6 +209,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppThemeManager.init(this)
+        setTheme(AppThemeManager.themeState.value.getThemeResId())
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
@@ -280,6 +282,7 @@ class MainActivity : AppCompatActivity() {
                     viewMode = uiState.viewMode,
                     searchQuery = uiState.searchQuery,
                     isScanning = uiState.isScanning,
+                    hasConfiguredFolders = uiState.hasConfiguredFolders,
                     hasUpdateAvailable = latestUpdateState.value != null,
                     onSearchQueryChange = libraryViewModel::setSearchQuery,
                     onFilterChange = libraryViewModel::setFilter,
@@ -537,7 +540,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         supportActionBar?.hide()
-        AppThemeManager.applyImmersiveFullscreen(this)
+        window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
         StormUpdateSession.retryPendingInstallIfPermitted(this)
         libraryViewModel.refreshStorageVolumes(this)
         libraryViewModel.onResumeRefresh(this)

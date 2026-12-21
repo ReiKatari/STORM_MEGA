@@ -372,6 +372,7 @@ object RomRepository {
             val raHash = physical?.let { f ->
                 runCatching { NativeCore.nativeComputeRaHash(f.absolutePath, NativeCore.PLATFORM_SEGA_CD) }.getOrNull()
             }.orEmpty()
+            val chdSha1Hex = if (ext == "chd" && physical != null) readChdV5Sha1(physical).orEmpty() else ""
             val md5Hex = raHash.ifBlank {
                 MessageDigest.getInstance("MD5").digest(name.toByteArray()).joinToString("") { "%02x".format(it) }
             }
@@ -385,6 +386,7 @@ object RomRepository {
                 region = resolveNormalizedRomRegion("WW", name),
                 crc32 = 0L,
                 md5 = md5Hex,
+                chdSha1 = chdSha1Hex,
                 romSize = fileLen,
                 hwFlags = NativeCore.HW_CD or NativeCore.HW_6BTN,
             )
@@ -490,6 +492,34 @@ object RomRepository {
         return fallback
     }
 
+    internal fun readChdV5Sha1(file: File): String? {
+        return runCatching {
+            if (!file.isFile || file.length() < 124L) return null
+            val header = ByteArray(124)
+            file.inputStream().use { input ->
+                var off = 0
+                while (off < header.size) {
+                    val n = input.read(header, off, header.size - off)
+                    if (n <= 0) return null
+                    off += n
+                }
+            }
+            val magic = String(header, 0, 8, Charsets.US_ASCII)
+            if (magic != "MComprHD") return null
+            fun readU32BE(o: Int): Long =
+                ((header[o].toLong() and 0xFFL) shl 24) or
+                    ((header[o + 1].toLong() and 0xFFL) shl 16) or
+                    ((header[o + 2].toLong() and 0xFFL) shl 8) or
+                    (header[o + 3].toLong() and 0xFFL)
+            val headerLen = readU32BE(8)
+            val version = readU32BE(12)
+            if (headerLen < 124L || version != 5L) return null
+            val sha1Bytes = header.copyOfRange(84, 104)
+            if (sha1Bytes.all { it == 0.toByte() }) return null
+            sha1Bytes.joinToString("") { "%02x".format(it) }
+        }.getOrNull()
+    }
+
     fun resolveFileName(context: Context, uri: Uri): String {
         runCatching { DocumentFile.fromSingleUri(context, uri)?.name }.getOrNull()?.let { return it }
         return uri.lastPathSegment?.substringAfterLast('/') ?: "game.md"
@@ -544,86 +574,48 @@ object RomRepository {
         File(context.getExternalFilesDir(null) ?: context.filesDir, "states").apply { mkdirs() }
 
     fun getSramFile(context: Context, rom: RomEntry): File {
-        val saveDir = getSaveDir(context)
-        val key = getRomStorageKey(rom)
-        if (rom.consoleSystem.isCdSystem) {
-            val brm = File(saveDir, "$key.brm")
-            if (brm.isFile) return brm
-            val legacySav = File(saveDir, "$key.sav")
-            return if (legacySav.isFile) legacySav else brm
-        }
-        val srm = File(saveDir, "$key.srm")
-        if (srm.isFile) return srm
-        val legacySav = File(saveDir, "$key.sav")
-        return if (legacySav.isFile) legacySav else srm
+        val saveDir = getSaveDir(context); val key = getRomStorageKey(rom)
+        val primary = File(saveDir, "$key.${if (rom.consoleSystem.isCdSystem) "brm" else "srm"}")
+        if (primary.isFile) return primary
+        return File(saveDir, "$key.sav").takeIf(File::isFile) ?: primary
     }
 
-    fun getCdCartBramFile(context: Context, rom: RomEntry): File =
-        File(getSaveDir(context), "${getRomStorageKey(rom)}_cart.brm")
+    fun getCdCartBramFile(context: Context, rom: RomEntry): File = File(getSaveDir(context), "${getRomStorageKey(rom)}_cart.brm")
+    fun getStateFile(context: Context, rom: RomEntry, slot: Int): File = File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.ss")
+    fun getStateThumbFile(context: Context, rom: RomEntry, slot: Int): File = File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.png")
 
-    fun getStateFile(context: Context, rom: RomEntry, slot: Int): File =
-        File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.ss")
-
-    fun getStateThumbFile(context: Context, rom: RomEntry, slot: Int): File =
-        File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.png")
-
-    fun updateRomInCache(uriString: String, transform: (RomEntry) -> RomEntry): List<RomEntry> {
-        val current = MegaPrefs.getCachedRoms()
-        val updated = current.map { entry ->
-            if (entry.uriString == uriString) transform(entry) else entry
-        }
-        MegaPrefs.saveCachedRoms(updated)
-        return updated
-    }
+    fun updateRomInCache(uriString: String, transform: (RomEntry) -> RomEntry): List<RomEntry> =
+        MegaPrefs.getCachedRoms().map { if (it.uriString == uriString) transform(it) else it }.also(MegaPrefs::saveCachedRoms)
 
     @StringRes
     fun regionRes(rawRegion: String): Int? = when (rawRegion.trim().lowercase(Locale.ROOT)) {
-        "usa", "us", "u" -> R.string.region_usa
-        "europe", "eur", "eu", "e" -> R.string.region_europe
-        "japan", "jpn", "jp", "j" -> R.string.region_japan
-        "russia", "rus", "ru" -> R.string.region_russia
-        "world", "ww", "wld", "w" -> R.string.region_world
-        else -> null
+        "usa", "us", "u" -> R.string.region_usa; "europe", "eur", "eu", "e" -> R.string.region_europe
+        "japan", "jpn", "jp", "j" -> R.string.region_japan; "russia", "rus", "ru" -> R.string.region_russia
+        "world", "ww", "wld", "w" -> R.string.region_world; else -> null
     }
 
     private fun canonicalRegionCode(rawRegion: String): String = when (rawRegion.trim().uppercase(Locale.ROOT)) {
-        "USA", "US", "U" -> "USA"
-        "EUROPE", "EUR", "EU", "E" -> "EUR"
-        "JAPAN", "JPN", "JP", "J" -> "JPN"
-        "RUSSIA", "RUS", "RU", "R" -> "RUS"
-        "KOREA", "KOR", "KR" -> "KOR"
-        "CHINA", "CHN", "CN" -> "CHN"
-        "GERMANY", "GER", "DE" -> "GER"
-        "FRANCE", "FRA", "FR" -> "FRA"
-        "ITALY", "ITA", "IT" -> "ITA"
-        "SPAIN", "SPA", "ES" -> "SPA"
-        "AUSTRALIA", "AUS", "AU" -> "AUS"
-        "TAIWAN", "TWN", "TW" -> "TWN"
-        "WORLD", "WW", "WLD", "W", "" -> "WW"
-        else -> rawRegion.trim().uppercase(Locale.ROOT)
+        "USA", "US", "U" -> "USA"; "EUROPE", "EUR", "EU", "E" -> "EUR"; "JAPAN", "JPN", "JP", "J" -> "JPN"
+        "RUSSIA", "RUS", "RU", "R" -> "RUS"; "KOREA", "KOR", "KR" -> "KOR"; "CHINA", "CHN", "CN" -> "CHN"
+        "GERMANY", "GER", "DE" -> "GER"; "FRANCE", "FRA", "FR" -> "FRA"; "ITALY", "ITA", "IT" -> "ITA"
+        "SPAIN", "SPA", "ES" -> "SPA"; "AUSTRALIA", "AUS", "AU" -> "AUS"; "TAIWAN", "TWN", "TW" -> "TWN"
+        "WORLD", "WW", "WLD", "W", "" -> "WW"; else -> rawRegion.trim().uppercase(Locale.ROOT)
     }
 
-    fun localizeRegion(rawRegion: String): String {
-        val resId = regionRes(rawRegion)
-        return if (resId != null) StormMegaApplication.appString(resId) else canonicalRegionCode(rawRegion)
-    }
+    fun localizeRegion(rawRegion: String): String =
+        regionRes(rawRegion)?.let { StormMegaApplication.appString(it) } ?: canonicalRegionCode(rawRegion)
 
     @Composable
-    fun localizedRegion(rawRegion: String): String {
-        val resId = regionRes(rawRegion)
-        return if (resId != null) stringResource(resId) else canonicalRegionCode(rawRegion)
-    }
+    fun localizedRegion(rawRegion: String): String =
+        regionRes(rawRegion)?.let { stringResource(it) } ?: canonicalRegionCode(rawRegion)
 
     internal fun resolveNormalizedRomRegion(headerRegion: String, fileName: String): String {
         val u = fileName.uppercase(Locale.ROOT)
         if ("[RUS]" in u || "[M. RUS]" in u || "(RU)" in u || "[RU]" in u || "(RUSSIA)" in u) return "RUS"
         val clean = headerRegion.trim()
-        if (clean.isBlank() || clean.equals("WW", ignoreCase = true) ||
-            clean.equals("WLD", ignoreCase = true) || clean.equals("World", ignoreCase = true)
-        ) {
-            return detectRegionFallback(fileName)
-        }
-        return clean
+        return if (clean.isBlank() || clean.equals("WW", true) || clean.equals("WLD", true) || clean.equals("World", true)) {
+            detectRegionFallback(fileName)
+        } else clean
     }
 
     private fun detectRegionFallback(fileName: String): String {
@@ -634,10 +626,8 @@ object RomRepository {
             "(EUR" in u || "(E)" in u || "[E]" in u || "[EU]" in u || "(EUROPE" in u -> "EUR"
             "(JPN" in u || "(JAPAN" in u || "(J)" in u || "[J]" in u || "[JP]" in u -> "JPN"
             "(AUS" in u || "(AUSTRALIA" in u || "(A)" in u -> "AUS"
-            "(GER" in u || "(GERMANY" in u -> "GER"
-            "(FRA" in u || "(FRANCE" in u -> "FRA"
-            "(ITA" in u || "(ITALY" in u -> "ITA"
-            "(SPA" in u || "(SPAIN" in u -> "SPA"
+            "(GER" in u || "(GERMANY" in u -> "GER"; "(FRA" in u || "(FRANCE" in u -> "FRA"
+            "(ITA" in u || "(ITALY" in u -> "ITA"; "(SPA" in u || "(SPAIN" in u -> "SPA"
             else -> "WW"
         }
     }

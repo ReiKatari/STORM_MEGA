@@ -117,6 +117,10 @@ internal object SgwCatalogMatcherHelper {
         if (localMd5.isNotBlank()) {
             byHash[platform to localMd5].orEmpty().forEach { raw[it.entryKey] = it }
         }
+        val localSha1 = rom.chdSha1.trim().lowercase(Locale.ROOT)
+        if (localSha1.isNotBlank()) {
+            byHash[platform to localSha1].orEmpty().forEach { raw[it.entryKey] = it }
+        }
 
         return raw.values.filter { entry ->
             val idMatch = localMeta != null && localMeta.gameId > 0 && localMeta.gameId == entry.id
@@ -197,6 +201,9 @@ internal object SgwCatalogMatcherHelper {
     }
 
         fun matchesExactFileHash(rom: RomEntry, remote: SgwGameEntry): Boolean {
+        val localSha1 = rom.chdSha1.trim().lowercase(Locale.ROOT)
+        val remoteSha1 = remote.chdSha1?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        if (localSha1.isNotBlank() && remoteSha1.isNotBlank() && localSha1 == remoteSha1) return true
         val localMd5 = rom.md5.trim().lowercase(Locale.ROOT)
         val remoteMd5 = remote.md5?.trim()?.lowercase(Locale.ROOT).orEmpty()
         if (localMd5.isNotBlank() && remoteMd5.isNotBlank() && localMd5 == remoteMd5) return true
@@ -237,7 +244,10 @@ internal object SgwCatalogMatcherHelper {
         if (translated) {
             val fromMeta = meta?.let(::metaEffectiveVersion)?.takeIf { it.isNotBlank() }
             if (fromMeta != null) return fromMeta
-            return SgwVersionMatcher.extractVersion(rom.fileName) ?: SgwVersionMatcher.extractVersion(rom.internalTitle)
+            return SgwVersionMatcher.extractVersion(rom.fileName)
+                ?: SgwVersionMatcher.extractVersion(rom.internalTitle)
+                ?: SgwVersionMatcher.extractBaseGameVersion(rom.fileName)
+                ?: SgwVersionMatcher.extractBaseGameVersion(rom.internalTitle)
         }
         val fromMeta = meta?.version?.let(SgwVersionMatcher::normalizeBaseGameVersion)?.takeIf { it.isNotBlank() }
         if (fromMeta != null) return fromMeta
@@ -288,6 +298,10 @@ internal object SgwCatalogMatcherHelper {
             val md5 = entry.md5?.trim()?.lowercase(Locale.ROOT).orEmpty()
             if (md5.isNotBlank()) {
                 map.getOrPut(entry.platform to md5) { ArrayList() }.add(entry)
+            }
+            val sha1 = entry.chdSha1?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            if (sha1.isNotBlank()) {
+                map.getOrPut(entry.platform to sha1) { ArrayList() }.add(entry)
             }
         }
         return map

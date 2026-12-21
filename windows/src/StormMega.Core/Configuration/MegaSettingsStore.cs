@@ -410,6 +410,9 @@ public sealed class MegaAppSettings
     public bool ShowStatusBarFrametime { get; set; } = true;
     public bool ShowStatusBarRam { get; set; } = true;
     public bool MuteAudioOnFastForward { get; set; } = false;
+    public int AudioStereoPanorama { get; set; } = 0;
+    public string TvCalibrationMode { get; set; } = "off";
+    public bool TvCalibrationAsBackground { get; set; } = false;
 
     // Independent Per-System 3D Console Skins across all 12 platforms (OFF by default)
     public bool ConsoleSkinEnabled { get; set; } = false;
@@ -599,6 +602,7 @@ public sealed class MegaRomRecord
 
     [JsonIgnore]
     public string SgwVersion { get; set; } = string.Empty;
+    public string ChdSha1 { get; set; } = string.Empty;
 
     [JsonIgnore]
     public bool SgwIsStormTeam { get; set; }

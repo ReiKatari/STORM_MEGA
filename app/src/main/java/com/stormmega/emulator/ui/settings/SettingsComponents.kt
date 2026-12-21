@@ -295,6 +295,7 @@ internal fun SettingsHeaderBar(
     launchedInGame: Boolean,
     onReturnToGame: () -> Unit,
     onOpenSearch: () -> Unit,
+    tvBgActive: Boolean = false,
 ) {
     val colors = watermelon
     val pageTitle = when (currentPage) {
@@ -342,7 +343,7 @@ internal fun SettingsHeaderBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.bg)
+            .background(if (tvBgActive) androidx.compose.ui.graphics.Color.Transparent else colors.bg)
             .stormTopSystemBarPadding(),
     ) {
         Row(

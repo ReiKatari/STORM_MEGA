@@ -183,6 +183,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppThemeManager.init(this)
+        setTheme(AppThemeManager.themeState.value.getThemeResId())
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
@@ -360,7 +362,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         supportActionBar?.hide()
-        AppThemeManager.applyImmersiveFullscreen(this)
+        window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
         StormUpdateSession.retryPendingInstallIfPermitted(this)
         settingsViewModel.syncConfigFromPrefs()
         settingsViewModel.refreshBiosStatuses(this)

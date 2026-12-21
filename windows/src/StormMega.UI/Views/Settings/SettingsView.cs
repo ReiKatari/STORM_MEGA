@@ -24,6 +24,7 @@ using StormMega.Core.Native;
 using StormMega.Core.Paths;
 using StormMega.UI.Common;
 using StormMega.UI.Views.Emulation;
+using StormMega.UI.Views.Modals;
 
 namespace StormMega.UI.Views.Settings;
 
@@ -1313,6 +1314,51 @@ public class SettingsView : Grid
         shaderPanel.Children.Add(applyRow);
         RefreshShaderGalleryUi();
         p.Children.Add(shaderPanel);
+
+        p.Children.Add(CreateSectionTitle(MegaLoc.T("TvCalibrationTitle")));
+        var activeTvMode = TvCalibrationModeExtensions.FromId(s.TvCalibrationMode);
+        var tvModes = TvCalibrationModeExtensions.SelectableModes;
+        int tvIdx = Array.IndexOf(tvModes, activeTvMode);
+        if (tvIdx < 0) tvIdx = 0;
+        p.Children.Add(CreateComboWithDesc(
+            MegaLoc.T("TvCalibrationTitle") + ":",
+            tvModes.Select(TvCalibrationModeExtensions.GetLabel).ToArray(),
+            tvModes.Select(_ => MegaLoc.T("TvCalibrationDesc")).ToArray(),
+            tvIdx,
+            i =>
+            {
+                s.TvCalibrationMode = tvModes[Math.Clamp(i, 0, tvModes.Length - 1)].ToId();
+                StormMegaUiState.Instance.NotifySkinOrOverlayChanged();
+                CommitSave();
+            }));
+        p.Children.Add(CreateCheck(MegaLoc.T("TvCalibrationBgToggle"), s.TvCalibrationAsBackground, v =>
+        {
+            if (v && TvCalibrationModeExtensions.FromId(s.TvCalibrationMode) == TvCalibrationMode.Off)
+            {
+                s.TvCalibrationMode = TvCalibrationMode.WhiteSnow.ToId();
+            }
+            s.TvCalibrationAsBackground = v;
+            StormMegaUiState.Instance.NotifySkinOrOverlayChanged();
+            CommitSave();
+        }));
+        var openViewerBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        openViewerBtn.Content = new TextBlock { Text = MegaLoc.T("TvCalibrationOpenViewer"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        openViewerBtn.Click += (_, _) =>
+        {
+            var viewerWin = new Window
+            {
+                Title = MegaLoc.T("TvCalibrationTitle"),
+                WindowState = WindowState.FullScreen,
+                WindowDecorations = WindowDecorations.None,
+                Background = Brushes.Black,
+            };
+            var modal = new StormTvCalibrationViewerModal();
+            modal.CloseRequested += () => viewerWin.Close();
+            viewerWin.Content = modal;
+            var owner = TopLevel.GetTopLevel(this) as Window;
+            if (owner != null) viewerWin.Show(owner); else viewerWin.Show();
+        };
+        p.Children.Add(openViewerBtn);
     }
 
     private static string GetActiveRetroArchShaderPath(MegaAppSettings s)
@@ -1327,6 +1373,13 @@ public class SettingsView : Grid
             if (!string.IsNullOrWhiteSpace(sh)) return sh;
         }
         return string.Empty;
+    }
+
+    private static string FormatStereoPanoramaLabel(int level)
+    {
+        int clamped = Math.Clamp(level, 0, 12);
+        string val = clamped == 0 ? MegaLoc.T("AudStereoPanoramaOff") : MegaLoc.Format("AudStereoPanoramaLevelFmt", clamped);
+        return $"{MegaLoc.T("AudStereoPanoramaLabel")} {val}";
     }
 
     private static string FormatActiveFsrBanner(MegaAppSettings s)
@@ -1672,6 +1725,30 @@ public class SettingsView : Grid
         p.Children.Add(CreateCombo(MegaLoc.T("AudHpLabel"), [MegaLoc.T("AudHpOff"), MegaLoc.T("AudHpAcc"), MegaLoc.T("AudHpDc")], (int)s.AudioHighpassMode, i => s.AudioHighpassMode = (StormAudioHighpassMode)i));
         p.Children.Add(CreateCombo(MegaLoc.T("AudInterpLabel"), [MegaLoc.T("AudInterpNear"), MegaLoc.T("AudInterpLin"), MegaLoc.T("AudInterpHerm")], (int)s.AudioInterpMode, i => s.AudioInterpMode = (StormAudioInterpMode)i));
         p.Children.Add(CreateCheck(MegaLoc.T("AudDrcLabel"), s.DynamicRateControl, v => s.DynamicRateControl = v));
+        var panoLabel = new TextBlock
+        {
+            Text = FormatStereoPanoramaLabel(s.AudioStereoPanorama),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.BodyText,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        var panoSlider = new Slider
+        {
+            Minimum = 0,
+            Maximum = 12,
+            Value = Math.Clamp(s.AudioStereoPanorama, 0, 12),
+            TickFrequency = 1,
+            IsSnapToTickEnabled = true,
+        };
+        panoSlider.ValueChanged += (_, e) =>
+        {
+            int lvl = Math.Clamp((int)Math.Round(e.NewValue), 0, 12);
+            s.AudioStereoPanorama = lvl;
+            panoLabel.Text = FormatStereoPanoramaLabel(lvl);
+            StormMegaUiState.Instance.Emulator.SetStereoPanorama(lvl);
+            ScheduleDebouncedSave();
+        };
+        p.Children.Add(new StackPanel { Spacing = 4, Margin = new Thickness(0, 2, 0, 4), Children = { panoLabel, panoSlider } });
         p.Children.Add(CreateCheck(MegaLoc.T("AudMuteLabel"), s.AudioMuted, v => s.AudioMuted = v));
         p.Children.Add(CreateCheck(MegaLoc.T("AudMuteFfLabel"), s.MuteAudioOnFastForward, v => s.MuteAudioOnFastForward = v));
         p.Children.Add(CreateSlider(MegaLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));

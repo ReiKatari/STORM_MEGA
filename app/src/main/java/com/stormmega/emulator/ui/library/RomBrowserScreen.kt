@@ -95,6 +95,7 @@ fun RomBrowserScreen(
     viewMode: RomViewMode,
     searchQuery: String,
     isScanning: Boolean,
+    hasConfiguredFolders: Boolean = false,
     hasUpdateAvailable: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onFilterChange: (RomFilter) -> Unit,
@@ -188,7 +189,15 @@ fun RomBrowserScreen(
             onDismissTopToast()
         }
     }
-    Surface(color = colors.bg, modifier = Modifier.fillMaxSize()) {
+    val tvBgMode = TvCalibrationMode.fromId(cfg.tvCalibrationMode)
+    val tvBgActive = cfg.tvCalibrationAsBackground && tvBgMode != TvCalibrationMode.OFF
+    Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
+        StormTvCalibrationBackgroundLayer(
+            mode = tvBgMode,
+            enabled = tvBgActive,
+            isDarkTheme = colors.isDark,
+        )
+        Surface(color = Color.Transparent, modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().stormAllSystemBarsPadding().tvOverscanPadding(isTv).stormBlockFocusCycle(focusCycle)) {
             Box(modifier = Modifier.fillMaxWidth().focusRequester(focusCycle.blocks[0]).onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(0) }.focusGroup()) {
@@ -224,6 +233,7 @@ fun RomBrowserScreen(
                 onReportProblem = {
                     if (onReportProblem != null) onReportProblem() else showReportProblemDialog = true
                 },
+                tvBgActive = tvBgActive,
             )
             }
 
@@ -295,6 +305,7 @@ fun RomBrowserScreen(
                             quickResumeSaveTimestampMs = quickResumeSaveTimestampMs,
                             onRomClicked = onLaunchRom,
                             onRomLongPressed = { contextRom = it },
+                            tvBgActive = tvBgActive,
                         )
                         }
                     }
@@ -363,6 +374,7 @@ LibraryItemsArea(
                             showAlphabetBar = showAlphabetBar,
                             alphabetIndex = alphabetIndex,
                             isScanning = isScanning,
+                            hasConfiguredFolders = hasConfiguredFolders,
                             hasActiveSearchOrFilter = hasActiveSearchOrFilter,
                             onRefresh = onRefresh,
                             onLaunchRom = onLaunchRom,
@@ -434,6 +446,7 @@ LibraryItemsArea(
                     showAlphabetBar = showAlphabetBar,
                     alphabetIndex = alphabetIndex,
                     isScanning = isScanning,
+                    hasConfiguredFolders = hasConfiguredFolders,
                     hasActiveSearchOrFilter = hasActiveSearchOrFilter,
                     onRefresh = onRefresh,
                     onLaunchRom = onLaunchRom,
@@ -492,6 +505,7 @@ LibraryItemsArea(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
+        }
         }
         }
     }

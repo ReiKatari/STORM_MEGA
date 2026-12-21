@@ -31,7 +31,7 @@ object RomFileReplacementManager {
             )
 
         val workDir = File(context.cacheDir, "sgw_stage").apply { mkdirs() }
-        val partFile = File(workDir, "entry_${entry.id}_${entry.translationReleaseId ?: 0}.part")
+        val partFile = preparePartFileForEntry(workDir, "entry", entry)
         var extractedTempFile: File? = null
 
         try {
@@ -135,7 +135,7 @@ object RomFileReplacementManager {
             )
 
         val workDir = File(context.cacheDir, "sgw_stage").apply { mkdirs() }
-        val partFile = File(workDir, "replace_${entry.id}_${entry.translationReleaseId ?: 0}.part")
+        val partFile = preparePartFileForEntry(workDir, "replace", entry)
         var extractedTempFile: File? = null
 
         try {
@@ -293,6 +293,18 @@ object RomFileReplacementManager {
         } finally {
             extractedTempFile?.takeIf { it.exists() }?.delete()
         }
+    }
+
+    private fun preparePartFileForEntry(workDir: File, prefix: String, entry: SgwGameEntry): File {
+        val partFile = File(workDir, "${prefix}_${entry.id}_${entry.translationReleaseId ?: 0}.part")
+        val metaFile = File(workDir, "${partFile.name}.meta")
+        val fingerprint = "${entry.id}|${entry.translationReleaseId ?: 0}|${entry.translationVersion.orEmpty()}|${entry.version}|${entry.fileSizeBytes}"
+        val prev = if (metaFile.isFile) runCatching { metaFile.readText(Charsets.UTF_8) }.getOrNull() else null
+        if (prev != fingerprint) {
+            if (partFile.exists()) partFile.delete()
+            runCatching { metaFile.writeText(fingerprint, Charsets.UTF_8) }
+        }
+        return partFile
     }
 
     private fun saveInstalledMetaForEntry(rom: RomEntry, fileName: String, entry: SgwGameEntry) {

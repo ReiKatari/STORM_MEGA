@@ -1,3 +1,51 @@
+# STORM MEGA 1.4.13
+
+## Русский (RU)
+- **Стабильность Android 13 и плавный старт:** тема интерфейса применяется до `super.onCreate()`, полноэкранный режим откладывается через `decorView.post`, а сканирование томов хранилища выполняется вне главного потока.
+- **Аутентичные ТВ-таблицы и живой фон:** обновлены таблицы УЭИТ-0167, ТИТ-0249 бис, SMPTE RP 219, Philips PM5544, EBU, Telefunken FuBK, белый снежок и RCA Indian Head; живой калибровочный фон работает на главном экране, в Настройках, STORM GAMES WORLD и на Windows x64 с полноэкранным просмотрщиком.
+- **Двухступенчатая стереопанорама DSP (Android и Windows):** внедрен единый алгоритм с моно-басом 140 Гц, задержкой 12 отсчетов, 2-каскадным фазовым всепропускающим фильтром и мягким лимитером выше 0.85, регулировка 0..12 и статус «Выключено» без сокращений.
+- **Улучшенная библиотека и онбординг:** во время сканирования показывается аккуратная карточка прогресса вместо пустого экрана, добавлено компактное состояние для настроенных пустых папок, защищено удаление кэша во время скана, выровнены кнопки (48dp) и кнопки томов памяти.
+- **Точное сопоставление и загрузка STORM GAMES WORLD:** объединяются данные всех источников каталога с сохранением MD5, CRC, размера и SHA-1 заголовка CHD v5, исправлен приоритет URL `/dl/<releaseId>`, добавлена очистка устаревших `.part` и проверка размера файла.
+
+## English (EN)
+- **Android 13 Startup Stability:** applies theme before `super.onCreate()`, defers immersive fullscreen via `decorView.post`, and moves storage volume enumeration off the main thread.
+- **Authentic TV Test Cards & Live Background:** updated UEIT-0167, TIT-0249 bis, SMPTE RP 219, Philips PM5544, EBU, Telefunken FuBK, analog White Snow, and RCA Indian Head assets; live calibration background now renders behind Home, Settings, STORM GAMES WORLD, and Windows x64 with a fullscreen viewer.
+- **Dual-Stage Stereo Panorama DSP (Android & Windows):** upgraded DSP with 140 Hz mono-bass anchor, >220 Hz 12-sample delay + 2-stage all-pass pseudo-stereo decorrelator, soft-knee limiter above 0.85, and live 0..12 slider.
+- **Library Scan UX & Onboarding Layout:** added centered scanning progress card and compact empty-configured-folders card, guarded cache pruning during active scans, and aligned frosted onboarding buttons (48dp) and storage volume pills.
+- **SGW Version Matching & Download Hardening:** merged per-platform and overview translation entries preserving MD5/CRC/size/CHD v5 SHA-1, prioritized `/dl/<releaseId>` download order, fixed base-ROM tuple parsing, cleared stale `.part` files on release change, and verified downloaded byte sizes.
+
+## Español (ES)
+- **STORM MEGA 1.4.13:** Inicio estable en Android 13, cartas de ajuste TV autenticas con fondo en vivo y visor a pantalla completa en Android y Windows, DSP de panorama estereo de doble etapa (0..12), tarjeta de escaneo y botones uniformes en biblioteca vacia, y emparejamiento/descarga mejorados de STORM GAMES WORLD con SHA-1 CHD v5.
+
+## Français (FR)
+- **STORM MEGA 1.4.13:** Demarrage stable sous Android 13, mires TV authentiques avec arriere-plan anime et visionneuse plein ecran sur Android et Windows, DSP panorama stereo double etage (0..12), carte de progression du scan et onboarding aligne, ainsi que correspondance et telechargement STORM GAMES WORLD renforces avec SHA-1 CHD v5.
+
+## Deutsch (DE)
+- **STORM MEGA 1.4.13:** Stabiler Android-13-Start, authentische TV-Testbilder mit Live-Hintergrund und Vollbild-Viewer unter Android und Windows, zweistufiger Stereopanorama-DSP (0..12), Scan-Fortschrittskarte mit einheitlichen Onboarding-Buttons sowie verbessertes STORM GAMES WORLD Matching mit CHD-v5-SHA-1-Pruefung.
+
+## Italiano (IT)
+- **STORM MEGA 1.4.13:** Avvio stabile su Android 13, monoscopi TV autentici con sfondo attivo e visualizzatore a schermo intero su Android e Windows, DSP panorama stereo a doppio stadio (0..12), scheda di scansione e onboarding allineato, e corrispondenza/download STORM GAMES WORLD potenziati con SHA-1 CHD v5.
+
+## Português (PT-BR)
+- **STORM MEGA 1.4.13:** Inicializacao estavel no Android 13, padroes de teste de TV autenticos com fundo ao vivo e visualizador em tela cheia no Android e Windows, DSP de panorama estereo de estagio duplo (0..12), card de varredura com botoes alinhados e correspondencia/download do STORM GAMES WORLD aprimorados com SHA-1 CHD v5.
+
+## Bahasa Indonesia (ID)
+- **STORM MEGA 1.4.13:** Stabilitas startup Android 13, pola uji TV autentik dengan latar aktif dan penampil layar penuh di Android dan Windows, DSP panorama stereo dua tahap (0..12), kartu pemindaian perpustakaan dengan tombol seragam, serta pencocokan dan unduhan STORM GAMES WORLD yang diperkuat dengan SHA-1 CHD v5.
+
+## 日本語 (JA)
+- **STORM MEGA 1.4.13:** Android 13起動の安定化、AndroidおよびWindowsでの本格TVテストカードとライブ背景・全画面ビューア、デュアルステージ・ステレオパノラマDSP(0..12)、スキャン進捗カードと均整化されたオンボーディングUI、CHD v5 SHA-1対応のSTORM GAMES WORLD照合・ダウンロード改善を実装しました。
+
+## 한국어 (KO)
+- **STORM MEGA 1.4.13:** Android 13 시작 안정화, Android 및 Windows용 정통 TV 테스트 패턴 라이브 배경과 전체 화면 뷰어, 듀얼 스테이지 스테레오 파노라마 DSP(0..12), 스캔 진행 카드 및 정렬된 온보딩 버튼, CHD v5 SHA-1을 지원하는 STORM GAMES WORLD 매칭 및 다운로드 개선을 적용했습니다.
+
+## 简体中文 (ZH-Hans)
+- **STORM MEGA 1.4.13:** 提升 Android 13 启动稳定性，为 Android 与 Windows 带来原汁原味的电视测试图实时背景与全屏查看器，升级双阶立体声全景 DSP(0..12)，新增扫描进度卡片与统一对齐的引导按钮，并强化支持 CHD v5 SHA-1 的 STORM GAMES WORLD 版本匹配与下载校验。
+
+## हिन्दी (HI)
+- **STORM MEGA 1.4.13:** Android 13 स्टार्टअप स्थिरता, Android और Windows पर प्रामाणिक TV टेस्ट कार्ड लाइव बैकग्राउंड और फुलस्क्रीन व्यूअर, डुअल-स्टेज स्टीरियो पैनोरमा DSP (0..12), स्कैन प्रगति कार्ड व संरेखित ऑनबोर्डिंग बटन, और CHD v5 SHA-1 समर्थन के साथ बेहतर STORM GAMES WORLD मिलान और डाउनलोड जोड़ा गया है।
+
+---
+
 # STORM MEGA 1.4.11
 
 ## Русский (RU)

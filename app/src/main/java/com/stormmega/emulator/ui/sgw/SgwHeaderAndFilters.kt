@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -158,12 +159,13 @@ internal fun SgwTopHeaderBar(
     isLoading: Boolean,
     refreshRotation: Float,
     onRefresh: () -> Unit,
+    tvBgActive: Boolean = false,
 ) {
     val colors = watermelon
     Column(
     modifier = Modifier
         .fillMaxWidth()
-        .background(colors.surface)
+        .background(if (tvBgActive) Color.Transparent else colors.surface)
         .stormTopSystemBarPadding(),
     ) {
         Row(
@@ -438,12 +440,13 @@ internal fun SgwBottomSortBar(
     onOpenSortDialog: () -> Unit,
     onResetFilters: () -> Unit,
     onBack: () -> Unit,
+    tvBgActive: Boolean = false,
 ) {
     val colors = watermelon
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.surface),
+            .background(if (tvBgActive) Color.Transparent else colors.surface),
     ) {
         WatermelonRowSeparator()
         Row(
@@ -524,7 +527,7 @@ internal fun SgwBottomSortBar(
 
         StormBottomBackBar(
             onBack = onBack,
-            backgroundColor = colors.bg,
+            backgroundColor = if (tvBgActive) Color.Transparent else colors.bg,
             showDivider = true,
             applyNavigationBarPadding = true,
         )

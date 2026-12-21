@@ -66,6 +66,7 @@ data class LibraryUiState(
     val viewMode: RomViewMode = RomViewMode.LIST,
     val searchQuery: String = "",
     val isScanning: Boolean = false,
+    val hasConfiguredFolders: Boolean = false,
     val hasNearbyRooms: Boolean = false,
     val storageVolumes: List<StorageVolumeDescriptor> = emptyList(),
 )
@@ -130,7 +131,8 @@ class LibraryViewModel : ViewModel() {
         val initialMeta = MegaPrefs.sgwInstalledMetaFlow.value
         val directPlay = MegaPrefs.coreConfigState.value.sgwDirectPlayEnabled
         val cloudFavs = MegaPrefs.getCloudFavoriteUris()
-        val volumes = RemovableStorageHelper.listStorageVolumes(context)
+        val hasFolders = MegaPrefs.getRomFolders().isNotEmpty()
+        val appContext = context.applicationContext
         _uiState.update { cur ->
             recomputeDerived(
                 cur.copy(
@@ -144,9 +146,14 @@ class LibraryViewModel : ViewModel() {
                     sortMode = initialSort,
                     sortAscending = initialAsc,
                     viewMode = initialView,
-                    storageVolumes = volumes,
+                    hasConfiguredFolders = hasFolders,
                 ),
             )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val volumes = runCatching { RemovableStorageHelper.listStorageVolumes(appContext) }.getOrDefault(emptyList())
+            val foldersNow = runCatching { MegaPrefs.getRomFolders().isNotEmpty() }.getOrDefault(hasFolders)
+            _uiState.update { it.copy(storageVolumes = volumes, hasConfiguredFolders = foldersNow) }
         }
         if (directPlay && SgwCatalogRepository.snapshot.value.allMainGames.isEmpty()) {
             viewModelScope.launch {
@@ -156,8 +163,11 @@ class LibraryViewModel : ViewModel() {
     }
 
     fun refreshStorageVolumes(context: Context) {
-        val volumes = RemovableStorageHelper.listStorageVolumes(context, forceRefresh = true)
-        _uiState.update { it.copy(storageVolumes = volumes) }
+        val appContext = context.applicationContext
+        viewModelScope.launch(Dispatchers.IO) {
+            val volumes = runCatching { RemovableStorageHelper.listStorageVolumes(appContext, forceRefresh = true) }.getOrDefault(emptyList())
+            _uiState.update { it.copy(storageVolumes = volumes) }
+        }
     }
 
     fun setSearchQuery(query: String) {
@@ -303,6 +313,7 @@ class LibraryViewModel : ViewModel() {
                         localRoms = emptyList(),
                         installedMetaByUri = emptyMap(),
                         isScanning = false,
+                        hasConfiguredFolders = false,
                     ),
                 )
             }
@@ -314,17 +325,16 @@ class LibraryViewModel : ViewModel() {
             scanJob?.cancel()
         }
         val appContext = context.applicationContext
+        val configuredFolders = MegaPrefs.getRomFolders().isNotEmpty()
         scanJob = viewModelScope.launch {
             scanMutex.withLock {
-                _uiState.update { it.copy(isScanning = true) }
+                _uiState.update { it.copy(isScanning = true, hasConfiguredFolders = configuredFolders) }
                 try {
                     val scanned = RomRepository.scanFolders(appContext, forceRescan = forceRescan)
-                    withContext(Dispatchers.IO) {
-                        MegaPrefs.pruneMissingCachedRoms(appContext)
-                    }
                     val meta = MegaPrefs.getSgwInstalledMeta()
+                    val foldersNow = MegaPrefs.getRomFolders().isNotEmpty()
                     _uiState.update { cur ->
-                        recomputeDerived(cur.copy(localRoms = scanned, installedMetaByUri = meta, isScanning = false))
+                        recomputeDerived(cur.copy(localRoms = scanned, installedMetaByUri = meta, isScanning = false, hasConfiguredFolders = foldersNow))
                     }
                     checkSgwGameUpdates(scanned)
                 } catch (e: Throwable) {
@@ -337,13 +347,14 @@ class LibraryViewModel : ViewModel() {
 
     fun onResumeRefresh(context: Context) {
         val meta = MegaPrefs.getSgwInstalledMeta()
-        _uiState.update { cur -> recomputeDerived(cur.copy(installedMetaByUri = meta)) }
+        val foldersNow = MegaPrefs.getRomFolders().isNotEmpty()
+        _uiState.update { cur -> recomputeDerived(cur.copy(installedMetaByUri = meta, hasConfiguredFolders = foldersNow)) }
         if (MegaPrefs.consumeRomFoldersDirty()) {
             if (!RomRepository.hasAnyScanSource(context)) {
                 MegaPrefs.saveCachedRoms(emptyList())
                 MegaPrefs.saveSgwInstalledMetaMap(emptyMap())
                 _uiState.update { cur ->
-                    recomputeDerived(cur.copy(localRoms = emptyList(), installedMetaByUri = emptyMap()))
+                    recomputeDerived(cur.copy(localRoms = emptyList(), installedMetaByUri = emptyMap(), hasConfiguredFolders = false))
                 }
                 sgwUpdateCheckJob?.cancel()
                 sgwUpdateCheckJob = viewModelScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
@@ -358,8 +369,13 @@ class LibraryViewModel : ViewModel() {
         val appContext = context.applicationContext
         sgwUpdateCheckJob?.cancel()
         sgwUpdateCheckJob = viewModelScope.launch {
+            if (_uiState.value.isScanning || scanJob?.isActive == true || scanMutex.isLocked) return@launch
             val cached = withContext(Dispatchers.IO) {
-                MegaPrefs.pruneMissingCachedRoms(appContext)
+                if (_uiState.value.isScanning || scanJob?.isActive == true || scanMutex.isLocked) {
+                    MegaPrefs.getCachedRoms()
+                } else {
+                    MegaPrefs.pruneMissingCachedRoms(appContext)
+                }
             }
             val freshMeta = MegaPrefs.getSgwInstalledMeta()
             _uiState.update { cur ->

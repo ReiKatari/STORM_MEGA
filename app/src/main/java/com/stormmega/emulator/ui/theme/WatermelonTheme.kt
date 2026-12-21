@@ -137,7 +137,6 @@ object AppThemeManager {
                 navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             )
         }
-        applyImmersiveFullscreen(activity)
         activity.window?.decorView?.post { applyImmersiveFullscreen(activity) }
     }
 
