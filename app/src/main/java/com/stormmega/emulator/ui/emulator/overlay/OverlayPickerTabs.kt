@@ -1,9 +1,9 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormmega.emulator.ui.emulator.overlay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Slider
@@ -45,6 +44,8 @@ import com.stormmega.emulator.ui.theme.SpaceGrotesk
 import com.stormmega.emulator.ui.theme.WatermelonMono
 import com.stormmega.emulator.ui.theme.watermelon
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 /**
  * Controls, 3-mode left control, 3 D-Pad styles, Left-Handed mirror, Scale/Opacity,
@@ -171,12 +172,12 @@ internal fun OverlayControlsAndThemeTab(
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
     )
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-    ) {
+            .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
         val presets = listOf(
             OverlayLayoutPreset.CLASSIC_HANDHELD to stringResource(R.string.preset_classic_handheld),
             OverlayLayoutPreset.WIDE_GRIP to stringResource(R.string.preset_wide_grip),
@@ -235,12 +236,12 @@ internal fun OverlayControlsAndThemeTab(
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
     )
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-    ) {
+            .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
         ButtonThemeManager.STYLES.forEach { st ->
             val sel = st.key.equals(resolvedBtnStyle.key, ignoreCase = true)
             val src = remember(st.key) { MutableInteractionSource() }
@@ -317,11 +318,11 @@ internal fun OverlayControlsAndThemeTab(
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             val mappings = listOf(
                 RightStickMapping.DPAD to R.string.rstick_map_dpad,

@@ -22,7 +22,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if(MSVC)
-    add_compile_options(/MP2 /wd4244 /wd4267 /wd4146 /wd4996)
+    add_compile_options(/MP2 /Gy /wd4244 /wd4267 /wd4146 /wd4996)
+    add_link_options($<$<NOT:$<CONFIG:Debug>>:/OPT:REF> $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
@@ -50,10 +51,10 @@ set(ZLIB_SRC
 add_library(storm_zlib STATIC ${ZLIB_SRC})
 target_include_directories(storm_zlib PUBLIC "${ZLIB_DIR}")
 if(MSVC)
-    target_compile_options(storm_zlib PRIVATE /wd4244 /wd4267 /wd4996 /wd4131 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(storm_zlib PRIVATE /wd4244 /wd4267 /wd4996 /wd4131 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
     target_compile_definitions(storm_zlib PRIVATE HAVE_UNISTD_H)
-    target_compile_options(storm_zlib PRIVATE -Wno-unused-parameter -Wno-deprecated-non-prototype $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(storm_zlib PRIVATE -Wno-unused-parameter -Wno-deprecated-non-prototype $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 set(ZSTD_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/zstd/lib")
@@ -68,9 +69,9 @@ target_include_directories(storm_zstd
 )
 target_compile_definitions(storm_zstd PUBLIC ZSTD_DISABLE_ASM)
 if(MSVC)
-    target_compile_options(storm_zstd PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(storm_zstd PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(storm_zstd PRIVATE -Wno-unused-parameter $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(storm_zstd PRIVATE -Wno-unused-parameter $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 set(LIBCHDR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libchdr")
@@ -79,9 +80,9 @@ add_library(storm_lzma STATIC "${LZMA_DIR}/src/LzmaDec.c")
 target_include_directories(storm_lzma PUBLIC "${LZMA_DIR}/include")
 target_compile_definitions(storm_lzma PUBLIC Z7_ST)
 if(MSVC)
-    target_compile_options(storm_lzma PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(storm_lzma PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(storm_lzma PRIVATE -Wno-unused-parameter $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(storm_lzma PRIVATE -Wno-unused-parameter $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 file(GLOB STORM_LIBCHDR_SRC "${LIBCHDR_DIR}/src/*.c")
@@ -97,9 +98,9 @@ target_compile_definitions(storm_libchdr PRIVATE
 )
 target_link_libraries(storm_libchdr PUBLIC storm_zlib storm_zstd storm_lzma)
 if(MSVC)
-    target_compile_options(storm_libchdr PRIVATE /wd4244 /wd4267 /wd4996 /wd4100 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(storm_libchdr PRIVATE /wd4244 /wd4267 /wd4996 /wd4100 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(storm_libchdr PRIVATE -Wno-unused-parameter -Wno-sign-compare $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(storm_libchdr PRIVATE -Wno-unused-parameter -Wno-sign-compare $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 # Shared libretro entrypoint prefix macro list
@@ -242,13 +243,13 @@ if(MSVC)
         fseeko=fseek
         ftello=ftell
     )
-    target_compile_options(genplusgx_core PRIVATE /wd4018 /wd4100 /wd4127 /wd4146 /wd4200 /wd4244 /wd4245 /wd4267 /wd4311 /wd4312 /wd4701 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(genplusgx_core PRIVATE /wd4018 /wd4100 /wd4127 /wd4146 /wd4200 /wd4244 /wd4245 /wd4267 /wd4311 /wd4312 /wd4701 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
     target_compile_definitions(genplusgx_core PRIVATE
         "INLINE=static __inline__"
         HAVE_SYS_PARAM_H
     )
-    target_compile_options(genplusgx_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare -Wno-unused-variable -Wno-missing-field-initializers -Wno-shift-negative-value $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(genplusgx_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare -Wno-unused-variable -Wno-missing-field-initializers -Wno-shift-negative-value $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -391,7 +392,7 @@ if(MSVC)
     target_compile_options(picodrive_core PRIVATE
         /FI "${CMAKE_CURRENT_SOURCE_DIR}/src/pico_sym_prefix.h"
         /wd4018 /wd4100 /wd4101 /wd4127 /wd4146 /wd4200 /wd4202 /wd4244 /wd4245 /wd4267 /wd4311 /wd4312 /wd4701 /wd4702 /wd4711 /wd4996
-        $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>
+        $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>
     )
 else()
     target_compile_options(picodrive_core PRIVATE
@@ -399,7 +400,7 @@ else()
         -include "${CMAKE_CURRENT_SOURCE_DIR}/src/pico_sym_prefix.h"
         -fno-strict-aliasing
         -Wno-unused-parameter -Wno-sign-compare -Wno-unused-variable -Wno-missing-field-initializers -Wno-shift-negative-value
-        $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>
+        $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>
     )
 endif()
 
@@ -419,9 +420,9 @@ target_include_directories(rcheevos
 )
 target_compile_definitions(rcheevos PRIVATE RC_HASH_NO_ENCRYPTED)
 if(MSVC)
-    target_compile_options(rcheevos PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(rcheevos PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(rcheevos PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(rcheevos PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -629,9 +630,9 @@ else()
     target_compile_options(dosbox_pure_core PRIVATE -include dosbox_pure_prefix.h -fexceptions -Wno-switch -Wno-address-of-packed-member -Wno-psabi -Wno-incompatible-function-pointer-types -Wno-incompatible-pointer-types)
 endif()
 if(MSVC)
-    target_compile_options(dosbox_pure_core PRIVATE /wd4244 /wd4267 /wd4996 /wd4146 /wd4100 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(dosbox_pure_core PRIVATE /wd4244 /wd4267 /wd4996 /wd4146 /wd4100 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(dosbox_pure_core PRIVATE -Wno-unused-parameter -Wno-sign-compare -Wno-deprecated-declarations $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(dosbox_pure_core PRIVATE -Wno-unused-parameter -Wno-sign-compare -Wno-deprecated-declarations $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 add_library(storm_mega_core SHARED ${STORM_CORE_SRC})
@@ -646,11 +647,11 @@ target_include_directories(storm_mega_core
 )
 target_compile_definitions(storm_mega_core PRIVATE STORM_MEGA_EXPORTS)
 if(MSVC)
-    target_compile_options(storm_mega_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot;/Oy>)
+    target_compile_options(storm_mega_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot> $<$<NOT:$<CONFIG:Debug>>:/Oy>)
 else()
-    target_compile_options(storm_mega_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer;-funroll-loops;-fno-semantic-interposition>)
+    target_compile_options(storm_mega_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer> $<$<NOT:$<CONFIG:Debug>>:-funroll-loops> $<$<NOT:$<CONFIG:Debug>>:-fno-semantic-interposition>)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-        target_compile_options(storm_mega_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize;-fslp-vectorize>)
+        target_compile_options(storm_mega_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize> $<$<NOT:$<CONFIG:Debug>>:-fslp-vectorize>)
     endif()
 endif()
 
@@ -658,16 +659,16 @@ if(ANDROID)
     if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
         foreach(_t storm_zlib storm_zstd storm_lzma storm_libchdr genplusgx_core picodrive_core rcheevos storm_mega_core)
             target_compile_definitions(${_t} PRIVATE ANDROID_ARM_NEON=TRUE)
-            target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-march=armv8-a;-mtune=cortex-a55>)
+            target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-march=armv8-a> $<$<NOT:$<CONFIG:Debug>>:-mtune=cortex-a55>)
             if(CMAKE_C_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-                target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize;-fslp-vectorize>)
+                target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize> $<$<NOT:$<CONFIG:Debug>>:-fslp-vectorize>)
             endif()
         endforeach()
     elseif(CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
         foreach(_t storm_zlib storm_zstd storm_lzma storm_libchdr genplusgx_core picodrive_core rcheevos storm_mega_core)
             target_compile_definitions(${_t} PRIVATE _FILE_OFFSET_BITS=64)
             if(CMAKE_C_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-                target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize;-fslp-vectorize>)
+                target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize> $<$<NOT:$<CONFIG:Debug>>:-fslp-vectorize>)
             endif()
         endforeach()
     endif()

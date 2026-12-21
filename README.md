@@ -70,3 +70,25 @@ cmake -S core -B core/build-win64 -A x64
 cmake --build core/build-win64 --config Release
 dotnet publish windows/src/StormMega.Desktop/StormMega.Desktop.csproj -c Release -r win-x64
 ```
+
+---
+
+## Благодарности и открытые проекты (Credits)
+
+- **Genesis Plus GX:** Eke-Eke и участники проекта (https://github.com/ekeeke/Genesis-Plus-GX, BSD-style / non-commercial).
+- **PicoDrive:** notaz, Dave и участники libretro (MAME-like / GPL / BSD-compatible).
+- **Nuked OPN2 (`YM2612`):** Alexey Khokholov / Nuke.YKT (LGPL-2.1).
+- **Blargg `md_ntsc`:** Shay Green / blargg (LGPL-2.1).
+- **libchdr / Zstandard / zlib / LZMA SDK:** Ryan Holtz, Meta Platforms, Jean-loup Gailly, Mark Adler и Igor Pavlov.
+- **Duimon-Mega-Bezel & HSM Mega Bezel:** Duimon и HyperspaceMadness (GPL-3.0).
+- **AMD FidelityFX FSR 1.0:** Advanced Micro Devices, Inc. (MIT).
+- **Особая благодарность за тестирование:** `master1274` (4PDA - https://4pda.to/forum/index.php?showuser=5042804).
+- **RetroAchievements (`rcheevos`):** Jamiras и участники сообщества RetroAchievements (https://github.com/RetroAchievements/rcheevos, MIT).
+- **librashader:** Ronny Chan / SnowflakePowered (https://github.com/SnowflakePowered/librashader, MPL-2.0 / MIT) - многопроходной конвейер шейдеров RetroArch `.slang` / `.slangp`.
+- **Google Oboe:** Google LLC (https://github.com/google/oboe, Apache-2.0) - низколатентный вывод звука AAudio / OpenSL ES на Android.
+- **libadrenotools:** Billy Laws / bylaw и участники (https://github.com/bylaws/libadrenotools, BSD-2-Clause) - загрузка пользовательских драйверов Vulkan / Turnip на arm64-v8a.
+- **WatermelonDS:** `SapphireRhodonite` и участники (дизайн-система интерфейса и вдохновение для эргономики Watermelon UI).
+- **Avalonia UI и SkiaSharp:** Avalonia Team и Microsoft / Mono (MIT) - кроссплатформенный интерфейс и рендеринг Windows x64.
+- **Jetpack Compose, AndroidX и Coil:** Google LLC и Coil Contributors (Apache-2.0) - декларативный UI Android и асинхронная загрузка обложек.
+- **Libretro Thumbnails & slang-shaders:** сообщество libretro (MIT / GPL-3.0 / Public Domain) - обложки и шейдерные пресеты.
+- **Лицензирование и приватность:** исходный код оболочки распространяется под **MPL-2.0** (без рекламы, без платных подписок, без телеметрии); см. [PRIVACY_POLICY.md](PRIVACY_POLICY.md) и [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

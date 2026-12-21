@@ -15,6 +15,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 /**
  * Offscreen GPU preview engine for RetroArch .slangp presets and built-in display filters.
@@ -322,10 +325,13 @@ void main() {
         val sharpness: Float = 1.0f,
     )
 
+    private val slangpHintsCache = ConcurrentHashMap<String, SlangPresetHints>()
+
     private fun parseSlangpHints(slangpPath: String): SlangPresetHints {
+        slangpHintsCache[slangpPath]?.let { return it }
         if (slangpPath.isBlank()) return SlangPresetHints()
         val lower = slangpPath.lowercase(Locale.ROOT)
-        val raw = runCatching { File(slangpPath).takeIf { it.isFile && it.length() < 65536 }?.readText() }.getOrNull().orEmpty()
+        val raw = runBlocking(Dispatchers.IO) { runCatching { File(slangpPath).takeIf { it.isFile && it.length() < 65536 }?.readText() }.getOrNull().orEmpty() }
         val hasCurvature = lower.contains("geom") || lower.contains("curved") || raw.contains("warpX", ignoreCase = true)
         val scan = when {
             lower.contains("lottes") || lower.contains("guest") -> 0.36f
@@ -337,7 +343,7 @@ void main() {
             curvature = if (hasCurvature) 0.14f else 0f,
             scanStrength = scan,
             sharpness = sharp,
-        )
+        ).also { slangpHintsCache[slangpPath] = it }
     }
 
     private fun compileShader(type: Int, src: String): Int {

@@ -1,10 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormmega.emulator.ui.emulator.overlay
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
@@ -55,6 +54,8 @@ import com.stormmega.emulator.R
 import com.stormmega.emulator.ui.common.stormTvFocusRing
 import com.stormmega.emulator.ui.theme.SpaceGrotesk
 import com.stormmega.emulator.ui.theme.watermelon
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 object OverlayCustomizationKit {
 
@@ -163,12 +164,12 @@ fun AccentColorSwatchRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-    ) {
+            .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
         OverlayCustomizationKit.ACCENT_SWATCHES.forEach { sw ->
             val selected = selectedHex.equals(sw.hex, ignoreCase = true)
             val src = remember(sw.hex) { MutableInteractionSource() }

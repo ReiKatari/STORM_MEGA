@@ -1,10 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormmega.emulator.ui.emulator.overlay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
@@ -58,6 +57,8 @@ import com.stormmega.emulator.ui.common.StormPlatformDropdown
 import com.stormmega.emulator.ui.theme.SpaceGrotesk
 import com.stormmega.emulator.ui.theme.watermelon
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 /**
  * Pro Studio Top Toolbar: 20 Sega platform dropdown, Rulers, Snap Grid,
@@ -96,12 +97,11 @@ internal fun LayoutEditorTopToolbar(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // Row 1: Studio action buttons
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
             modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .fillMaxWidth(),
         ) {
             ToolbarIconChip(Icons.Filled.Straighten, stringResource(R.string.layout_rulers), active = showRulers, onClick = onToggleRulers)
             ToolbarIconChip(Icons.Filled.GridOn, "${stringResource(R.string.layout_snap_grid)} ${gridMode.label}", active = gridMode != GridSnapMode.OFF, onClick = onCycleGrid)

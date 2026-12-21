@@ -526,8 +526,8 @@ bool test_wsola_fast_forward_all_speeds(StormMegaContext* ctx, const std::vector
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::printf("STORM MEGA Core Version: %s\n", storm_mega_version());
-    if (std::strcmp(storm_mega_version(), "1.4.3") != 0) {
-        std::printf("[FAIL] Expected version 1.4.3, got %s\n", storm_mega_version());
+    if (std::strcmp(storm_mega_version(), "1.4.14") != 0) {
+        std::printf("[FAIL] Expected version 1.4.14, got %s\n", storm_mega_version());
         return 1;
     }
 
