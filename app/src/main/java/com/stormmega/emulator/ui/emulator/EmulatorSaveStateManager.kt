@@ -194,7 +194,7 @@ class EmulatorSaveStateManager(
                     null
                 }
             } else {
-                val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "STORM MEGA").apply { mkdirs() }
+                val dir = com.stormmega.emulator.data.StormUserStorage.resolveSubdir(context, "screenshots")
                 val outFile = File(dir, fileName)
                 FileOutputStream(outFile).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 fileName

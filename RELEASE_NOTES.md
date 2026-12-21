@@ -1,43 +1,39 @@
-# STORM MEGA 1.4.14
+# STORM MEGA 1.4.15
 
 ## RU
-- Единое оформление интерфейса на 12 языках по канону: убраны сокращения и лишние слова, приведены к единому стилю окна, меню и диалоги.
-- Полностью устранены горизонтальные списки прокрутки для вкладок, фильтров и настроек (заменены на перенос рядов FlowRow и адаптивные панели).
-- Добавлены проверки геометрии кнопок и отсутствия перекрытий на 6 типовых разрешениях экрана.
-- Оптимизированы STORM COMPILER и STORM CORE: выравнивание кэш-линий alignas(64), выбор AVX2/SSSE3/SSE2 через CPUID, NEON vmaxvq_u32, кэш коэффициентов стереопанорамы DSP и флаги компоновщика Release (/Gy, /OPT:REF, /OPT:ICF).
+- Добавлен единый каталог пользовательских данных `STORM MEGA` во внутренней памяти (`/storage/emulated/0/STORM MEGA/`) со всеми стандартными подпапками (`bios`, `saves`, `states`, `cheats`, `covers`, `screenshots`, `shaders`, `bezels`, `roms`, `logs`, `settings`, `drivers`, `cache`) и безопасной фоновой миграцией (правило `E317`, `317` правил качества).
+- Сохранены полная русская документация с разделом благодарностей, уникальная иконка и все оптимизации `STORM CORE` / `STORM COMPILER`.
 
 ## EN
-- Unified 12-language UI nomenclature: removed Russian abbreviations and redundant wording with consistent dark dialogs and menus.
-- Replaced horizontal scrolling chip, tab, filter, and option strips with wrapping FlowRow layouts and responsive vertical tab rails.
-- Added deterministic overlay geometry unit tests verifying zero overlap and zero clipping across 6 canonical viewports.
-- Optimized STORM COMPILER and STORM CORE: alignas(64) cache-line alignment, runtime x86_64 CPUID dispatch, ARM64 NEON vmaxvq_u32, non-atomic FastMemCache counters, cached stereo panorama DSP coefficients, and Release linker flags (/Gy, /OPT:REF, /OPT:ICF).
+- Added unified internal storage root `/storage/emulated/0/STORM MEGA/` with all 13 standard subdirectories (`bios`, `saves`, `states`, `cheats`, `covers`, `screenshots`, `shaders`, `bezels`, `roms`, `logs`, `settings`, `drivers`, `cache`) and non-destructive background migration with Scoped Storage fallback (`E317`, `317` rules).
+- Retains full Russian README with credits, unique borderless icon, and all `STORM CORE` / `STORM COMPILER` optimizations.
 
 ## DE
-- Vereinheitlichte 12-Sprachen-UI, FlowRow statt horizontalem Scrollen, pruefbare Overlay-Geometrie ohne Ueberlappung sowie CPUID/NEON-SIMD- und DSP-Optimierungen in Release-Version 1.4.14.
+- Einheitlicher interner Speicherordner `/storage/emulated/0/STORM MEGA/` mit 13 Standard-Unterordnern und sicherer Hintergrundmigration (`E317`, `317` Regeln) in 1.4.15.
 
 ## FR
-- Interface unifiee en 12 langues, dispositions FlowRow sans defilement horizontal, tests geometriques sans chevauchement et optimisations SIMD CPUID/NEON et DSP pour 1.4.14.
+- Dossier de stockage interne unifie `/storage/emulated/0/STORM MEGA/` avec 13 sous-dossiers et migration en arriere-plan (`E317`, `317` regles) dans 1.4.15.
 
 ## ES
-- Interfaz unificada en 12 idiomas, paneles FlowRow sin desplazamiento horizontal, pruebas de geometria sin solapamientos y optimizaciones SIMD CPUID/NEON y DSP en 1.4.14.
+- Carpeta unificada `/storage/emulated/0/STORM MEGA/` con 13 subcarpetas y migracion segura en segundo plano (`E317`, `317` reglas) en 1.4.15.
 
 ## IT
-- Interfaccia unificata in 12 lingue, layout FlowRow senza scorrimento orizzontale, test geometrici senza sovrapposizioni e ottimizzazioni SIMD CPUID/NEON e DSP per 1.4.14.
+- Cartella interna unificata `/storage/emulated/0/STORM MEGA/` con 13 sottocartelle e migrazione sicura in background (`E317`, `317` regole) in 1.4.15.
 
 ## PT-BR
-- Interface unificada em 12 idiomas, layouts FlowRow sem rolagem horizontal, testes de geometria sem sobreposicao e otimizacoes SIMD CPUID/NEON e DSP em 1.4.14.
+- Pasta interna unificada `/storage/emulated/0/STORM MEGA/` com 13 subpastas e migracao segura em segundo plano (`E317`, `317` regras) em 1.4.15.
 
 ## JA
-- 12言語UIの統一、水平スクロールを廃止したFlowRowレイアウト、6解像度での重なりゼロ検証、CPUID/NEON SIMDとDSP係数のキャッシュ最適化を1.4.14で実装しました。
+- 1.4.15では内部ストレージの統一フォルダ`/storage/emulated/0/STORM MEGA/`(13サブフォルダ)と安全なバックグラウンド移行(`E317`、317ルール)を追加しました。
 
 ## ZH
-- 1.4.14 统一12种语言界面规范,使用 FlowRow 替代横向滚动条,新增6种分辨率无重叠几何测试,并优化 CPUID/NEON SIMD 与立体声 DSP 系数缓存。
+- 1.4.15 新增统一内部存储根目录 `/storage/emulated/0/STORM MEGA/`(13个标准子目录)与安全后台迁移(`E317`,317条规则)。
 
 ## KO
-- 1.4.14에서 12개 언어 UI 통일, 가로 스크롤을 FlowRow로 전환, 6개 해상도 겹침 없음 테스트 및 CPUID/NEON SIMD와 DSP 계수 캐시 최적화를 적용했습니다.
+- 1.4.15에서 통합 내부 저장소 폴더 `/storage/emulated/0/STORM MEGA/`(13개 하위 폴더) 및 안전한 백그라운드 마이그레이션(`E317`, 317개 규칙)을 추가했습니다.
 
 ## HI
-- 1.4.14 में 12 भाषाओं का एकीकृत UI, क्षैतिज स्क्रॉल की जगह FlowRow लेआउट, 6 रिज़ॉल्यूशन पर शून्य ओवरलैप परीक्षण और CPUID/NEON SIMD व DSP ऑप्टिमाइज़ेशन जोड़े गए हैं।
+- 1.4.15 में एकीकृत आंतरिक स्टोरेज फ़ोल्डर `/storage/emulated/0/STORM MEGA/` (13 सबफ़ोल्डर) और सुरक्षित बैकग्राउंड माइग्रेशन (`E317`, 317 नियम) जोड़े गए हैं।
 
 ## ID
-- 1.4.14 menyatukan UI 12 bahasa, mengganti gulir horizontal dengan FlowRow, menambahkan uji geometri tanpa tumpang tindih pada 6 resolusi, serta optimasi SIMD CPUID/NEON dan cache koefisien DSP.
+- 1.4.15 menambahkan folder penyimpanan internal terpadu `/storage/emulated/0/STORM MEGA/` (13 subfolder) dan migrasi latar belakang yang aman (`E317`, 317 aturan).

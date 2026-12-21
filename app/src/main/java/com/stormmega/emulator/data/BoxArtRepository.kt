@@ -60,7 +60,7 @@ object BoxArtRepository {
         File(context.filesDir, "ra_boxart").apply { mkdirs() }
 
     private fun customDir(context: Context): File =
-        File(context.filesDir, "custom_covers").apply { mkdirs() }
+        File(StormUserStorage.resolveSubdir(context, "covers"), "custom").apply { mkdirs() }
 
     private fun coverKey(rom: RomEntry): String {
         val base = when {

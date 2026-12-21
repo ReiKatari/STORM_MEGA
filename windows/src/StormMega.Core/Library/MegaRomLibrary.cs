@@ -105,7 +105,7 @@ public sealed partial class MegaRomLibrary
 
     public MegaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-MEGA/1.4.14 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-MEGA/1.4.15 (Windows)");
         try
         {
             var initial = MegaSettingsStore.Load();

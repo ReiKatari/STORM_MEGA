@@ -24,6 +24,7 @@ import com.stormmega.emulator.model.ConsoleSystem
 import org.json.JSONObject
 import java.io.File
 import kotlin.math.roundToInt
+import com.stormmega.emulator.data.StormUserStorage
 
 enum class SystemBezelStyle(
     val key: String,
@@ -75,7 +76,7 @@ object BezelRepository {
     @Volatile
     private var manifestCache: Map<String, BezelCutoutSpec>? = null
 
-    fun bezelsDir(context: Context): File = File(context.filesDir, "bezels").apply { mkdirs() }
+    fun bezelsDir(context: Context): File = StormUserStorage.resolveSubdir(context, "bezels")
 
     fun getCutoutSpec(context: Context, styleKey: String): BezelCutoutSpec? {
         if (styleKey.equals("none", ignoreCase = true) || styleKey.equals("custom", ignoreCase = true)) return null

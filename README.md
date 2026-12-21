@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор 20 консольных, портативных и аркадных систем Sega для Android и Windows x64 (Genesis Plus GX + PicoDrive + Nuked OPN2 FM + Blargg NTSC + Vulkan 1.0+ / OpenGL ES 3.2 + шейдеры RetroArch librashader + 12 4K-безелов Duimon + 120 аутентичных 3D-корпусов + адаптивные раскладки 6-Button / 3-Button / 2-Button / Pico / SC-3000 / Arcade + интерфейс STORM AuroraFluid)</strong><br />
-  Версия <code>1.4.4</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  Версия <code>1.4.15</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_MEGA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_MEGA/releases/tag/1.4.4">Релиз STORM MEGA 1.4.4</a> -
+  <a href="https://github.com/ReiKatari/STORM_MEGA/releases/tag/1.4.15">Релиз STORM MEGA 1.4.15</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_MEGA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -46,7 +46,7 @@
 
 ---
 
-## Ключевые возможности версии 1.4.4
+## Ключевые возможности версии 1.4.15
 
 - **Аутентичное аппаратное звучание и видео Sega:** выбор ядра FM-синтеза (`MAME YM2612` / потактовый `Nuked OPN2` / `YM2413 FM`), видеофильтр `Blargg NTSC` (`Composite` с прозрачностью дизеринга водопадов, `S-Video`, `RGB`, `Monochrome`), режимы чересстрочного вывода (`Bob`, `Weave`, `Progressive`), технология `Lock-On` (`Sonic & Knuckles`, `Game Genie`, `Pro Action Replay`) и гибкий выбор устройств портов (`3-Button`, `6-Button`, `Mega Mouse`, `Lightgun`, `4-Player Multitap`).
 - **12 студийных 4K-безелов Duimon + 120 3D-корпусов консолей:** 6 тематических 4K-безелов в ландшафтной и портретной ориентации (`2560x1440` и `1080x2400`, WebP без текстовых водяных знаков с паритетом Android и Windows), встроенный шейдер `storm_mega_crt.glsl` и 120 3D-корпусов классических систем Sega.

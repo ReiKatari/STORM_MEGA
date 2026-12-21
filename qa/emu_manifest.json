@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.14",
-  "version_code": 154,
-  "artifact_path": "releases/STORM_MEGA_1.4.14.apk",
-  "artifact_sha256": "4b3cf01b5d93199f694f4bffc2b587bacab59275845e963c0aa65c7df5dd3051",
+  "version": "1.4.15",
+  "version_code": 155,
+  "artifact_path": "releases/STORM_MEGA_1.4.15.apk",
+  "artifact_sha256": "028ad6cdd752cb956864bf6903b80df1ff072262c36ded4ebc7f002459cacb96",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_MEGA_1.4.14.apk",
-      "sha256": "4b3cf01b5d93199f694f4bffc2b587bacab59275845e963c0aa65c7df5dd3051",
-      "size_bytes": 52727120
+      "path": "releases/STORM_MEGA_1.4.15.apk",
+      "sha256": "028ad6cdd752cb956864bf6903b80df1ff072262c36ded4ebc7f002459cacb96",
+      "size_bytes": 52727122
     },
     "windows_setup": {
-      "path": "releases/STORM_MEGA_1.4.14_Setup.exe",
-      "sha256": "d3c02380646e990608dbfda58bf2d6a60e2b516446ec8de28643af0ecd27c4f5",
+      "path": "releases/STORM_MEGA_1.4.15_Setup.exe",
+      "sha256": "de6187199244a0db79468bd909474a2e46826ba472409386b3010badf90ea4dd",
       "size_bytes": 134621608
     },
     "windows_zip": {
-      "path": "releases/STORM_MEGA_1.4.14_Windows.zip",
-      "sha256": "831817ff867264d7353258c4b30f92b33d99e0ee06d97ac616d392fb22448856",
-      "size_bytes": 82561483
+      "path": "releases/STORM_MEGA_1.4.15_Windows.zip",
+      "sha256": "28de932d3676000d42a75c12f5d956a7dd5bb20cde3249a78665df8a16aa356b",
+      "size_bytes": 82561350
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 316,
+  "rules_version_audited": 317,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -77,7 +77,8 @@
     "ui_canonical_12_locale_verified": true,
     "zero_hscroll_and_overlap_verified": true,
     "compiler_simd_wx_verified": true,
-    "hotpath_zero_alloc_verified": true
+    "hotpath_zero_alloc_verified": true,
+    "internal_storage_storm_root_verified": true
   },
   "measured_fps_sm_s938b": {
     "Sega Genesis": 59.7,
@@ -96,7 +97,7 @@
     "Sega Mega Play": 58.57
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-21T08:55:50Z",
+  "verified_at_utc": "2026-12-21T13:19:19Z",
   "previous_version": "1.4.12",
   "platforms_verified": [
     {

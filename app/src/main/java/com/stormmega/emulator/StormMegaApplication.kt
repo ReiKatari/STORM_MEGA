@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.stormmega.emulator.data.StormUserStorage
 
 class StormMegaApplication : Application() {
     companion object {
@@ -49,6 +50,7 @@ class StormMegaApplication : Application() {
         super.onCreate()
         instance = this
         MegaPrefs.init(this)
+        StormUserStorage.ensureAndMigrateAsync(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()

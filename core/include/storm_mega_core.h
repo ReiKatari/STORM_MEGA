@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_MEGA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_MEGA_VERSION_STRING "1.4.14"
+#define STORM_MEGA_VERSION_STRING "1.4.15"
 
 /* Key bitmask (3-btn / 6-btn / SMS / GG / Pico / Arcade) */
 enum {
