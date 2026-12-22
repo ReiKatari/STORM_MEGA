@@ -328,7 +328,7 @@ internal fun SgwSearchAndFilterSection(
         add(
             StormDropdownOption(
                 value = SgwStoreTab.ALL,
-                label = allLabel,
+                label = stringResource(R.string.filter_all_platforms),
                 iconRes = SgwPlatformIcons.iconResForTab(SgwStoreTab.ALL),
                 count = allCatalogCount,
             ),

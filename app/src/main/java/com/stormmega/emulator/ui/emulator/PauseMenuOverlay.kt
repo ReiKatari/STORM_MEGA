@@ -1,84 +1,84 @@
 package com.stormmega.emulator.ui.emulator
 
+import android.content.Context
 import android.content.Intent
+import android.os.BatteryManager
 import androidx.activity.compose.BackHandler
-import com.stormmega.emulator.ui.theme.stormBlockFocusCycle
-import com.stormmega.emulator.ui.theme.rememberStormBlockFocusCycle
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Icon
-import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stormmega.emulator.R
+import com.stormmega.emulator.data.BoxArtRepository
 import com.stormmega.emulator.data.MegaPrefs
 import com.stormmega.emulator.model.CheatItem
 import com.stormmega.emulator.model.ConsoleSystem
 import com.stormmega.emulator.model.RomEntry
+import com.stormmega.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormmega.emulator.ui.common.StormDsCompactConfirmDialog
-import com.stormmega.emulator.ui.common.StormDsDialogScaffold
-import com.stormmega.emulator.ui.common.StormRequestInitialFocus
-import com.stormmega.emulator.ui.common.stormTvFocusRing
+import com.stormmega.emulator.ui.common.StormModalBackBarLandscapeReservedHeight
+import com.stormmega.emulator.ui.common.StormModalBackBarReservedHeight
+import com.stormmega.emulator.ui.common.UnifiedBackButton
+import com.stormmega.emulator.ui.common.stormHorizontalSafePadding
+import com.stormmega.emulator.ui.common.stormTopSystemBarPadding
 import com.stormmega.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormmega.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormmega.emulator.ui.emulator.skin.BezelPickerDialog
-import com.stormmega.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormmega.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormmega.emulator.ui.ra.GameAchievementsDialog
 import com.stormmega.emulator.ui.ra.RaSwitchToHardcoreConfirmDialog
-import com.stormmega.emulator.ui.emulator.overlay.STORM_RW_SPEED_PRESETS
-import com.stormmega.emulator.ui.emulator.overlay.formatRewindSpeedLabel
-import com.stormmega.emulator.ui.theme.SpaceGrotesk
-import com.stormmega.emulator.ui.theme.WatermelonMono
+import com.stormmega.emulator.ui.settings.SettingsActivity
+import com.stormmega.emulator.ui.theme.rememberStormBlockFocusCycle
+import com.stormmega.emulator.ui.theme.stormBlockFocusCycle
 import com.stormmega.emulator.ui.theme.watermelon
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import ru.stormgames.mega.NativeCore
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 /**
- * Modular Pause Menu Overlay with full Sega Hardware Controls, TV/Gamepad Focus Rings,
- * compact confirmations, and zero GBA Sensors leftovers.
+ * Unified STORM DREAM Pause Menu layout (clean, zero filter banner):
+ * Telemetry header + Quick Slot bar + 3-col squircle grid + Extended toggle +
+ * Customize pill + circular UnifiedBackButton.
  */
 @Composable
 fun PauseMenuOverlay(
@@ -92,18 +92,63 @@ fun PauseMenuOverlay(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val cfgScreen = LocalConfiguration.current
-    val isLandscape = cfgScreen.screenWidthDp > cfgScreen.screenHeightDp
-    val isLandscapePauseSplit = isLandscape
-    val leftPaneWeight = 0.42f
-    val excludeSpeedTiles = isLandscapePauseSplit
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     val colors = watermelon
     val cfg by MegaPrefs.coreConfigState
     val system = rom.consoleSystem
 
     var subDialog by remember { mutableStateOf(PauseSubDialog.NONE) }
     var confirmAction by remember { mutableStateOf(PauseConfirmAction.NONE) }
+    var activeQuickSlot by remember { mutableIntStateOf(controller.activeSlotState.intValue) }
     val hiddenTiles by MegaPrefs.hiddenPauseTilesState
+    val isExtended by MegaPrefs.extendedPauseMenuState
+    val boxArtPath = remember(context, rom) { BoxArtRepository.getCachedBoxArtPath(context, rom) }
+
+    val batteryManager = remember(context) { context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager }
+    var batteryLevel by remember { mutableStateOf<Int?>(null) }
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    var currentTimeStr by remember { mutableStateOf(timeFmt.format(Date())) }
+    var sessionDurationMs by remember { mutableStateOf((System.currentTimeMillis() - controller.sessionStartEpochMs).coerceAtLeast(0L)) }
+
+    LaunchedEffect(batteryManager) {
+        while (true) {
+            val level = withContext(Dispatchers.IO) {
+                batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+            }
+            batteryLevel = if (level in 0..100) level else null
+            currentTimeStr = timeFmt.format(Date())
+            sessionDurationMs = (System.currentTimeMillis() - controller.sessionStartEpochMs).coerceAtLeast(0L)
+            delay(15_000L)
+        }
+    }
+
+    val hoursUnit = stringResource(R.string.unit_hours_short)
+    val minutesUnit = stringResource(R.string.unit_minutes_short)
+    val formattedSession = remember(sessionDurationMs, hoursUnit, minutesUnit) {
+        val secs = sessionDurationMs / 1000L
+        val mins = secs / 60L
+        val hrs = mins / 60L
+        val rem = mins % 60L
+        when {
+            mins < 1L -> resources.getString(R.string.pause_session_lt_min)
+            hrs > 0L -> "${hrs}${hoursUnit} ${rem}${minutesUnit}"
+            else -> "${mins}${minutesUnit}"
+        }
+    }
+
+    val raSession = controller.raBridge.sessionState.value
+    val raHardcore = controller.raBridge.hardcoreActiveState.value
+    val raRichPresence = controller.raBridge.richPresenceState.value
+    val raBadge = raSession?.let {
+        val unlocked = if (raHardcore) it.hardcoreUnlockedCount else it.unlockedCount
+        "$unlocked/${it.totalCount}"
+    }
+    val activeBackendLabel = if (controller.useVulkanState.value) "Vulkan" else "GLES3"
+    val rewindAvailableFrames = remember(controller.isPausedState.value, controller.nativeHandle) {
+        val h = controller.nativeHandle
+        if (h == 0L) 0 else synchronized(controller.coreLock) { NativeCore.nativeRewindAvailableFrames(h) }
+    }
 
     BackHandler {
         when {
@@ -113,257 +158,237 @@ fun PauseMenuOverlay(
         }
     }
 
-    val resumeFocus = remember { FocusRequester() }
-    StormRequestInitialFocus(resumeFocus, subDialog == PauseSubDialog.NONE)
-
-    val raHardcore = controller.raBridge.hardcoreActiveState.value
-    val raSubtitle = buildString {
-        append(system.label)
-        if (MegaPrefs.isRaEnabled() && controller.raBridge.sessionState.value != null) {
-            append(" · ")
-            append(resources.getString(if (raHardcore) R.string.pause_ra_hardcore else R.string.pause_ra_casual))
-        }
-    }
+    val isLandscapePauseSplit = isLandscape
+    val pauseFocusCycle = rememberStormBlockFocusCycle(2)
 
     if (subDialog == PauseSubDialog.NONE && confirmAction == PauseConfirmAction.NONE) {
-        StormDsDialogScaffold(
-            onDismiss = onResume,
-            title = rom.formattedTitle(cfg.romDisplayNameMode == 1),
-            subtitle = raSubtitle,
-            icon = Icons.Filled.Pause,
-            maxWidth = if (isLandscapePauseSplit) 1400.dp else 720.dp,
-            maxHeightFraction = if (isLandscape) 1.0f else 0.88f,
-            headerAction = {
-                val custSrc = remember { MutableInteractionSource() }
-                val shape = RoundedCornerShape(10.dp)
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(shape)
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, shape)
-                        .stormTvFocusRing(custSrc, shape = shape)
-                        .clickable(interactionSource = custSrc, indication = null) {
-                            subDialog = PauseSubDialog.CUSTOMIZER
-                        },
-                ) {
-                    Icon(Icons.Filled.Tune, contentDescription = null, tint = colors.text, modifier = Modifier.size(18.dp))
-                }
+        val displayedTiles = buildPauseQuickTiles(
+            system = system,
+            sixButtonPad = cfg.sixButtonPad,
+            fastForwardActive = controller.fastForwardActiveState.value,
+            fastForwardMultiplier = controller.fastForwardSpeedState.floatValue,
+            rewindAvailableFrames = rewindAvailableFrames,
+            raHardcoreActive = raHardcore,
+            raBadge = raBadge,
+            resolutionScale = cfg.resolutionScale,
+            activeSlot = activeQuickSlot,
+            extendedMenu = isExtended,
+            hiddenKeys = hiddenTiles,
+            excludeSpeedTiles = isLandscapePauseSplit,
+            onQuickSave = { controller.saveSlot(activeQuickSlot); onResume() },
+            onQuickLoad = { controller.loadSlot(activeQuickSlot); onResume() },
+            onToggleFastForward = { controller.toggleFastForward() },
+            onRewindStep = { controller.setRewindActive(true) },
+            onTakeScreenshot = { controller.takeScreenshot(); onResume() },
+            onToggleSixButton = {
+                MegaPrefs.updateCoreConfig { it.copy(sixButtonPad = !it.sixButtonPad) }
+                controller.applyConfigNow()
             },
-        ) {
-            val tiles = buildPauseQuickTiles(
-                    system = system,
-                    sixButtonPad = cfg.sixButtonPad,
-                    fastForwardActive = controller.fastForwardActiveState.value,
-                    raHardcoreActive = raHardcore,
-                    activeSlot = controller.activeSlotState.intValue,
-                    hiddenKeys = hiddenTiles,
-                    onQuickSave = { controller.saveSlot(controller.activeSlotState.intValue); onResume() },
-                    onQuickLoad = { controller.loadSlot(controller.activeSlotState.intValue); onResume() },
-                    onOpenSaveSlots = { subDialog = PauseSubDialog.SAVE_SLOTS },
-                    onToggleFastForward = { controller.toggleFastForward() },
-                    onTakeScreenshot = { controller.takeScreenshot() },
-                    onToggleSixButton = {
-                        MegaPrefs.updateCoreConfig { it.copy(sixButtonPad = !it.sixButtonPad) }
-                        controller.applyConfigNow()
-                    },
-                    onSwapCdDisc = onPickSegaCdDisc,
-                    onOpenHardware = { subDialog = PauseSubDialog.HARDWARE },
-                    onOpenVideo = { subDialog = PauseSubDialog.VIDEO },
-                    onOpenAudio = { subDialog = PauseSubDialog.AUDIO },
-                    onOpenCheats = { subDialog = PauseSubDialog.CHEATS },
-                    onOpenMultiplayer = { subDialog = PauseSubDialog.MULTIPLAYER },
-                    onOpenAchievements = { subDialog = PauseSubDialog.ACHIEVEMENTS },
-                    onOpenOverlay = { subDialog = PauseSubDialog.OVERLAY_PICKER },
-                    onOpenSkin = { subDialog = PauseSubDialog.SKIN_PICKER },
-                    onOpenBezel = { subDialog = PauseSubDialog.BEZEL_PICKER },
-                    onOpenLayoutEditor = {
-                        context.startActivity(
-                            Intent(context, LayoutEditorActivity::class.java).apply {
-                                putExtra("system", system.name)
-                            },
-                        )
-                    },
-                    onRequestRestart = { confirmAction = PauseConfirmAction.RESET },
-                    onRequestExit = { confirmAction = PauseConfirmAction.EXIT },
+            onSwapCdDisc = onPickSegaCdDisc,
+            onOpenHardware = { subDialog = PauseSubDialog.HARDWARE },
+            onOpenVideo = { subDialog = PauseSubDialog.VIDEO },
+            onOpenAudio = { subDialog = PauseSubDialog.AUDIO },
+            onOpenCheats = { subDialog = PauseSubDialog.CHEATS },
+            onOpenRamFinder = { subDialog = PauseSubDialog.RAM_FINDER },
+            onOpenMultiplayer = { subDialog = PauseSubDialog.MULTIPLAYER },
+            onOpenAchievements = { subDialog = PauseSubDialog.ACHIEVEMENTS },
+            onOpenOverlay = { subDialog = PauseSubDialog.OVERLAY_PICKER },
+            onOpenSkin = { subDialog = PauseSubDialog.SKIN_PICKER },
+            onOpenLayoutEditor = {
+                context.startActivity(
+                    Intent(context, LayoutEditorActivity::class.java).apply { putExtra("system", system.name) },
                 )
-            val displayedTiles = remember(tiles, excludeSpeedTiles) {
-                if (excludeSpeedTiles) tiles.filter { it.key != "ff" && it.key != "fast_forward" && it.key != "rewind" } else tiles
-            }
-            if (isLandscapePauseSplit) {
-                val pauseFocusCycle = rememberStormBlockFocusCycle(2)
-                Row(
+            },
+            onOpenSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
+            onRequestRestart = { confirmAction = PauseConfirmAction.RESET },
+            onRequestExit = { confirmAction = PauseConfirmAction.EXIT },
+        )
+
+        val gridColumns = if (isLandscapePauseSplit) { if (displayedTiles.size <= 9) 3 else 4 } else 3
+        val panelMaxWidth = if (isLandscapePauseSplit) 1280.dp else 460.dp
+        val horizontalEdge = if (isLandscape) 16.dp else 12.dp
+        val compactHeight = displayedTiles.size > 12
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.84f else 0.68f))
+                .stormBlockFocusCycle(pauseFocusCycle)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onResume() },
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .padding(
+                        top = if (isLandscape) 4.dp else 6.dp,
+                        bottom = if (isLandscape) StormModalBackBarLandscapeReservedHeight else StormModalBackBarReservedHeight,
+                    ),
+                contentAlignment = if (isLandscape) Alignment.TopCenter else Alignment.BottomCenter,
+            ) {
+                Column(
                     modifier = Modifier
-                        .weight(1f)
+                        .widthIn(max = panelMaxWidth)
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .stormBlockFocusCycle(pauseFocusCycle),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .then(if (isLandscape) Modifier.fillMaxHeight() else Modifier)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .weight(leftPaneWeight)
-                            .fillMaxHeight()
-                            .focusRequester(pauseFocusCycle.blocks[0])
-                            .onFocusChanged { if (it.hasFocus) pauseFocusCycle.syncActiveBlock(0) }
-                            .focusGroup()
-                            .verticalScroll(rememberScrollState()),
-                    ) {
-                        PauseResumeBannerButton(focusRequester = resumeFocus, onResume = onResume)
+                    if (isLandscapePauseSplit) {
+                        val leftPaneWeight = 0.42f
                         Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val ffPresets = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f)
-                    val curFf = controller.fastForwardSpeedState.floatValue
-                    val curRw = controller.rewindSpeedState.floatValue
-                    val ffSrc = remember { MutableInteractionSource() }; val rwSrc = remember { MutableInteractionSource() }
-                    Row(
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)).stormTvFocusRing(ffSrc, shape = RoundedCornerShape(10.dp))
-                            .clickable(interactionSource = ffSrc, indication = null) {
-                                val idx = ffPresets.indexOfFirst { kotlin.math.abs(it - curFf) < 0.08f }
-                                val next = ffPresets[(idx + 1) % ffPresets.size]
-                                MegaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = next) }
-                                controller.fastForwardSpeedState.floatValue = next
-                                controller.applyConfigNow()
-                            }.padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.ff_speed_menu_title), color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(formatRewindSpeedLabel(curFf), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Row(
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)).stormTvFocusRing(rwSrc, shape = RoundedCornerShape(10.dp))
-                            .clickable(interactionSource = rwSrc, indication = null) {
-                                val idx = STORM_RW_SPEED_PRESETS.indexOfFirst { kotlin.math.abs(it - curRw) < 0.08f }
-                                val next = STORM_RW_SPEED_PRESETS[(idx + 1) % STORM_RW_SPEED_PRESETS.size]
-                                MegaPrefs.updateCoreConfig { it.copy(rewindSpeedMultiplier = next) }
-                                controller.rewindSpeedState.floatValue = next
-                                controller.applyConfigNow()
-                            }.padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.rewind_speed_menu_title), color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(formatRewindSpeedLabel(curRw), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                        Text(
-                            text = stringResource(R.string.gamepad_block_switch_hint),
-                            color = colors.text2,
-                            fontSize = 10.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .weight(1f - leftPaneWeight)
-                            .fillMaxHeight()
-                            .focusRequester(pauseFocusCycle.blocks[1])
-                            .onFocusChanged { if (it.hasFocus) pauseFocusCycle.syncActiveBlock(1) }
-                            .focusGroup(),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.pause_landscape_actions_header),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(leftPaneWeight)
+                                    .fillMaxHeight()
+                                    .focusRequester(pauseFocusCycle.blocks[0])
+                                    .focusGroup()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                PauseTelemetryHeaderCard(
+                                    rom = rom,
+                                    boxArtPath = boxArtPath,
+                                    useInternalTitle = cfg.romDisplayNameMode == 1,
+                                    isLandscape = true,
+                                    currentTimeStr = currentTimeStr,
+                                    batteryLevel = batteryLevel,
+                                    formattedSession = formattedSession,
+                                    activeBackendLabel = activeBackendLabel,
+                                    hoursUnit = hoursUnit,
+                                    minutesUnit = minutesUnit,
+                                    hasRaSession = raSession != null,
+                                    raHardcoreActive = raHardcore,
+                                    raRichPresence = raRichPresence,
+                                    onToggleHardcore = {
+                                        if (!raHardcore) {
+                                            confirmAction = PauseConfirmAction.SWITCH_TO_HARDCORE
+                                        } else {
+                                            controller.raBridge.switchMode(false) {}
+                                            controller.applyConfigNow()
+                                        }
+                                    },
+                                    onResume = onResume,
+                                )
+                                PauseLandscapeControlsSection(
+                                    controller = controller,
+                                    rewindEnabled = cfg.rewindEnabled,
+                                    raHardcore = raHardcore,
+                                    activeQuickSlot = activeQuickSlot,
+                                    isExtended = isExtended,
+                                    onOpenMultiplayer = { subDialog = PauseSubDialog.MULTIPLAYER },
+                                    onOpenSlots = { subDialog = PauseSubDialog.SAVE_SLOTS },
+                                    onOpenCustomizer = { subDialog = PauseSubDialog.CUSTOMIZER },
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f - leftPaneWeight)
+                                    .fillMaxHeight()
+                                    .focusRequester(pauseFocusCycle.blocks[1])
+                                    .focusGroup(),
+                            ) {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(gridColumns),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                                    contentPadding = PaddingValues(bottom = 6.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    items(displayedTiles, key = { it.key }) { tile ->
+                                        PauseTileCard(tile = tile, compactHeight = compactHeight)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Box(modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 4.dp)) {
+                            PauseTelemetryHeaderCard(
+                                rom = rom,
+                                boxArtPath = boxArtPath,
+                                useInternalTitle = cfg.romDisplayNameMode == 1,
+                                isLandscape = false,
+                                currentTimeStr = currentTimeStr,
+                                batteryLevel = batteryLevel,
+                                formattedSession = formattedSession,
+                                activeBackendLabel = activeBackendLabel,
+                                hoursUnit = hoursUnit,
+                                minutesUnit = minutesUnit,
+                                hasRaSession = raSession != null,
+                                raHardcoreActive = raHardcore,
+                                raRichPresence = raRichPresence,
+                                onToggleHardcore = {
+                                    if (!raHardcore) {
+                                        confirmAction = PauseConfirmAction.SWITCH_TO_HARDCORE
+                                    } else {
+                                        controller.raBridge.switchMode(false) {}
+                                        controller.applyConfigNow()
+                                    }
+                                },
+                                onResume = onResume,
+                            )
+                        }
+                        PauseQuickSlotBar(
+                            activeQuickSlot = activeQuickSlot,
+                            onClick = { subDialog = PauseSubDialog.SAVE_SLOTS },
+                            modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 3.dp),
                         )
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(if (displayedTiles.size > 12) 4 else 3),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            columns = GridCells.Fixed(gridColumns),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                            contentPadding = PaddingValues(bottom = 6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .heightIn(max = 520.dp)
+                                .padding(horizontal = horizontalEdge, vertical = 4.dp),
                         ) {
-                            itemsIndexed(displayedTiles, key = { _, item -> item.key }) { _, item ->
-                                PauseTileCard(item = item, modifier = Modifier.fillMaxWidth())
+                            items(displayedTiles, key = { it.key }) { tile ->
+                                PauseTileCard(tile = tile, compactHeight = compactHeight)
                             }
                         }
+                        PausePortraitFooterBar(
+                            controller = controller,
+                            rewindEnabled = cfg.rewindEnabled,
+                            raHardcore = raHardcore,
+                            isExtended = isExtended,
+                            onOpenCustomizer = { subDialog = PauseSubDialog.CUSTOMIZER },
+                            modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 4.dp),
+                        )
                     }
                 }
-            } else {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                ) {
-                    PauseResumeBannerButton(focusRequester = resumeFocus, onResume = onResume)
-                    Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val ffPresets = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f)
-                    val curFf = controller.fastForwardSpeedState.floatValue
-                    val curRw = controller.rewindSpeedState.floatValue
-                    val ffSrc = remember { MutableInteractionSource() }; val rwSrc = remember { MutableInteractionSource() }
-                    Row(
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)).stormTvFocusRing(ffSrc, shape = RoundedCornerShape(10.dp))
-                            .clickable(interactionSource = ffSrc, indication = null) {
-                                val idx = ffPresets.indexOfFirst { kotlin.math.abs(it - curFf) < 0.08f }
-                                val next = ffPresets[(idx + 1) % ffPresets.size]
-                                MegaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = next) }
-                                controller.fastForwardSpeedState.floatValue = next
-                                controller.applyConfigNow()
-                            }.padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.ff_speed_menu_title), color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(formatRewindSpeedLabel(curFf), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Row(
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)).stormTvFocusRing(rwSrc, shape = RoundedCornerShape(10.dp))
-                            .clickable(interactionSource = rwSrc, indication = null) {
-                                val idx = STORM_RW_SPEED_PRESETS.indexOfFirst { kotlin.math.abs(it - curRw) < 0.08f }
-                                val next = STORM_RW_SPEED_PRESETS[(idx + 1) % STORM_RW_SPEED_PRESETS.size]
-                                MegaPrefs.updateCoreConfig { it.copy(rewindSpeedMultiplier = next) }
-                                controller.rewindSpeedState.floatValue = next
-                                controller.applyConfigNow()
-                            }.padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.rewind_speed_menu_title), color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(formatRewindSpeedLabel(curRw), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                    displayedTiles.chunked(3).forEach { rowTiles ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            rowTiles.forEach { item ->
-                                PauseTileCard(item = item, modifier = Modifier.weight(1f))
-                            }
-                            repeat(3 - rowTiles.size) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .stormHorizontalSafePadding()
+                    .padding(bottom = if (isLandscape) 4.dp else StormBackButtonBottomPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = onResume)
             }
         }
     }
 
-    // Sub-dialogs
     when (subDialog) {
         PauseSubDialog.SAVE_SLOTS -> PauseSaveSlotsDialog(
             slots = controller.saveSlotsState.value,
-            activeSlot = controller.activeSlotState.intValue,
+            activeSlot = activeQuickSlot,
             raHardcoreActive = raHardcore,
-            onSelectActiveSlot = { controller.activeSlotState.intValue = it },
-            onSaveSlot = { controller.saveSlot(it) },
-            onLoadSlot = { controller.loadSlot(it) },
+            onSelectActiveSlot = { slot ->
+                activeQuickSlot = slot; controller.activeSlotState.intValue = slot; MegaPrefs.setActiveQuickSlot(slot)
+            },
+            onSaveSlot = { slot ->
+                activeQuickSlot = slot; controller.activeSlotState.intValue = slot; MegaPrefs.setActiveQuickSlot(slot); controller.saveSlot(slot)
+            },
+            onLoadSlot = { slot ->
+                activeQuickSlot = slot; controller.activeSlotState.intValue = slot; MegaPrefs.setActiveQuickSlot(slot); controller.loadSlot(slot); subDialog = PauseSubDialog.NONE; onResume()
+            },
             onDeleteSlot = { controller.deleteSlot(it) },
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
@@ -404,9 +429,7 @@ fun PauseMenuOverlay(
             },
             onFetchResults = {
                 val h = controller.nativeHandle
-                if (h == 0L) {
-                    emptyList()
-                } else {
+                if (h == 0L) emptyList() else {
                     val addrs = IntArray(64)
                     val vals = IntArray(64)
                     val n = synchronized(controller.coreLock) { NativeCore.nativeMemSearchGetResults(h, addrs, vals) }.coerceIn(0, 64)
@@ -418,8 +441,7 @@ fun PauseMenuOverlay(
                 if (h == 0L) false else synchronized(controller.coreLock) { NativeCore.nativeWriteMemory(h, region, offset, value, size) == 0 }
             },
             onAddAsCheat = { name, code ->
-                val updated = controller.cheatsState.value + CheatItem(UUID.randomUUID().toString(), name, code, true)
-                controller.saveAndApplyCheats(updated)
+                controller.saveAndApplyCheats(controller.cheatsState.value + CheatItem(UUID.randomUUID().toString(), name, code, true))
                 controller.showToast(resources.getString(R.string.ram_cheat_added_fmt, name))
             },
             onDismiss = { subDialog = PauseSubDialog.CHEATS },
@@ -431,52 +453,38 @@ fun PauseMenuOverlay(
         )
         PauseSubDialog.ACHIEVEMENTS -> GameAchievementsDialog(
             gameTitleFallback = rom.displayTitle,
-            session = controller.raBridge.sessionState.value,
+            session = raSession,
             isLoading = controller.raBridge.isLoadingState.value,
             raHardcoreActive = raHardcore,
-            richPresenceText = controller.raBridge.richPresenceState.value,
+            richPresenceText = raRichPresence,
             primedIds = controller.raBridge.primedIdsState.value,
             measuredMap = controller.raBridge.measuredMap,
             onToggleHardcoreMode = { wantHc ->
                 if (wantHc && !raHardcore) {
-                    subDialog = PauseSubDialog.NONE
-                    confirmAction = PauseConfirmAction.SWITCH_TO_HARDCORE
+                    subDialog = PauseSubDialog.NONE; confirmAction = PauseConfirmAction.SWITCH_TO_HARDCORE
                 } else if (!wantHc && raHardcore) {
-                    controller.raBridge.switchMode(false) {}
-                    controller.applyConfigNow()
+                    controller.raBridge.switchMode(false) {}; controller.applyConfigNow()
                 }
             },
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
         PauseSubDialog.SKIN_PICKER -> UnifiedSkinBezelDialog(
-            initialSystem = system,
-            initialTab = 0,
-            onDismiss = { subDialog = PauseSubDialog.NONE },
-            onImportCustomPng = onImportCustomBezel,
+            initialSystem = system, initialTab = 0, onDismiss = { subDialog = PauseSubDialog.NONE }, onImportCustomPng = onImportCustomBezel,
         )
         PauseSubDialog.BEZEL_PICKER -> BezelPickerDialog(
-            initialSystem = system,
-            onDismiss = { subDialog = PauseSubDialog.NONE },
-            onImportCustomPng = onImportCustomBezel,
+            initialSystem = system, onDismiss = { subDialog = PauseSubDialog.NONE }, onImportCustomPng = onImportCustomBezel,
         )
         PauseSubDialog.OVERLAY_PICKER -> OverlayPickerDialog(
-            initialSystem = system,
-            onDismiss = { subDialog = PauseSubDialog.NONE },
+            initialSystem = system, onDismiss = { subDialog = PauseSubDialog.NONE },
         )
-        PauseSubDialog.CUSTOMIZER -> PauseCustomizerDialog(
-            onDismiss = { subDialog = PauseSubDialog.NONE },
-        )
+        PauseSubDialog.CUSTOMIZER -> PauseCustomizerDialog(onDismiss = { subDialog = PauseSubDialog.NONE })
         PauseSubDialog.NONE -> Unit
     }
 
-    // Compact confirmation dialogs (StormDsCompactConfirmDialog)
     when (confirmAction) {
         PauseConfirmAction.RESET -> StormDsCompactConfirmDialog(
             onDismiss = { confirmAction = PauseConfirmAction.NONE },
-            onConfirm = {
-                confirmAction = PauseConfirmAction.NONE
-                controller.restartCore()
-            },
+            onConfirm = { confirmAction = PauseConfirmAction.NONE; controller.restartCore() },
             title = stringResource(R.string.pause_reset),
             message = stringResource(R.string.pause_confirm_reset),
             icon = Icons.Filled.Refresh,
@@ -486,10 +494,7 @@ fun PauseMenuOverlay(
         )
         PauseConfirmAction.EXIT -> StormDsCompactConfirmDialog(
             onDismiss = { confirmAction = PauseConfirmAction.NONE },
-            onConfirm = {
-                confirmAction = PauseConfirmAction.NONE
-                onExitToLibrary()
-            },
+            onConfirm = { confirmAction = PauseConfirmAction.NONE; onExitToLibrary() },
             title = stringResource(R.string.pause_exit),
             message = stringResource(R.string.pause_confirm_exit),
             icon = Icons.AutoMirrored.Filled.ExitToApp,

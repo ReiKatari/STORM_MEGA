@@ -100,8 +100,6 @@ public sealed class CatalogView : Grid
         CatalogFilterKind.SystemC2,
         CatalogFilterKind.MegaTech,
         CatalogFilterKind.MegaPlay,
-        CatalogFilterKind.Translations,
-        CatalogFilterKind.Updates,
     ];
 
     private bool _suppressCombo;
@@ -531,7 +529,7 @@ public sealed class CatalogView : Grid
                 ? $"{tp.GetDisplayName()} ({allGames.Count(g => tp.MatchesLinkedGroup(g.Platform))})"
                 : kind switch
                 {
-                    CatalogFilterKind.All => $"{MegaLoc.T("CatalogFilterAll")} ({allGames.Count})",
+                    CatalogFilterKind.All => MegaLoc.T("FilterAllPlatforms"),
                     CatalogFilterKind.Translations => $"{MegaLoc.T("CatalogFilterTranslations")} ({transCount})",
                     CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, MegaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                     _ => kind.ToString()

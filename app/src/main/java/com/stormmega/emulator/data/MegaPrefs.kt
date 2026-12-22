@@ -62,6 +62,7 @@ object MegaPrefs {
     val raHardcoreState = mutableStateOf(false)
     val raPrefsRevState = mutableIntStateOf(0)
     val hiddenPauseTilesState = mutableStateOf<Set<String>>(emptySet())
+    val extendedPauseMenuState = mutableStateOf(false)
     val installedVulkanDriversState = mutableStateOf<List<InstalledVulkanDriver>>(emptyList())
     val coverCacheGenState = mutableStateOf(0)
     val autoSkinBezelState = mutableStateOf(false)
@@ -129,6 +130,7 @@ object MegaPrefs {
         installedVulkanDriversState.value = MegaStorageHelper.loadInstalledVulkanDrivers(prefs)
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
         hiddenPauseTilesState.value = prefs.getStringSet("pause_menu_hidden_tiles", emptySet())?.toSet() ?: emptySet()
+        extendedPauseMenuState.value = prefs.getBoolean("extended_pause_menu", false)
         warmupAsync(appCtx)
     }
     suspend fun awaitWarmup() {
@@ -544,6 +546,11 @@ object MegaPrefs {
         if (!::prefs.isInitialized) 1 else prefs.getInt("active_quick_slot", 1).coerceIn(1, 10)
     fun setActiveQuickSlot(slot: Int) {
         if (::prefs.isInitialized) prefs.edit().putInt("active_quick_slot", slot.coerceIn(1, 10)).apply()
+    }
+    fun getExtendedPauseMenu(): Boolean = extendedPauseMenuState.value
+    fun setExtendedPauseMenu(enabled: Boolean) {
+        extendedPauseMenuState.value = enabled
+        if (::prefs.isInitialized) prefs.edit().putBoolean("extended_pause_menu", enabled).apply()
     }
 
     fun getRaUsername(): String = if (!::prefs.isInitialized) "" else prefs.getString("ra_username", "") ?: ""

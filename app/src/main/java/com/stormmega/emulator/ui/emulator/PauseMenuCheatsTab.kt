@@ -19,6 +19,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.OutlinedTextField
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.Text
 import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.Icons
@@ -63,7 +67,7 @@ internal fun PauseCheatsDialog(
     val colors = watermelon
     val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
     var nameInput by remember { mutableStateOf("") }
-    var codeInput by remember { mutableStateOf("") }
+    var codeInput by remember { mutableStateOf(TextFieldValue("")) }
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -104,60 +108,86 @@ internal fun PauseCheatsDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            // Quick Add Cheat row
+            // Multi-line Cheat input + "Add to code" + "Add"
+            val nameFocus = remember { FocusRequester() }
+            val codeFocus = remember { FocusRequester() }
+            StormRequestInitialFocus(nameFocus)
+            val tfColors = TextFieldDefaults.outlinedTextFieldColors(
+                textColor = colors.text,
+                focusedBorderColor = colors.green,
+                unfocusedBorderColor = colors.line,
+                cursorColor = colors.green,
+            )
+            OutlinedTextField(
+                value = nameInput,
+                onValueChange = { nameInput = it },
+                placeholder = { Text(stringResource(R.string.cheat_name_hint), color = colors.text2, fontSize = 12.sp) },
+                singleLine = true,
+                colors = tfColors,
+                modifier = Modifier.fillMaxWidth().stormGamepadTextField(nameFocus, singleLine = true),
+            )
+            OutlinedTextField(
+                value = codeInput,
+                onValueChange = { fv -> codeInput = fv.copy(text = fv.text.uppercase()) },
+                placeholder = { Text(stringResource(R.string.cheat_code_hint), color = colors.text2, fontSize = 12.sp) },
+                singleLine = false,
+                minLines = 2,
+                maxLines = 8,
+                textStyle = TextStyle(fontFamily = WatermelonMono, color = colors.text, fontSize = 13.sp),
+                colors = tfColors,
+                modifier = Modifier.fillMaxWidth().stormGamepadTextField(codeFocus, singleLine = false),
+            )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                val nameFocus = remember { FocusRequester() }
-                val codeFocus = remember { FocusRequester() }
-                StormRequestInitialFocus(nameFocus)
-                OutlinedTextField(
-                    value = nameInput,
-                    onValueChange = { nameInput = it },
-                    placeholder = { Text(stringResource(R.string.cheat_name_hint), color = colors.text2, fontSize = 12.sp) },
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(
-                        textColor = colors.text,
-                        focusedBorderColor = colors.green,
-                        unfocusedBorderColor = colors.line,
-                        cursorColor = colors.green,
-                    ),
-                    modifier = Modifier.weight(1f).stormGamepadTextField(nameFocus, singleLine = true),
-                )
-                OutlinedTextField(
-                    value = codeInput,
-                    onValueChange = { codeInput = it.uppercase() },
-                    placeholder = { Text(stringResource(R.string.cheat_code_hint), color = colors.text2, fontSize = 12.sp) },
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(
-                        textColor = colors.text,
-                        focusedBorderColor = colors.green,
-                        unfocusedBorderColor = colors.line,
-                        cursorColor = colors.green,
-                    ),
-                    modifier = Modifier.weight(1.2f).stormGamepadTextField(codeFocus, singleLine = true),
-                )
+                val addLineSrc = remember { MutableInteractionSource() }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.green.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                        .stormTvFocusRing(addLineSrc, shape = RoundedCornerShape(10.dp))
+                        .clickable(interactionSource = addLineSrc, indication = null) {
+                            val base = codeInput.text.trimEnd('\r', '\n')
+                            val nextText = if (base.isEmpty()) "" else "$base\n"
+                            codeInput = TextFieldValue(text = nextText, selection = TextRange(nextText.length))
+                            runCatching { codeFocus.requestFocus() }
+                        },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.PlaylistAdd, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.cheat_add_to_code), color = colors.green, fontFamily = SpaceGrotesk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 val addSrc = remember { MutableInteractionSource() }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(colors.green)
-                        .stormTvFocusRing(addSrc, shape = RoundedCornerShape(12.dp))
+                        .stormTvFocusRing(addSrc, shape = RoundedCornerShape(10.dp))
                         .clickable(interactionSource = addSrc, indication = null) {
-                            val cleanCode = codeInput.trim()
+                            val cleanCode = codeInput.text.trim()
                             if (cleanCode.isNotBlank()) {
                                 val nextName = nameInput.trim().ifBlank { "Cheat ${cheats.size + 1}" }
                                 onUpdateCheats(cheats + CheatItem(UUID.randomUUID().toString(), nextName, cleanCode, true))
                                 nameInput = ""
-                                codeInput = ""
+                                codeInput = TextFieldValue("")
                             }
                         },
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, tint = onAccent, modifier = Modifier.size(22.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Add, contentDescription = null, tint = onAccent, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.action_add), color = onAccent, fontFamily = SpaceGrotesk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 

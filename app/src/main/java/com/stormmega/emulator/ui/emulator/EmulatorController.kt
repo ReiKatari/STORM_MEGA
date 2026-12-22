@@ -104,6 +104,7 @@ class EmulatorController(
     private var emuThread: Thread? = null
     private var toastJob: Job? = null
     private var sessionStartMs = System.currentTimeMillis()
+    val sessionStartEpochMs: Long get() = sessionStartMs
     private var lastAutoSaveMs = sessionStartMs
     private var lastSramFlushMs = sessionStartMs
     private var turboFrameCounter = 0
