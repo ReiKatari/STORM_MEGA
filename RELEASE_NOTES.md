@@ -1,39 +1,51 @@
-# STORM MEGA 1.4.15
+# STORM MEGA 1.4.16
 
 ## RU
-- Добавлен единый каталог пользовательских данных `STORM MEGA` во внутренней памяти (`/storage/emulated/0/STORM MEGA/`) со всеми стандартными подпапками (`bios`, `saves`, `states`, `cheats`, `covers`, `screenshots`, `shaders`, `bezels`, `roms`, `logs`, `settings`, `drivers`, `cache`) и безопасной фоновой миграцией (правило `E317`, `317` правил качества).
-- Сохранены полная русская документация с разделом благодарностей, уникальная иконка и все оптимизации `STORM CORE` / `STORM COMPILER`.
+- Унифицирован каталог STORM GAMES WORLD по стандарту STORM DREAM: удалены дубли «Переводы» и «Обновления» из списка платформ (`E323`).
+- В диалог обновления добавлена нижняя кнопка Назад (`StormModalDialog`, `E326`), проверены запрос доступа к хранилищу (`E324`) и экран пустой библиотеки (`E325`).
+- Перенесено потоковое копирование файлов (`E327`) и добавлена SIMD-векторизация (ARM64 NEON / x86_64 SSE2) конвертации RGB565 без делений (`E329`).
+- Устранено схлопывание диалога обновления: оболочка карточки ограничена по высоте без внешнего `verticalScroll` (`E318`).
+- Усилена двухэтапная стереопанорама DSP (`C++` и Windows `C#`): вогнутая кривая `pow(t, 0.68)`, буфер 512 сэмплов, двойной отвод Haas (86/211), мягкий лимитер без клиппинга и точный проход на уровне 0 (`E319`).
+- Возвращён единый тёмный запрос доступа к хранилищу `/storage/emulated/0/STORM MEGA/` при первом запуске (после первого кадра, поддержка API 30+ и API < 30, автоперескан при выдаче прав, `E320`).
+- Удалён перехват комбинации `START + SELECT` / `START + MODE` для открытия меню паузы: нажатие чисто передаётся в игру (`E321`).
+- Убраны дубли скорости ускорения и перемотки из раздела «Система и BIOS»: настройки оставлены строго в «Управление и геймпады» (`E322`).
 
 ## EN
-- Added unified internal storage root `/storage/emulated/0/STORM MEGA/` with all 13 standard subdirectories (`bios`, `saves`, `states`, `cheats`, `covers`, `screenshots`, `shaders`, `bezels`, `roms`, `logs`, `settings`, `drivers`, `cache`) and non-destructive background migration with Scoped Storage fallback (`E317`, `317` rules).
-- Retains full Russian README with credits, unique borderless icon, and all `STORM CORE` / `STORM COMPILER` optimizations.
+- Unified STORM GAMES WORLD to match STORM DREAM: removed duplicate Translations and Updates entries from the platform dropdown (`E323`).
+- Added the unified bottom Back bar to the update dialog (`StormModalDialog`, `E326`) and verified storage prompt (`E324`) and empty-library startup (`E325`).
+- Switched remaining reads/sidecar copies to 64 KB streaming (`E327`) and vectorized RGB565 pixel conversion with division-free ARM64 NEON / x86_64 SSE2 SIMD (`E329`).
+- Fixed update dialog collapse by keeping the outer card shell bounded with zero nested `verticalScroll` (`E318`).
+- Upgraded dual-stage Stereo Panorama DSP (`C++` and Windows `C#`): concave `pow(t, 0.68)` curve, 512-sample ring buffer, dual-tap Haas decorrelator (86/211), clip-free soft-knee limiter, and bit-exact L0 passthrough (`E319`).
+- Restored the first-launch post-first-frame dark storage permission prompt for `/storage/emulated/0/STORM MEGA/` covering API 30+ and API < 30 with automatic rescan once granted (`E320`).
+- Removed the `START + SELECT` / `START + MODE` quick-menu intercept so the combo passes cleanly to games (`E321`).
+- Removed duplicate Fast-Forward and Rewind speed entries from System & BIOS, keeping them solely inside Controls & Gamepads (`E322`).
 
 ## DE
-- Einheitlicher interner Speicherordner `/storage/emulated/0/STORM MEGA/` mit 13 Standard-Unterordnern und sicherer Hintergrundmigration (`E317`, `317` Regeln) in 1.4.15.
+- Update-Dialog ohne verschachteltes `verticalScroll` begrenzt (`E318`), zweistufiges Dual-Tap-Haas-Stereopanorama-DSP verbessert (`E319`), erster dunkler Speicherberechtigungs-Dialog für `/storage/emulated/0/STORM MEGA/` wiederhergestellt (`E320`), `START + SELECT`-Menükürzel entfernt (`E321`) und doppelte Vorspul-/Rückspul-Einträge bereinigt (`E322`).
 
 ## FR
-- Dossier de stockage interne unifie `/storage/emulated/0/STORM MEGA/` avec 13 sous-dossiers et migration en arriere-plan (`E317`, `317` regles) dans 1.4.15.
+- Fenêtre de mise à jour bornée sans `verticalScroll` imbriqué (`E318`), DSP stéréo panorama double prise Haas renforcé (`E319`), demande initiale d'accès à `/storage/emulated/0/STORM MEGA/` restaurée (`E320`), raccourci menu `START + SELECT` supprimé (`E321`) et doublons avance rapide/rembobinage retirés (`E322`).
 
 ## ES
-- Carpeta unificada `/storage/emulated/0/STORM MEGA/` con 13 subcarpetas y migracion segura en segundo plano (`E317`, `317` reglas) en 1.4.15.
+- Diálogo de actualización acotado sin `verticalScroll` anidado (`E318`), DSP de panorama estéreo Haas de doble toma mejorado (`E319`), aviso inicial de permisos para `/storage/emulated/0/STORM MEGA/` restaurado (`E320`), atajo `START + SELECT` eliminado (`E321`) y duplicados de avance/rebobinado quitados (`E322`).
 
 ## IT
-- Cartella interna unificata `/storage/emulated/0/STORM MEGA/` con 13 sottocartelle e migrazione sicura in background (`E317`, `317` regole) in 1.4.15.
+- Finestra di aggiornamento limitata senza `verticalScroll` annidato (`E318`), DSP panorama stereo Haas a doppio tap potenziato (`E319`), richiesta iniziale per `/storage/emulated/0/STORM MEGA/` ripristinata (`E320`), scorciatoia `START + SELECT` rimossa (`E321`) e duplicati velocità rimossi (`E322`).
 
 ## PT-BR
-- Pasta interna unificada `/storage/emulated/0/STORM MEGA/` com 13 subpastas e migracao segura em segundo plano (`E317`, `317` regras) em 1.4.15.
+- Diálogo de atualização limitado sem `verticalScroll` aninhado (`E318`), DSP de panorama estéreo Haas de duplo tap aprimorado (`E319`), pedido inicial de acesso para `/storage/emulated/0/STORM MEGA/` restaurado (`E320`), atalho `START + SELECT` removido (`E321`) e duplicatas de velocidade removidas (`E322`).
 
 ## JA
-- 1.4.15では内部ストレージの統一フォルダ`/storage/emulated/0/STORM MEGA/`(13サブフォルダ)と安全なバックグラウンド移行(`E317`、317ルール)を追加しました。
+- 更新ダイアログの入れ子スクロールを解消 (`E318`)、デュアルタップHaasステレオパノラマDSPを強化 (`E319`)、初回起動時の `/storage/emulated/0/STORM MEGA/` 権限確認を復元 (`E320`)、`START + SELECT` メニュー起動を削除 (`E321`)、重複していた早送り/巻き戻し速度設定を整理しました (`E322`)。
 
 ## ZH
-- 1.4.15 新增统一内部存储根目录 `/storage/emulated/0/STORM MEGA/`(13个标准子目录)与安全后台迁移(`E317`,317条规则)。
+- 修复更新弹窗嵌套滚动导致的折叠 (`E318`),升级双抽头 Haas 立体声全景 DSP (`E319`),恢复首次启动对 `/storage/emulated/0/STORM MEGA/` 的暗色存储权限提示 (`E320`),移除 `START + SELECT` 快捷菜单拦截 (`E321`),并删除系统与 BIOS 中重复的加速/倒带速度项 (`E322`)。
 
 ## KO
-- 1.4.15에서 통합 내부 저장소 폴더 `/storage/emulated/0/STORM MEGA/`(13개 하위 폴더) 및 안전한 백그라운드 마이그레이션(`E317`, 317개 규칙)을 추가했습니다.
+- 업데이트 대화상자 중첩 스크롤 붕괴 수정 (`E318`), 듀얼 탭 Haas 스테레오 파노라마 DSP 강화 (`E319`), 첫 실행 `/storage/emulated/0/STORM MEGA/` 저장소 권한 프롬프트 복원 (`E320`), `START + SELECT` 퀵메뉴 단축키 제거 (`E321`), 시스템 및 BIOS의 중복 배속/되감기 설정을 정리했습니다 (`E322`).
 
 ## HI
-- 1.4.15 में एकीकृत आंतरिक स्टोरेज फ़ोल्डर `/storage/emulated/0/STORM MEGA/` (13 सबफ़ोल्डर) और सुरक्षित बैकग्राउंड माइग्रेशन (`E317`, 317 नियम) जोड़े गए हैं।
+- अपडेट संवाद के नेस्टेड स्क्रॉल पतन को ठीक किया (`E318`), डुअल-टैप Haas स्टीरियो पैनोरमा DSP को अपग्रेड किया (`E319`), `/storage/emulated/0/STORM MEGA/` के लिए प्रथम लॉन्च स्टोरेज अनुमति संवाद बहाल किया (`E320`), `START + SELECT` मेनू शॉर्टकट हटाया (`E321`) और डुप्लीकेट स्पीड सेटिंग्स साफ कीं (`E322`).
 
 ## ID
-- 1.4.15 menambahkan folder penyimpanan internal terpadu `/storage/emulated/0/STORM MEGA/` (13 subfolder) dan migrasi latar belakang yang aman (`E317`, 317 aturan).
+- Memperbaiki kolaps dialog pembaruan akibat scroll bersarang (`E318`), meningkatkan DSP panorama stereo Haas dual-tap (`E319`), memulihkan permintaan izin awal untuk `/storage/emulated/0/STORM MEGA/` (`E320`), menghapus pintasan menu `START + SELECT` (`E321`), dan menghapus duplikat pengaturan kecepatan (`E322`).

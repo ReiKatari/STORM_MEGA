@@ -18,6 +18,18 @@ import java.util.Locale
 object RomFileReplacementManager {
     private const val TAG = "RomFileReplacement"
 
+    private fun preparePartFileForEntry(workDir: File, prefix: String, entry: SgwGameEntry): File {
+        val partFile = File(workDir, "${prefix}_${entry.id}_${entry.translationReleaseId ?: 0}.part")
+        val metaFile = File(workDir, "${partFile.name}.meta")
+        val fingerprint = "${entry.id}|${entry.translationReleaseId ?: 0}|${entry.translationVersion.orEmpty()}|${entry.version}|${entry.fileSizeBytes}"
+        val prev = if (metaFile.isFile) runCatching { metaFile.readText(Charsets.UTF_8) }.getOrNull() else null
+        if (prev != fingerprint) {
+            if (partFile.exists()) partFile.delete()
+            runCatching { metaFile.writeText(fingerprint, Charsets.UTF_8) }
+        }
+        return partFile
+    }
+
     suspend fun downloadNewRom(
         context: Context,
         entry: SgwGameEntry,
@@ -293,18 +305,6 @@ object RomFileReplacementManager {
         } finally {
             extractedTempFile?.takeIf { it.exists() }?.delete()
         }
-    }
-
-    private fun preparePartFileForEntry(workDir: File, prefix: String, entry: SgwGameEntry): File {
-        val partFile = File(workDir, "${prefix}_${entry.id}_${entry.translationReleaseId ?: 0}.part")
-        val metaFile = File(workDir, "${partFile.name}.meta")
-        val fingerprint = "${entry.id}|${entry.translationReleaseId ?: 0}|${entry.translationVersion.orEmpty()}|${entry.version}|${entry.fileSizeBytes}"
-        val prev = if (metaFile.isFile) runCatching { metaFile.readText(Charsets.UTF_8) }.getOrNull() else null
-        if (prev != fingerprint) {
-            if (partFile.exists()) partFile.delete()
-            runCatching { metaFile.writeText(fingerprint, Charsets.UTF_8) }
-        }
-        return partFile
     }
 
     private fun saveInstalledMetaForEntry(rom: RomEntry, fileName: String, entry: SgwGameEntry) {

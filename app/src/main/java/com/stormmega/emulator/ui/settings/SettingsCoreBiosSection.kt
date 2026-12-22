@@ -117,28 +117,6 @@ internal fun SettingsCoreBiosSection(
         onClick = { onOpenChoice(SettingsChoiceKind.LOCK_ON_MODE) },
     )
 
-    StormDsPreferenceCategory(stringResource(R.string.ff_speed_title))
-    StormDsPreferenceCard(
-        title = stringResource(R.string.ff_speed_title),
-        summary = formatFastForwardSpeedLabel(cfg.fastForwardMultiplier),
-        onClick = { onOpenChoice(SettingsChoiceKind.FAST_FORWARD_SPEED) },
-    )
-    StormDsPreferenceCard(
-        title = stringResource(R.string.rewind_speed_title),
-        summary = formatRewindSpeedLabelSettings(cfg.rewindSpeedMultiplier),
-        onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED) },
-    )
-    StormDsSwitchPreferenceCard(
-        title = stringResource(R.string.ff_mode_hold_title),
-        summary = stringResource(R.string.ff_mode_hold_sub),
-        checked = FastForwardMode.fromPrefValue(cfg.fastForwardMode) == FastForwardMode.HOLD,
-        onCheckedChange = { hold ->
-            onUpdateConfig {
-                it.copy(fastForwardMode = if (hold) FastForwardMode.HOLD.prefValue else FastForwardMode.TOGGLE.prefValue)
-            }
-        },
-    )
-
     StormDsPreferenceCategory(stringResource(R.string.sys_cat_cpu))
     StormDsPreferenceCard(
         title = stringResource(R.string.sys_run_ahead),

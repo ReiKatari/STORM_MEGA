@@ -1,5 +1,8 @@
 package com.stormmega.emulator.ui.settings
 
+import com.stormmega.emulator.model.FastForwardMode
+import com.stormmega.emulator.ui.settings.formatRewindSpeedLabelSettings
+import com.stormmega.emulator.ui.emulator.overlay.formatFastForwardSpeedLabel
 import androidx.compose.runtime.getValue
 
 import androidx.compose.foundation.LocalIndication
@@ -215,6 +218,26 @@ internal fun SettingsOverlaySection(
         summary = stringResource(R.string.screen_view_lock_summary),
         checked = cfg.screenViewLocked,
         onCheckedChange = { c -> onUpdateConfig { it.copy(screenViewLocked = c) } },
+    )
+    StormDsPreferenceCard(
+        title = stringResource(R.string.ff_speed_title),
+        summary = formatFastForwardSpeedLabel(cfg.fastForwardMultiplier),
+        onClick = { onOpenChoice(SettingsChoiceKind.FAST_FORWARD_SPEED) },
+    )
+    StormDsPreferenceCard(
+        title = stringResource(R.string.rewind_speed_title),
+        summary = formatRewindSpeedLabelSettings(cfg.rewindSpeedMultiplier),
+        onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED) },
+    )
+    StormDsSwitchPreferenceCard(
+        title = stringResource(R.string.ff_mode_hold_title),
+        summary = stringResource(R.string.ff_mode_hold_sub),
+        checked = FastForwardMode.fromPrefValue(cfg.fastForwardMode) == FastForwardMode.HOLD,
+        onCheckedChange = { hold ->
+            onUpdateConfig {
+                it.copy(fastForwardMode = if (hold) FastForwardMode.HOLD.prefValue else FastForwardMode.TOGGLE.prefValue)
+            }
+        },
     )
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.sensor_rumble),

@@ -209,10 +209,15 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) pendingImportSaveConfirmState.value = rom to uri
     }
 
+    private var hadStoragePermissionOnPause = false
+
+    private val showStoragePermissionDialogState = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AppThemeManager.init(this)
         setTheme(AppThemeManager.themeState.value.getThemeResId())
         super.onCreate(savedInstanceState)
+        hadStoragePermissionOnPause = StormUserStorage.hasStoragePermission(this)
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
 
@@ -220,6 +225,7 @@ class MainActivity : AppCompatActivity() {
         libraryViewModel.initialize(this)
         cloudLaunchController = SgwCloudLaunchController(this, lifecycleScope, json)
 
+        checkAndRequestStoragePermission()
         lifecycleScope.launch(Dispatchers.IO) {
             ShaderRepository.ensureExtractedAsync(this@MainActivity)
         }
@@ -227,6 +233,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             ProvideStormTvMode {
                 StormWatermelonTheme {
+                    StoragePermissionPromptHost(this@MainActivity, showStoragePermissionDialogState)
                     val fm = LocalFocusManager.current
                     SideEffect { activeFocusManager = fm }
                     val uiState by libraryViewModel.uiState.collectAsState()
@@ -540,7 +547,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        StormUserStorage.ensureAndMigrateAsync(this, force = true)
+        hadStoragePermissionOnPause = syncStorageOnResume(this, hadStoragePermissionOnPause) { libraryViewModel.rescanLibrary(this, forceRescan = true) }
         supportActionBar?.hide()
         window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
         StormUpdateSession.retryPendingInstallIfPermitted(this)
@@ -554,7 +561,6 @@ class MainActivity : AppCompatActivity() {
             if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
         }
     }
-
 
     private fun openRomAchievements(rom: RomEntry) {
         raGameDialogRomState.value = rom
@@ -612,22 +618,10 @@ class MainActivity : AppCompatActivity() {
     private fun runManualUpdateCheck() {
         lifecycleScope.launch {
             val cfg = MegaPrefs.coreConfigState.value
-            when (
-                val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(
-                    preferredSource = cfg.updateSourcePref,
-                    updateChannel = "stable",
-                )
-            ) {
-                is UpdateCheckResult.Available -> {
-                    latestUpdateState.value = res.bundle
-                    showUpdateDialogState.value = true
-                }
-                is UpdateCheckResult.UpToDate -> {
-                    updateInfoDialogState.value = StormUpdateInfoMode.UP_TO_DATE to null
-                }
-                is UpdateCheckResult.Error -> {
-                    updateInfoDialogState.value = StormUpdateInfoMode.ERROR to res.message
-                }
+            when (val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(preferredSource = cfg.updateSourcePref, updateChannel = "stable")) {
+                is UpdateCheckResult.Available -> { latestUpdateState.value = res.bundle; showUpdateDialogState.value = true }
+                is UpdateCheckResult.UpToDate -> updateInfoDialogState.value = StormUpdateInfoMode.UP_TO_DATE to null
+                is UpdateCheckResult.Error -> updateInfoDialogState.value = StormUpdateInfoMode.ERROR to res.message
             }
         }
     }
@@ -636,14 +630,13 @@ class MainActivity : AppCompatActivity() {
         val cfg = MegaPrefs.coreConfigState.value
         if (!cfg.autoCheckUpdates) return
         lifecycleScope.launch {
-            val res = StormUpdateMirrorClient.checkLatestUpdate(
-                preferredSource = cfg.updateSourcePref,
-                updateChannel = "stable",
-            )
-            if (res != null && res.primary.version != MegaPrefs.getSkippedUpdateVersion()) {
-                latestUpdateState.value = res
-                showUpdateDialogState.value = true
-            }
+            val res = StormUpdateMirrorClient.checkLatestUpdate(preferredSource = cfg.updateSourcePref, updateChannel = "stable")
+            if (res != null && res.primary.version != MegaPrefs.getSkippedUpdateVersion()) { latestUpdateState.value = res; showUpdateDialogState.value = true }
         }
+    }
+    private fun checkAndRequestStoragePermission() = requestStoragePromptIfNeeded(this, showStoragePermissionDialogState)
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (handleLegacyStoragePermissionResult(this, requestCode) { libraryViewModel.rescanLibrary(this, forceRescan = true) }) hadStoragePermissionOnPause = true
     }
 }

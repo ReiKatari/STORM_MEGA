@@ -90,7 +90,6 @@ internal class AxisHotkeyEdgeTracker(
 /**
  * Physical gamepad (1P..4P via MegaGamepadPortPrefs), keyboard, TV Remote, and Air-Mouse
  * input bridge for STORM MEGA:
- * - Gamepad START + SELECT (MODE) combo opens Pause Menu cleanly.
  * - Air-Mouse secondary/right-click opens Pause Menu during gameplay.
  * - TV Remote Back / Menu / PlayPause delegates cleanly without double-toggling.
  * - Detects physical controller attachment to support hideTouchOnGamepad.
@@ -112,7 +111,6 @@ class EmulatorInputBridge(
     private val playerKeyMaps = Array<Map<Int, PhysicalAction>>(4) { emptyMap() }
     private val axisHotkeyTracker = AxisHotkeyEdgeTracker()
 
-    private var startSelectComboFired = false
     private var lastRightClickMs = 0L
     private var prevSecondaryDown = false
     private var deviceListener: InputManager.InputDeviceListener? = null
@@ -277,7 +275,6 @@ class EmulatorInputBridge(
             onPlayerMaskChanged(p, 0, 0)
         }
         axisHotkeyTracker.releaseAll(onHotkeyAction)
-        startSelectComboFired = false
     }
 
     fun handleKeyEvent(event: KeyEvent, isPausedMenuOpen: Boolean): Boolean {
@@ -334,17 +331,6 @@ class EmulatorInputBridge(
             } else {
                 playerButtonMasks[playerIdx] and action.coreKeyMask.inv()
             }
-        }
-
-        val combinedP1 = playerButtonMasks[0] or playerAxisMasks[0]
-        val startAndSelect = (combinedP1 and NativeCore.KEY_START) != 0 && (combinedP1 and NativeCore.KEY_MODE) != 0
-        if (startAndSelect && !startSelectComboFired) {
-            startSelectComboFired = true
-            clearAllPressed()
-            onTogglePauseMenu()
-            return true
-        } else if (!startAndSelect) {
-            startSelectComboFired = false
         }
 
         onPlayerMaskChanged(

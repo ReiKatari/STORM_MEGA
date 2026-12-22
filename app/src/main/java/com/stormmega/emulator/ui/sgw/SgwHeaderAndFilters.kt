@@ -324,8 +324,6 @@ internal fun SgwSearchAndFilterSection(
 
     // Platform & Section Dropdown with bespoke ic_plat_*.png icons on the LEFT + live count badge
     val allLabel = stringResource(R.string.sgw_filter_all)
-    val translationsLabel = stringResource(R.string.sgw_tab_translations)
-    val updatesLabel = stringResource(R.string.sgw_tab_updates, snapshot.updates.size)
     val tabOptions = buildList {
         add(
             StormDropdownOption(
@@ -349,22 +347,6 @@ internal fun SgwSearchAndFilterSection(
                 )
             }
         }
-        add(
-            StormDropdownOption(
-                value = SgwStoreTab.TRANSLATIONS,
-                label = translationsLabel,
-                iconRes = SgwPlatformIcons.iconResForTab(SgwStoreTab.TRANSLATIONS),
-                count = snapshot.translations.size,
-            ),
-        )
-        add(
-            StormDropdownOption(
-                value = SgwStoreTab.UPDATES,
-                label = updatesLabel,
-                vectorIcon = Icons.Filled.SystemUpdateAlt,
-                count = snapshot.updates.size,
-            ),
-        )
     }
 
     val otherTeams = remember(snapshot) {
@@ -401,7 +383,7 @@ internal fun SgwSearchAndFilterSection(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         StormIconDropdown(
-            selected = selectedTab,
+            selected = if (selectedTab == SgwStoreTab.TRANSLATIONS || selectedTab == SgwStoreTab.UPDATES) SgwStoreTab.ALL else selectedTab,
             options = tabOptions,
             onSelect = onSelectTab,
             compact = true,
