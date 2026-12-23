@@ -254,7 +254,7 @@ public class EmulationPauseOverlay : Border
         bool hc = StormMegaUiState.Instance.Emulator.IsHardcoreMode;
         _bottomRewindBtn.IsEnabled = !hc;
         _bottomRewindBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_bottomRewindBtn, hc ? MegaLoc.T("CoreRewindHardcoreBlocked") : null);
+        StormTooltipHelper.SetTip(_bottomRewindBtn, hc ? MegaLoc.T("CoreRewindHardcoreBlocked") : MegaLoc.T("PauseBtnRewind"));
 
         _bodyPanel.Children.Clear();
         switch (_activeTab)
@@ -359,7 +359,7 @@ public class EmulationPauseOverlay : Border
             {
                 loadBtn.IsEnabled = false;
                 loadBtn.Opacity = 0.42;
-                ToolTip.SetTip(loadBtn, MegaLoc.T("CoreLoadHardcoreBlocked"));
+                StormTooltipHelper.SetTip(loadBtn, MegaLoc.T("CoreLoadHardcoreBlocked"));
             }
             btns.Children.Add(loadBtn);
             row.Children.Add(btns);
@@ -509,7 +509,7 @@ public class EmulationPauseOverlay : Border
         {
             ocSlider.IsEnabled = false;
             ocSlider.Opacity = 0.45;
-            ToolTip.SetTip(ocSlider, MegaLoc.T("CoreHardcoreActivated"));
+            StormTooltipHelper.SetTip(ocSlider, MegaLoc.T("CoreHardcoreActivated"));
         }
         _bodyPanel.Children.Add(ocSlider);
         _bodyPanel.Children.Add(CreateCombo(MegaLoc.T("SetFrameSkipLabel"),
@@ -961,7 +961,7 @@ public class EmulationPauseOverlay : Border
         {
             patchPill.IsEnabled = false;
             patchPill.Opacity = 0.42;
-            ToolTip.SetTip(patchPill, MegaLoc.T("CorePatchHardcoreBlocked"));
+            StormTooltipHelper.SetTip(patchPill, MegaLoc.T("CorePatchHardcoreBlocked"));
         }
         row.Children.Add(patchPill);
 
@@ -976,7 +976,7 @@ public class EmulationPauseOverlay : Border
         {
             cheatPill.IsEnabled = false;
             cheatPill.Opacity = 0.42;
-            ToolTip.SetTip(cheatPill, MegaLoc.T("CheatsHardcoreLocked"));
+            StormTooltipHelper.SetTip(cheatPill, MegaLoc.T("CheatsHardcoreLocked"));
         }
         row.Children.Add(cheatPill);
         _bodyPanel.Children.Add(row);
@@ -1318,7 +1318,7 @@ public class EmulationPauseOverlay : Border
         }
     }
 
-    private static Border CreateMiniBtn(string text, Color accent, Action onClick)
+    private static Border CreateMiniBtn(string text, Color accent, Action onClick, string? tooltip = null)
     {
         var b = new Border
         {
@@ -1331,6 +1331,7 @@ public class EmulationPauseOverlay : Border
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center }
         };
+        StormTooltipHelper.SetTip(b, string.IsNullOrWhiteSpace(tooltip) ? text : tooltip);
         b.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -1339,7 +1340,7 @@ public class EmulationPauseOverlay : Border
         return b;
     }
 
-    private static Border CreateActionPill(string text, Color accent, Action onClick)
+    private static Border CreateActionPill(string text, Color accent, Action onClick, string? tooltip = null)
     {
         var b = new Border
         {
@@ -1352,6 +1353,7 @@ public class EmulationPauseOverlay : Border
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center }
         };
+        StormTooltipHelper.SetTip(b, string.IsNullOrWhiteSpace(tooltip) ? text : tooltip);
         b.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -1360,11 +1362,14 @@ public class EmulationPauseOverlay : Border
         return b;
     }
 
-    private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged)
+    private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,230"), Margin = new Thickness(0, 2) };
         g.Children.Add(new TextBlock { Text = label, FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, VerticalAlignment = VerticalAlignment.Center });
         var combo = new ComboBox { ItemsSource = options, SelectedIndex = Math.Clamp(selectedIdx, 0, Math.Max(0, options.Length - 1)), HorizontalAlignment = HorizontalAlignment.Stretch };
+        string tip = string.IsNullOrWhiteSpace(tooltip) ? label.TrimEnd(':') : tooltip;
+        StormTooltipHelper.SetTip(g, tip);
+        StormTooltipHelper.SetTip(combo, tip);
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedIndex >= 0) onChanged(combo.SelectedIndex);
@@ -1374,13 +1379,16 @@ public class EmulationPauseOverlay : Border
         return g;
     }
 
-    private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null)
+    private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null, string? tooltip = null)
     {
         double init = quantize != null ? quantize(val) : val;
         var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(0, 2) };
         var lbl = new TextBlock { Text = $"{label} {init:0.##} {unit}", FontSize = 11, Foreground = StormThemeBrushes.BodyText };
         g.Children.Add(lbl);
         var sld = new AuroraVolumetricSlider { Minimum = min, Maximum = max, Value = Math.Clamp(init, min, max), Height = 22 };
+        string tip = string.IsNullOrWhiteSpace(tooltip) ? label.TrimEnd(':') : tooltip;
+        StormTooltipHelper.SetTip(g, tip);
+        StormTooltipHelper.SetTip(sld, tip);
         sld.ValueChanged += (_, v) =>
         {
             double qv = quantize != null ? quantize(v) : v;

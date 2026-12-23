@@ -203,11 +203,12 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 14,
+    val layoutVersion: Int = 15,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "mega_drive_model1",
     val customAccentColorHex: String = "",
     val stickStyle: String = "classic",
+    val dpadStyle: String = "sculpted",
     val hotkeyStyle: String = "circle",
     val buttonIconOverrides: Map<String, String> = emptyMap(),
     val uiThemeKey: String = "",
@@ -240,7 +241,7 @@ data class SystemOverlayProfile(
     val swapDpadAndStick: Boolean = false,
     val showRightStick: Boolean = false,
     val rightStickMapping: String = RightStickMapping.AB_LR.key,
-    val showTurboButtons: Boolean = false,
+    val showTurboButtons: Boolean = true,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.28f, widthFraction = 0.94f, heightFraction = 0.40f, aspectMode = 0, rotationDeg = 0,
     ),
@@ -250,6 +251,12 @@ data class SystemOverlayProfile(
     val portraitControls: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(),
     val landscapeControls: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),
 ) {
+    fun effectiveDpadStyle(): String = when (dpadStyle.trim().lowercase()) {
+        "classic" -> "classic"
+        "disc" -> "disc"
+        else -> "sculpted"
+    }
+
     fun effectiveLeftControlMode(): Int = when {
         leftControlMode in 0..2 -> leftControlMode
         useAnalogStick -> 1

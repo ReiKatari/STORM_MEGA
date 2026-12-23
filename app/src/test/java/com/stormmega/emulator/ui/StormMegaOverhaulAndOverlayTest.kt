@@ -89,7 +89,7 @@ class StormMegaOverhaulAndOverlayTest {
                         )
 
                         val gameRect = rects.playfield.gameRect
-                        val active = collectActiveControlBoxes(rects, includeHotkeys = true, includeTurbo = false)
+                        val active = collectActiveControlBoxes(rects, includeHotkeys = true, includeTurbo = true)
                         assertTrue("Expected controls for $system", active.isNotEmpty())
 
                         for (i in active.indices) {

@@ -51,6 +51,7 @@ import com.stormmega.emulator.model.ConsoleSystem
 import com.stormmega.emulator.model.RomEntry
 import com.stormmega.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormmega.emulator.ui.common.StormDsCompactConfirmDialog
+import com.stormmega.emulator.ui.common.StormHintTrigger
 import com.stormmega.emulator.ui.common.StormModalBackBarLandscapeReservedHeight
 import com.stormmega.emulator.ui.common.StormModalBackBarReservedHeight
 import com.stormmega.emulator.ui.common.UnifiedBackButton
@@ -371,6 +372,18 @@ fun PauseMenuOverlay(
                 contentAlignment = Alignment.Center,
             ) {
                 UnifiedBackButton(onClick = onResume)
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .stormHorizontalSafePadding()
+                    .padding(end = 16.dp, bottom = if (isLandscape) 8.dp else StormBackButtonBottomPadding + 6.dp),
+            ) {
+                StormHintTrigger(
+                    title = stringResource(R.string.pause_customize),
+                    message = stringResource(R.string.general_extended_pause_sub),
+                    tint = colors.text2,
+                )
             }
         }
     }

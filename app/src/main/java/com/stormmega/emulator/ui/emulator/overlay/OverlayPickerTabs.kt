@@ -60,7 +60,7 @@ internal fun OverlayControlsAndThemeTab(
     val colors = watermelon
     val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
     val curLeftMode = profile.effectiveLeftControlMode(system)
-    val curDpadStyle = OverlayCustomizationKit.resolveDpadStyle(profile.stickStyle)
+    val curDpadStyle = profile.effectiveDpadStyle()
 
     // 1. Left Control Mode (Arcade: 8-Way Lever <-> Floating Stick; Console: D-Pad / Stick / Floating)
     Text(
@@ -145,7 +145,7 @@ internal fun OverlayControlsAndThemeTab(
                         .border(1.dp, if (sel) colors.green else colors.line, shape)
                         .stormTvFocusRing(src, shape = shape)
                         .clickable(interactionSource = src, indication = null) {
-                            onUpdate { it.copy(stickStyle = opt.key) }
+                            onUpdate { it.copy(dpadStyle = opt.key) }
                         }
                         .padding(horizontal = 8.dp, vertical = 8.dp),
                 ) {

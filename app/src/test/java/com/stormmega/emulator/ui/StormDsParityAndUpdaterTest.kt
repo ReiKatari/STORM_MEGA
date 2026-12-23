@@ -177,11 +177,11 @@ class StormDsParityAndUpdaterTest {
         assertTrue(phys.contains(PhysicalAction.TURBO_X))
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 157"))
-        assertTrue(gradle.contains("versionName = \"1.4.17\""))
+        assertTrue(gradle.contains("versionCode = 158"))
+        assertTrue(gradle.contains("versionName = \"1.4.18\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_mega_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_MEGA_VERSION_STRING \"1.4.17\""))
+        assertTrue(coreHeader.contains("#define STORM_MEGA_VERSION_STRING \"1.4.18\""))
         assertTrue(coreHeader.contains("STORM_CORE_BRAND_NAME"))
 
         val syncKt = File(repoRoot, "app/src/main/java/com/stormmega/emulator/ui/emulator/EmulatorCoreConfigSync.kt").readText(Charsets.UTF_8)

@@ -68,13 +68,21 @@ public static class MegaBezelRenderer
         _ => "",
     };
 
-    private static BezelCutoutSpec GetCutoutSpec(SystemBezelTheme theme)
+    private static BezelCutoutSpec GetCutoutSpec(StormPlatform platform, SystemBezelTheme theme)
     {
         string key = StyleKeyFor(theme);
         var map = s_manifestCache ??= LoadManifest();
-        if (!string.IsNullOrEmpty(key) && map.TryGetValue(key, out var spec))
+        if (!string.IsNullOrEmpty(key))
         {
-            return spec;
+            string platScopedKey = $"{PlatformKeyFor(platform)}__{key}";
+            if (map.TryGetValue(platScopedKey, out var platSpec))
+            {
+                return platSpec;
+            }
+            if (map.TryGetValue(key, out var spec))
+            {
+                return spec;
+            }
         }
         bool narrower = theme is SystemBezelTheme.MuseumDark or SystemBezelTheme.SuperBorder;
         return narrower
@@ -236,7 +244,7 @@ public static class MegaBezelRenderer
             var studioBmp = LoadStudioWebp(platform, effective, h > w);
             if (studioBmp != null && studioBmp.Width > 0 && studioBmp.Height > 0)
             {
-                DrawStudioWebpFrame(canvas, studioBmp, w, h, screenRect, GetCutoutSpec(effective), dim);
+                DrawStudioWebpFrame(canvas, studioBmp, w, h, screenRect, GetCutoutSpec(platform, effective), dim);
             }
             else
             {
@@ -278,7 +286,7 @@ public static class MegaBezelRenderer
             CustomBezelPath = customPath,
             BezelDimmingPercent = 100,
         };
-        var cutout = GetCutoutSpec(theme);
+        var cutout = GetCutoutSpec(platform, theme);
         var vp = new Rect(
             width * cutout.Left,
             height * cutout.Top,

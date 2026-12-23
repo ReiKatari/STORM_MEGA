@@ -65,33 +65,35 @@ class StormMegaLayoutAndSkinsTest {
                 val isLand = w > h
                 val profile = SystemOverlayProfile()
                 val controls = if (isLand) OrientationControlsLayout.defaultLandscape(sys) else OrientationControlsLayout.defaultPortrait(sys)
-                val patchedProfile = profile.copy(
-                    portraitControls = if (!isLand) controls else profile.portraitControls,
-                    landscapeControls = if (isLand) controls else profile.landscapeControls,
-                    showTurboButtons = false,
-                )
-                val r = computeOverlayControlRects(
-                    width = w,
-                    height = h,
-                    system = sys,
-                    profile = patchedProfile,
-                    safeLeftPx = if (isLand) 72f else 0f,
-                    safeTopPx = if (isLand) 24f else 96f,
-                    safeRightPx = if (isLand) 24f else 0f,
-                    safeBottomPx = 48f,
-                )
+                listOf(false, true).forEach { turboEnabled ->
+                    val patchedProfile = profile.copy(
+                        portraitControls = if (!isLand) controls else profile.portraitControls,
+                        landscapeControls = if (isLand) controls else profile.landscapeControls,
+                        showTurboButtons = turboEnabled,
+                    )
+                    val r = computeOverlayControlRects(
+                        width = w,
+                        height = h,
+                        system = sys,
+                        profile = patchedProfile,
+                        safeLeftPx = if (isLand) 72f else 0f,
+                        safeTopPx = if (isLand) 24f else 96f,
+                        safeRightPx = if (isLand) 24f else 0f,
+                        safeBottomPx = 48f,
+                    )
 
-                val active = collectActiveControlBoxes(r, includeHotkeys = true, includeTurbo = false)
-                for (i in active.indices) {
-                    val (nameA, rectA) = active[i]
-                    assertTrue("$sys (${w}x${h}) $nameA left/top clipped: $rectA", rectA.left >= 0f && rectA.top >= 0f)
-                    assertTrue("$sys (${w}x${h}) $nameA right/bottom clipped: $rectA", rectA.right <= w + 1f && rectA.bottom <= h + 1f)
-                    for (j in i + 1 until active.size) {
-                        val (nameB, rectB) = active[j]
-                        assertFalse(
-                            "Overlap on $sys (${w}x${h}) between $nameA=$rectA and $nameB=$rectB",
-                            rectsOverlap(rectA, rectB),
-                        )
+                    val active = collectActiveControlBoxes(r, includeHotkeys = true, includeTurbo = turboEnabled)
+                    for (i in active.indices) {
+                        val (nameA, rectA) = active[i]
+                        assertTrue("$sys (${w}x${h}, turbo=$turboEnabled) $nameA left/top clipped: $rectA", rectA.left >= 0f && rectA.top >= 0f)
+                        assertTrue("$sys (${w}x${h}, turbo=$turboEnabled) $nameA right/bottom clipped: $rectA", rectA.right <= w + 1f && rectA.bottom <= h + 1f)
+                        for (j in i + 1 until active.size) {
+                            val (nameB, rectB) = active[j]
+                            assertFalse(
+                                "Overlap on $sys (${w}x${h}, turbo=$turboEnabled) between $nameA=$rectA and $nameB=$rectB",
+                                rectsOverlap(rectA, rectB),
+                            )
+                        }
                     }
                 }
             }

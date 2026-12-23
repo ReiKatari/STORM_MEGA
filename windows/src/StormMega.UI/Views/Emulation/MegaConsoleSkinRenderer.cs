@@ -253,10 +253,12 @@ public static class MegaConsoleSkinRenderer
         int nativeW,
         int nativeH,
         StormPlatform platform,
-        MegaAppSettings settings)
+        MegaAppSettings settings,
+        MegaScaleMode? scaleModeOverride = null)
     {
         var overlay = settings.GetOverlayProfileForPlatform(platform);
         var custom = overlay.ScreenRect;
+        var scaleMode = scaleModeOverride ?? settings.ScaleMode;
         bool rotated = custom != null && (custom.RotationDeg == 90 || custom.RotationDeg == 270);
         double srcW = Math.Max(1, rotated ? nativeH : nativeW);
         double srcH = Math.Max(1, rotated ? nativeW : nativeH);
@@ -269,11 +271,11 @@ public static class MegaConsoleSkinRenderer
             double boxW = Math.Max(80, width * Math.Clamp(custom.WidthFraction, 0.25f, 1.0f));
             double boxH = Math.Max(64, height * Math.Clamp(custom.HeightFraction, 0.20f, 1.0f));
             double cDrawW, cDrawH;
-            if (settings.ScaleMode == MegaScaleMode.StretchFill)
+            if (scaleMode == MegaScaleMode.StretchFill)
             {
                 cDrawW = boxW; cDrawH = boxH;
             }
-            else if (settings.ScaleMode == MegaScaleMode.IntegerPixelPerfect)
+            else if (scaleMode == MegaScaleMode.IntegerPixelPerfect)
             {
                 int k = Math.Max(1, (int)Math.Floor(Math.Min(boxW / srcW, boxH / srcH)));
                 cDrawW = Math.Min(boxW, srcW * k);
@@ -328,11 +330,11 @@ public static class MegaConsoleSkinRenderer
         double availH = Math.Max(64, height - padTop - padBottom);
 
         double drawW, drawH;
-        if (settings.ScaleMode == MegaScaleMode.StretchFill && none)
+        if (scaleMode == MegaScaleMode.StretchFill && none)
         {
             drawW = availW; drawH = availH;
         }
-        else if (settings.ScaleMode == MegaScaleMode.IntegerPixelPerfect)
+        else if (scaleMode == MegaScaleMode.IntegerPixelPerfect)
         {
             int k = Math.Max(1, (int)Math.Floor(Math.Min(availW / srcW, availH / srcH)));
             drawW = Math.Min(availW, srcW * k);

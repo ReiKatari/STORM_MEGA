@@ -84,9 +84,11 @@ internal fun computeLandscapeOverlayRects(
         botPillY - pillH * 0.5f - 8f * d
     }
 
+    val turboR = minOf(metrics.turboR, rwW * 0.14f, hkR * 0.95f)
     val ctrlTopY = hkBottomY + 2f * d
+    val rightCtrlTopY = ctrlTopY + (if (profile.showTurboButtons) (turboR * 2.15f + gapPx) else 0f)
     val leftAvailH = (leftBottomLimit - ctrlTopY).coerceAtLeast(70f * d)
-    val rightAvailH = (rightBottomLimit - ctrlTopY).coerceAtLeast(70f * d)
+    val rightAvailH = (rightBottomLimit - rightCtrlTopY).coerceAtLeast(70f * d)
 
     // Left Wing: D-Pad / Arcade Lever (enlarged default, strictly clamped inside left wing & below hotkeys)
     val dpadR = minOf(
@@ -124,14 +126,14 @@ internal fun computeLandscapeOverlayRects(
             val slopeY = (r * 0.34f).coerceAtMost(rightAvailH * 0.11f)
             val rowDy = r + ur + gapPx * 1.25f
             val lowBaseY = (rightBottomLimit - r - 2f * d)
-                .coerceAtLeast(ctrlTopY + ur + rowDy + slopeY * 1.7f)
+                .coerceAtLeast(rightCtrlTopY + ur + rowDy + slopeY * 1.7f)
 
             btnACenter = Offset(rwMidX - stepX, lowBaseY)
             btnBCenter = Offset(rwMidX, lowBaseY - slopeY)
             btnCCenter = Offset(rwMidX + stepX, lowBaseY - slopeY * 1.7f)
-            btnXCenter = Offset(btnACenter.x, (btnACenter.y - rowDy).coerceAtLeast(ctrlTopY + ur))
-            btnYCenter = Offset(btnBCenter.x, (btnBCenter.y - rowDy).coerceAtLeast(ctrlTopY + ur))
-            btnZCenter = Offset(btnCCenter.x, (btnCCenter.y - rowDy).coerceAtLeast(ctrlTopY + ur))
+            btnXCenter = Offset(btnACenter.x, (btnACenter.y - rowDy).coerceAtLeast(rightCtrlTopY + ur))
+            btnYCenter = Offset(btnBCenter.x, (btnBCenter.y - rowDy).coerceAtLeast(rightCtrlTopY + ur))
+            btnZCenter = Offset(btnCCenter.x, (btnCCenter.y - rowDy).coerceAtLeast(rightCtrlTopY + ur))
         }
         SegaFaceLayoutKind.THREE_BTN_ARC -> {
             val maxRByW = (rwW - 2f * gapPx) / 6.25f
@@ -141,7 +143,7 @@ internal fun computeLandscapeOverlayRects(
 
             val stepX = (2f * r + gapPx).coerceAtMost((rwW - 2f * r) * 0.5f)
             val slopeY = (r * 0.40f).coerceAtMost(rightAvailH * 0.14f)
-            val lowBaseY = (rightBottomLimit - r - 4f * d).coerceAtLeast(ctrlTopY + r + slopeY * 1.8f)
+            val lowBaseY = (rightBottomLimit - r - 4f * d).coerceAtLeast(rightCtrlTopY + r + slopeY * 1.8f)
 
             btnACenter = Offset(rwMidX - stepX, lowBaseY)
             btnBCenter = Offset(rwMidX, lowBaseY - slopeY)
@@ -158,10 +160,10 @@ internal fun computeLandscapeOverlayRects(
 
             val spanX = (r * 2.15f + gapPx).coerceAtMost(rwW - 2f * r)
             val liftY = (r * 0.72f).coerceAtMost(rightAvailH * 0.28f)
-            val baseY = (rightBottomLimit - r - 6f * d).coerceAtLeast(ctrlTopY + r + liftY)
+            val baseY = (rightBottomLimit - r - 6f * d).coerceAtLeast(rightCtrlTopY + r + liftY)
 
             btnACenter = Offset(rwMidX - spanX * 0.5f, baseY)
-            btnBCenter = Offset(rwMidX + spanX * 0.5f, (baseY - liftY).coerceAtLeast(ctrlTopY + r))
+            btnBCenter = Offset(rwMidX + spanX * 0.5f, (baseY - liftY).coerceAtLeast(rightCtrlTopY + r))
             btnCCenter = btnBCenter
             btnXCenter = btnACenter
             btnYCenter = btnBCenter
@@ -174,7 +176,7 @@ internal fun computeLandscapeOverlayRects(
             btnAR = r; btnBR = r; btnCR = r; upperR = r * 0.80f
 
             val spanX = (r * 2.18f + gapPx).coerceAtMost(rwW - 2f * r)
-            val baseY = (rightBottomLimit - r - 8f * d).coerceAtLeast(ctrlTopY + r)
+            val baseY = (rightBottomLimit - r - 8f * d).coerceAtLeast(rightCtrlTopY + r)
 
             btnACenter = Offset(rwMidX - spanX * 0.5f, baseY)
             btnBCenter = Offset(rwMidX + spanX * 0.5f, baseY)
@@ -191,7 +193,7 @@ internal fun computeLandscapeOverlayRects(
             btnBR = r * 0.86f
             btnCR = r; upperR = r * 0.80f
 
-            val baseY = (rightBottomLimit - btnAR - 6f * d).coerceAtLeast(ctrlTopY + btnAR)
+            val baseY = (rightBottomLimit - btnAR - 6f * d).coerceAtLeast(rightCtrlTopY + btnAR)
             btnACenter = Offset((rwMidX + btnBR * 0.72f).coerceAtMost(rwUsableR - btnAR), baseY)
             btnBCenter = Offset((btnACenter.x - btnAR - btnBR - gapPx * 1.3f).coerceAtLeast(rwUsableL + btnBR), baseY)
             btnCCenter = btnBCenter
@@ -268,10 +270,9 @@ internal fun computeLandscapeOverlayRects(
     val effPagePrevW = if (spec.isPicoOrBeena && padTvW > 0f) padTvW else pillW
 
     // Optional Turbo A/B neatly tucked between hotkeys and face buttons in right wing
-    val turboR = minOf(metrics.turboR, rwW * 0.14f, hkR * 0.95f)
-    val turboY = (hkBottomY + turboR + 2f * d).coerceAtMost(btnYCenter.y - upperR - turboR - gapPx)
-    val turboACenter = Offset(rwMidX - turboR * 1.35f, turboY.coerceAtLeast(ctrlTopY + turboR))
-    val turboBCenter = Offset(rwMidX + turboR * 1.35f, turboY.coerceAtLeast(ctrlTopY + turboR))
+    val turboY = ctrlTopY + turboR
+    val turboACenter = Offset(rwMidX - turboR * 1.35f, turboY)
+    val turboBCenter = Offset(rwMidX + turboR * 1.35f, turboY)
 
     // Optional Right Stick in right wing lower-left corner
     val rsR = minOf(metrics.rightStickR, rwW * 0.24f)

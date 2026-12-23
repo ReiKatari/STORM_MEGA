@@ -11,6 +11,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -47,10 +49,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.stormmega.emulator.ui.common.stormTvFocusRing
 
 enum class DockHotkeyId {
     MENU,
@@ -106,6 +111,7 @@ internal fun StormDrawerIconButton(
     onLongPressRadialEnd: (() -> Unit)? = null,
 ) {
     val curOnClick by rememberUpdatedState(onClick)
+    val haptic = LocalHapticFeedback.current
     val curActive by rememberUpdatedState(active)
     val curRewindHold by rememberUpdatedState(onRewindHoldChanged)
     val curRwRadialStart by rememberUpdatedState(onRewindRadialStart)
@@ -173,12 +179,17 @@ internal fun StormDrawerIconButton(
     }
 
     val gestureMod = when {
-        isFastForwardTrigger -> Modifier.speedHotkeyPointerGestures(
+        isFastForwardTrigger -> Modifier
+            .focusable(interactionSource = clickInteraction)
+            .speedHotkeyPointerGestures(
             enabled = true,
             isActiveProvider = { curActive },
             anchorCenterProvider = { boundsInRoot.center },
             boundsTopLeftProvider = { boundsInRoot.topLeft },
-            onPressedChanged = { pressedLocally = it },
+            onPressedChanged = {
+                if (it && !pressedLocally) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                pressedLocally = it
+            },
             onSetActive = { next ->
                 val handler = curFfPress
                 if (handler != null) {
@@ -192,12 +203,17 @@ internal fun StormDrawerIconButton(
             onRadialEnd = { curRadialEnd?.invoke() },
         )
 
-        isRewindHold -> Modifier.speedHotkeyPointerGestures(
+        isRewindHold -> Modifier
+            .focusable(interactionSource = clickInteraction)
+            .speedHotkeyPointerGestures(
             enabled = true,
             isActiveProvider = { curActive },
             anchorCenterProvider = { boundsInRoot.center },
             boundsTopLeftProvider = { boundsInRoot.topLeft },
-            onPressedChanged = { pressedLocally = it },
+            onPressedChanged = {
+                if (it && !pressedLocally) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                pressedLocally = it
+            },
             onSetActive = { next -> curRewindHold?.invoke(next) },
             onOpenRadial = { anchor -> curRwRadialStart?.invoke(anchor) },
             onRadialMove = { pt -> curRwRadialMove?.invoke(pt) },
@@ -207,7 +223,10 @@ internal fun StormDrawerIconButton(
         else -> Modifier.clickable(
             interactionSource = clickInteraction,
             indication = null,
-            onClick = { curOnClick() },
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                curOnClick()
+            },
         )
     }
 
@@ -241,6 +260,8 @@ internal fun StormDrawerIconButton(
             .clip(shape)
             .background(bgColor)
             .border(width = if (active) 1.6.dp else 1.0.dp, color = borderColor, shape = shape)
+            .hoverable(clickInteraction)
+            .stormTvFocusRing(clickInteraction, shape = shape)
             .then(gestureMod),
     ) {
         Icon(

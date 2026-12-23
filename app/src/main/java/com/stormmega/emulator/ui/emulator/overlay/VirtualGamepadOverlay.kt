@@ -15,17 +15,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.stormmega.emulator.model.ConsoleSystem
+import com.stormmega.emulator.model.OverlayLayoutPreset
 import com.stormmega.emulator.model.SystemOverlayProfile
 import com.stormmega.emulator.ui.emulator.skin.BezelCutoutSpec
 import com.stormmega.emulator.ui.emulator.skin.MegaSkinId
+import com.stormmega.emulator.ui.emulator.skin.Skin3DRepository
+import com.stormmega.emulator.ui.emulator.skin.Skin3DTouchAlignmentMapper
 import ru.stormgames.mega.NativeCore
 import kotlin.math.roundToInt
 
@@ -75,6 +80,7 @@ fun VirtualGamepadOverlay(
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
+    val context = LocalContext.current
     val density = LocalDensity.current
     val baseStyle = remember(profile.buttonStyle, system) { ButtonThemeManager.resolve(profile.buttonStyle, system) }
     val style = remember(baseStyle, profile.customAccentColorHex) {
@@ -102,7 +108,7 @@ fun VirtualGamepadOverlay(
         val fullW = constraints.maxWidth.coerceAtLeast(64).toFloat()
         val fullH = constraints.maxHeight.coerceAtLeast(64).toFloat()
 
-        val rects = remember(
+        val rawRects = remember(
             fullW, fullH, system, profile, sixButtonPad, skinId, aspectMode, bezelCutout,
             safeLeftPx, safeTopPx, safeRightPx, safeBottomPx, density.density, useLeftHanded,
         ) {
@@ -120,6 +126,25 @@ fun VirtualGamepadOverlay(
                 skinId = skinId,
                 aspectMode = aspectMode,
                 bezelCutout = bezelCutout,
+                useLeftHanded = useLeftHanded,
+            )
+        }
+        val rects = remember(
+            rawRects, context, skinId, system, profile.layoutPreset,
+            fullW, fullH, safeLeftPx, safeTopPx, safeRightPx, safeBottomPx, useLeftHanded,
+        ) {
+            alignMegaRectsWithSkin3D(
+                context = context,
+                rects = rawRects,
+                system = system,
+                skinId = skinId,
+                layoutPreset = profile.layoutPreset,
+                containerW = fullW,
+                containerH = fullH,
+                safeLeftPx = safeLeftPx,
+                safeTopPx = safeTopPx,
+                safeRightPx = safeRightPx,
+                safeBottomPx = safeBottomPx,
                 useLeftHanded = useLeftHanded,
             )
         }
@@ -167,7 +192,7 @@ fun VirtualGamepadOverlay(
                                 pressedMask = touchSnap.pressedMask,
                                 style = style,
                                 alpha = alpha,
-                                dpadStyleKey = profile.stickStyle,
+                                dpadStyleKey = profile.effectiveDpadStyle(),
                                 leftControlStyle = SegaLeftControlStyle.PICO_COLOR_ARROWS,
                             )
                         }
@@ -199,7 +224,7 @@ fun VirtualGamepadOverlay(
                                 pressedMask = touchSnap.pressedMask,
                                 style = style,
                                 alpha = alpha,
-                                dpadStyleKey = profile.stickStyle,
+                                dpadStyleKey = profile.effectiveDpadStyle(),
                                 leftControlStyle = spec.leftStyle,
                             )
                         }
@@ -541,3 +566,59 @@ private data class Quad(
     val topColor: Color,
     val bottomColor: Color,
 )
+
+private fun alignMegaRectsWithSkin3D(
+    context: android.content.Context,
+    rects: OverlayControlRects,
+    system: ConsoleSystem,
+    skinId: MegaSkinId,
+    layoutPreset: String,
+    containerW: Float,
+    containerH: Float,
+    safeLeftPx: Float,
+    safeTopPx: Float,
+    safeRightPx: Float,
+    safeBottomPx: Float,
+    useLeftHanded: Boolean,
+): OverlayControlRects {
+    if (skinId == MegaSkinId.NONE) return rects
+    if (OverlayLayoutPreset.fromKey(layoutPreset) == OverlayLayoutPreset.CUSTOM) return rects
+    if (rects.spec.isPicoOrBeena || rects.spec.isArcade) return rects
+
+    val isLandscape = containerW > containerH
+    val platKey = (skinId.system ?: system).name.lowercase()
+    val styleKey = Skin3DRepository.resolveStyleKey(skinId)
+    val regions = Skin3DTouchAlignmentMapper.resolveComposeRegions(
+        context = context,
+        skinAssetPathOrId = "${platKey}__${styleKey}",
+        isLandscape = isLandscape,
+        containerWidth = containerW,
+        containerHeight = containerH,
+    )
+    if (regions.isEmpty()) return rects
+
+    val dockRect = rects.playfield.dockBarRect
+    val minYFloor = if (!isLandscape && !dockRect.isEmpty) maxOf(safeTopPx, dockRect.bottom + 4f) else safeTopPx
+    fun alignedCenter(key: String, halfW: Float, halfH: Float, fallback: Offset): Offset {
+        val reg = regions[key] ?: return fallback
+        val cxRaw = if (useLeftHanded) (containerW - reg.center.x) else reg.center.x
+        val minX = safeLeftPx + halfW + 2f
+        val maxX = (containerW - safeRightPx - halfW - 2f).coerceAtLeast(minX)
+        val minY = minYFloor + halfH + 2f
+        val maxY = (containerH - safeBottomPx - halfH - 2f).coerceAtLeast(minY)
+        return Offset(cxRaw.coerceIn(minX, maxX), reg.center.y.coerceIn(minY, maxY))
+    }
+
+    val spec = rects.spec
+    return rects.copy(
+        dpadCenter = alignedCenter("dpad", rects.dpadRadius, rects.dpadRadius, rects.dpadCenter),
+        btnACenter = alignedCenter("a", rects.btnARadius, rects.btnARadius, rects.btnACenter),
+        btnBCenter = alignedCenter("b", rects.btnBRadius, rects.btnBRadius, rects.btnBCenter),
+        btnCCenter = if (spec.hasCButton) alignedCenter("c", rects.btnCRadius, rects.btnCRadius, rects.btnCCenter) else rects.btnCCenter,
+        btnXCenter = if (spec.hasXyzButtons) alignedCenter("x", rects.btnXRadius, rects.btnXRadius, rects.btnXCenter) else rects.btnXCenter,
+        btnYCenter = if (spec.hasXyzButtons) alignedCenter("y", rects.btnYRadius, rects.btnYRadius, rects.btnYCenter) else rects.btnYCenter,
+        btnZCenter = if (spec.hasXyzButtons) alignedCenter("z", rects.btnZRadius, rects.btnZRadius, rects.btnZCenter) else rects.btnZCenter,
+        selectCenter = if (spec.hasModeButton) alignedCenter("mode", rects.selectW * 0.5f, rects.selectH * 0.5f, rects.selectCenter) else rects.selectCenter,
+        startCenter = alignedCenter("start", rects.startW * 0.5f, rects.startH * 0.5f, rects.startCenter),
+    )
+}

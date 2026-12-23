@@ -1,6 +1,7 @@
 package com.stormmega.emulator.ui.emulator.overlay
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -11,6 +12,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import ru.stormgames.mega.NativeCore
+import kotlin.math.atan2
+import kotlin.math.hypot
 
 /**
  * Builds a single seamless unified cross Path with rounded outer arm tips and smooth
@@ -31,197 +34,202 @@ internal fun buildUnifiedCrossPath(
     val rOut = outerCornerRadius.coerceIn(1f, minOf(hw * 0.85f, maxCorner).coerceAtLeast(1f))
     val rIn = innerFilletRadius.coerceIn(1f, (hl - hw - rOut).coerceAtLeast(1f))
 
-    val x0 = cx - hl
-    val x1 = cx - hw
-    val x2 = cx + hw
-    val x3 = cx + hl
-    val y0 = cy - hl
-    val y1 = cy - hw
-    val y2 = cy + hw
-    val y3 = cy + hl
+    val x0 = cx - hl; val x1 = cx - hw; val x2 = cx + hw; val x3 = cx + hl
+    val y0 = cy - hl; val y1 = cy - hw; val y2 = cy + hw; val y3 = cy + hl
 
     return Path().apply {
         moveTo(x1 + rOut, y0)
-        lineTo(x2 - rOut, y0)
-        quadraticTo(x2, y0, x2, y0 + rOut)
-        lineTo(x2, y1 - rIn)
-        quadraticTo(x2, y1, x2 + rIn, y1)
-        lineTo(x3 - rOut, y1)
-        quadraticTo(x3, y1, x3, y1 + rOut)
-        lineTo(x3, y2 - rOut)
-        quadraticTo(x3, y2, x3 - rOut, y2)
-        lineTo(x2 + rIn, y2)
-        quadraticTo(x2, y2, x2, y2 + rIn)
-        lineTo(x2, y3 - rOut)
-        quadraticTo(x2, y3, x2 - rOut, y3)
-        lineTo(x1 + rOut, y3)
-        quadraticTo(x1, y3, x1, y3 - rOut)
-        lineTo(x1, y2 + rIn)
-        quadraticTo(x1, y2, x1 - rIn, y2)
-        lineTo(x0 + rOut, y2)
-        quadraticTo(x0, y2, x0, y2 - rOut)
-        lineTo(x0, y1 + rOut)
-        quadraticTo(x0, y1, x0 + rOut, y1)
-        lineTo(x1 - rIn, y1)
-        quadraticTo(x1, y1, x1, y1 - rIn)
-        lineTo(x1, y0 + rOut)
-        quadraticTo(x1, y0, x1 + rOut, y0)
+        lineTo(x2 - rOut, y0); quadraticTo(x2, y0, x2, y0 + rOut)
+        lineTo(x2, y1 - rIn); quadraticTo(x2, y1, x2 + rIn, y1)
+        lineTo(x3 - rOut, y1); quadraticTo(x3, y1, x3, y1 + rOut)
+        lineTo(x3, y2 - rOut); quadraticTo(x3, y2, x3 - rOut, y2)
+        lineTo(x2 + rIn, y2); quadraticTo(x2, y2, x2, y2 + rIn)
+        lineTo(x2, y3 - rOut); quadraticTo(x2, y3, x2 - rOut, y3)
+        lineTo(x1 + rOut, y3); quadraticTo(x1, y3, x1, y3 - rOut)
+        lineTo(x1, y2 + rIn); quadraticTo(x1, y2, x1 - rIn, y2)
+        lineTo(x0 + rOut, y2); quadraticTo(x0, y2, x0, y2 - rOut)
+        lineTo(x0, y1 + rOut); quadraticTo(x0, y1, x0 + rOut, y1)
+        lineTo(x1 - rIn, y1); quadraticTo(x1, y1, x1, y1 - rIn)
+        lineTo(x1, y0 + rOut); quadraticTo(x1, y0, x1 + rOut, y0)
         close()
     }
 }
 
-/**
- * Low-level 3D D-Pad and Pico 4-Color Directional Pad canvas painters.
- * Supports 3 authentic D-Pad styles ("sculpted", "classic", "disc") plus Sega circular-well
- * and Pico 4-color directional arrows.
- */
-internal fun DrawScope.drawSculptedCrossCap(
-    cx: Float,
-    cy: Float,
+private fun buildDirectionalWedgePath(
+    armCenter: Offset,
+    dirX: Float,
+    dirY: Float,
+    width: Float,
+    depth: Float,
+): Path {
+    val px = -dirY
+    val py = dirX
+    val tip = Offset(armCenter.x + dirX * depth * 0.72f, armCenter.y + dirY * depth * 0.72f)
+    val baseL = Offset(armCenter.x - dirX * depth * 0.48f + px * width * 0.5f, armCenter.y - dirY * depth * 0.48f + py * width * 0.5f)
+    val baseR = Offset(armCenter.x - dirX * depth * 0.48f - px * width * 0.5f, armCenter.y - dirY * depth * 0.48f - py * width * 0.5f)
+    return Path().apply {
+        moveTo(tip.x, tip.y)
+        lineTo(baseL.x, baseL.y)
+        lineTo(baseR.x, baseR.y)
+        close()
+    }
+}
+
+internal fun DrawScope.drawCircularWellSocket(
+    center: Offset,
     r: Float,
     style: MegaButtonStyle,
-    pressedMask: Int,
+    press: Float,
     alpha: Float,
-    circularWell: Boolean,
+) {
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color(0xD805070B).copy(alpha = 0.78f * alpha), Color(0xFF141923).copy(alpha = 0.55f * alpha)),
+            center = Offset(center.x, center.y + 1.5f),
+            radius = r * 1.02f,
+        ),
+        radius = r * 1.00f,
+        center = Offset(center.x, center.y + 1.5f),
+    )
+    drawCircle(
+        color = Color.Black.copy(alpha = 0.70f * alpha),
+        radius = r * 1.00f,
+        center = Offset(center.x, center.y + 1.5f),
+        style = Stroke(width = 2.2f),
+    )
+    drawCircle(
+        color = lerp(style.dpadBorder.copy(alpha = 0.40f), style.glow.copy(alpha = 0.72f), press * 0.50f).copy(alpha = 0.78f * alpha),
+        radius = r * 1.00f,
+        center = Offset(center.x, center.y + 1.5f),
+        style = Stroke(width = 1.5f),
+    )
+}
+
+internal fun DrawScope.drawCrossSocketHousing(
+    center: Offset,
+    armWidth: Float,
+    armLen: Float,
+    outerCornerR: Float,
+    innerFilletR: Float,
+    style: MegaButtonStyle,
+    press: Float,
+    alpha: Float,
+) {
+    val pad = (armWidth * 0.14f).coerceIn(4f, 11f)
+    val sockPath = buildUnifiedCrossPath(
+        cx = center.x,
+        cy = center.y + 1.5f,
+        armWidth = armWidth + pad * 2f,
+        armLen = armLen + pad * 2f,
+        outerCornerRadius = outerCornerR + pad * 0.35f,
+        innerFilletRadius = (innerFilletR - pad * 0.15f).coerceAtLeast(1.5f),
+    )
+    drawPath(sockPath, Color(0xD805070B).copy(alpha = 0.85f * alpha))
+    drawPath(sockPath, color = Color.Black.copy(alpha = 0.72f * alpha), style = Stroke(width = 2.4f))
+    drawPath(
+        path = sockPath,
+        color = lerp(style.dpadBorder.copy(alpha = 0.38f), style.glow.copy(alpha = 0.70f), press * 0.50f).copy(alpha = 0.85f * alpha),
+        style = Stroke(width = 1.5f),
+    )
+}
+
+internal fun DrawScope.drawSculptedCrossCap(
+    c: Offset,
+    outerPath: Path,
+    innerPath: Path,
+    armWidth: Float,
+    armLen: Float,
+    style: MegaButtonStyle,
+    upAnim: Float,
+    downAnim: Float,
+    leftAnim: Float,
+    rightAnim: Float,
+    tiltX: Float,
+    tiltY: Float,
+    press: Float,
+    strokeW: Float,
+    alpha: Float,
 ) {
     val a = alpha.coerceIn(0.18f, 1f)
-    val armW = r * 0.60f
-    val armLen = r * 0.90f
-    val armSpan = armLen * 2f
-    val outerCornerR = armW * 0.24f
-    val innerFilletR = armW * 0.20f
-
-    // Optional Sega 16-bit circular recessed well behind cross
-    if (circularWell) {
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color(0xFF0A0C12).copy(alpha = 0.65f * a), Color(0xFF1E2430).copy(alpha = 0.45f * a)),
-                center = Offset(cx, cy),
-                radius = r * 0.98f,
-            ),
-            radius = r * 0.96f,
-            center = Offset(cx, cy),
-        )
-        drawCircle(
-            color = style.dpadBorder.copy(alpha = 0.48f * a),
-            radius = r * 0.96f,
-            center = Offset(cx, cy),
-            style = Stroke(width = 1.6f),
-        )
-    }
-
-    // 5-step extruded 3D tactile skirt stack (single seamless unified cross per step)
-    val skirtSteps = 5
-    val skirtDepth = (r * 0.095f).coerceIn(3f, 8f)
-    for (s in skirtSteps downTo 1) {
-        val t = s / skirtSteps.toFloat()
-        val dy = skirtDepth * t
-        val skirtCol = lerp(style.dpadBgBottom, Color.Black, 0.35f + t * 0.35f).copy(alpha = 0.78f * a)
-        val skirtPath = buildUnifiedCrossPath(cx, cy + dy, armW, armSpan, outerCornerR, innerFilletR)
-        drawPath(path = skirtPath, color = skirtCol)
-    }
-
-    // Top satin sculpted cross surface (single seamless unified outer & inset bevel paths)
-    val outerPath = buildUnifiedCrossPath(cx, cy, armW, armSpan, outerCornerR, innerFilletR)
-    val inset = (r * 0.045f).coerceIn(2f, 5f)
-    val innerPath = buildUnifiedCrossPath(
-        cx = cx,
-        cy = cy,
-        armWidth = (armW - inset * 2f).coerceAtLeast(4f),
-        armLen = (armSpan - inset * 2f).coerceAtLeast(8f),
-        outerCornerRadius = outerCornerR * 0.85f,
-        innerFilletRadius = innerFilletR * 0.95f,
-    )
+    val halfArmL = armLen * 0.5f
+    val armDist = armLen * 0.33f
     val lightTop = lerp(style.dpadBgTop, Color.White, 0.14f).copy(alpha = 0.96f * a)
-    val darkBot = lerp(style.dpadBgBottom, Color.Black, 0.18f).copy(alpha = 0.96f * a)
+    val midCol = style.dpadBgTop.copy(alpha = 0.96f * a)
+    val darkBot = lerp(style.dpadBgBottom, Color.Black, 0.20f).copy(alpha = 0.96f * a)
+    val lx = (-tiltX).coerceIn(-1f, 1f)
+    val ly = (-1f - tiltY * 0.6f).coerceIn(-1.4f, 0.6f)
+
     clipPath(outerPath) {
         drawPath(
             path = outerPath,
-            brush = Brush.verticalGradient(
-                listOf(lightTop, style.dpadBgTop.copy(alpha = 0.96f * a), darkBot),
-                startY = cy - armLen,
-                endY = cy + armLen,
+            brush = Brush.linearGradient(
+                colors = listOf(lightTop, midCol, darkBot),
+                start = Offset(c.x + lx * halfArmL, c.y + ly * halfArmL),
+                end = Offset(c.x - lx * halfArmL, c.y - ly * halfArmL),
             ),
         )
+        if (press > 0.01f) {
+            val glowCenter = Offset(c.x + tiltX * halfArmL * 0.62f, c.y + tiltY * halfArmL * 0.62f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(style.glow.copy(alpha = 0.50f * press * a), Color.Transparent),
+                    center = glowCenter,
+                    radius = armLen * 0.50f,
+                ),
+                radius = armLen * 0.50f,
+                center = glowCenter,
+            )
+        }
     }
-    val satinTop = lerp(style.dpadBgTop, style.dpadBgBottom, 0.22f).copy(alpha = 0.96f * a)
-    val satinBot = lerp(style.dpadBgBottom, Color.Black, 0.10f).copy(alpha = 0.96f * a)
+
+    val satinTop = lerp(style.dpadBgTop, style.dpadBgBottom, 0.25f).copy(alpha = 0.96f * a)
+    val satinBot = lerp(style.dpadBgBottom, Color.Black, 0.12f).copy(alpha = 0.96f * a)
     clipPath(innerPath) {
         drawPath(
             path = innerPath,
-            brush = Brush.verticalGradient(
-                listOf(satinTop, satinBot),
-                startY = cy - armLen * 0.9f,
-                endY = cy + armLen * 0.9f,
+            brush = Brush.linearGradient(
+                colors = listOf(satinTop, satinBot),
+                start = Offset(c.x - tiltX * halfArmL * 0.4f, c.y - halfArmL * 0.85f - tiltY * 14f),
+                end = Offset(c.x + tiltX * halfArmL * 0.4f, c.y + halfArmL * 0.85f + tiltY * 14f),
             ),
         )
     }
-    drawPath(
-        path = innerPath,
-        color = Color.White.copy(alpha = 0.10f * a),
-        style = Stroke(width = 1.1f, join = StrokeJoin.Round),
-    )
+    drawPath(innerPath, color = Color.White.copy(alpha = 0.10f * a), style = Stroke(width = 1.2f, join = StrokeJoin.Round))
+    drawPath(outerPath, color = lerp(style.dpadBorder.copy(alpha = 0.68f), style.glow, press).copy(alpha = 0.88f * a), style = Stroke(width = strokeW, join = StrokeJoin.Round))
 
-    // Crisp specular edge highlight (single seamless contour, zero inner crossing strokes)
-    val isPressed = (pressedMask and (NativeCore.KEY_UP or NativeCore.KEY_DOWN or NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT)) != 0
-    val borderCol = (if (isPressed) lerp(style.dpadBorder, style.glow, 0.45f) else style.dpadBorder).copy(alpha = 0.78f * a)
-    drawPath(
-        path = outerPath,
-        color = borderCol,
-        style = Stroke(width = 1.6f, join = StrokeJoin.Round),
-    )
-
-    // Center thumb cradle concavity
-    drawCircle(
-        brush = Brush.radialGradient(
-            listOf(Color.Black.copy(alpha = 0.42f * a), Color.Transparent),
-            center = Offset(cx, cy),
-            radius = armW * 0.36f,
-        ),
-        radius = armW * 0.36f,
-        center = Offset(cx, cy),
-    )
-
-    // Directional active glow & micro-grooves on each arm
-    drawDpadDirectionWedges(cx, cy, r, armLen, armW, style, pressedMask, a)
+    drawEmbossedWedge(c, armDist, armWidth, 0f, -1f, upAnim, style, a)
+    drawEmbossedWedge(c, armDist, armWidth, 0f, 1f, downAnim, style, a)
+    drawEmbossedWedge(c, armDist, armWidth, -1f, 0f, leftAnim, style, a)
+    drawEmbossedWedge(c, armDist, armWidth, 1f, 0f, rightAnim, style, a)
+    drawCenterThumbCradle(c, armWidth * 0.35f, tiltX, tiltY, press, style, a)
 }
 
 internal fun DrawScope.drawClassicCrossCap(
-    cx: Float,
-    cy: Float,
-    r: Float,
+    c: Offset,
+    crossPath: Path,
+    armWidth: Float,
+    armLen: Float,
     style: MegaButtonStyle,
-    pressedMask: Int,
+    upAnim: Float,
+    downAnim: Float,
+    leftAnim: Float,
+    rightAnim: Float,
+    press: Float,
+    strokeW: Float,
     alpha: Float,
 ) {
     val a = alpha.coerceIn(0.18f, 1f)
-    val armW = r * 0.58f
-    val armLen = r * 0.90f
-    val armSpan = armLen * 2f
-    val outerCornerR = armW * 0.16f
-    val innerFilletR = armW * 0.14f
-
-    // Soft drop shadow (single unified cross contour)
-    val shadowPath = buildUnifiedCrossPath(cx, cy + 3.5f, armW, armSpan, outerCornerR, innerFilletR)
-    drawPath(path = shadowPath, color = Color.Black.copy(alpha = 0.35f * a))
-
-    // Clean flat classic Sega cross (single unified path, zero center intersection lines)
-    val crossPath = buildUnifiedCrossPath(cx, cy, armW, armSpan, outerCornerR, innerFilletR)
     drawPath(
         path = crossPath,
-        brush = Brush.verticalGradient(
-            listOf(style.dpadBgTop.copy(alpha = 0.94f * a), style.dpadBgBottom.copy(alpha = 0.94f * a)),
-            startY = cy - armLen,
-            endY = cy + armLen,
-        ),
+        brush = Brush.verticalGradient(listOf(style.dpadBgTop.copy(alpha = 0.94f * a), style.dpadBgBottom.copy(alpha = 0.94f * a)), startY = c.y - armLen * 0.5f, endY = c.y + armLen * 0.5f),
     )
-    drawPath(
-        path = crossPath,
-        color = style.dpadBorder.copy(alpha = 0.74f * a),
-        style = Stroke(width = 1.5f, join = StrokeJoin.Round),
-    )
-
-    drawDpadDirectionWedges(cx, cy, r, armLen, armW, style, pressedMask, a)
+    drawPath(crossPath, color = lerp(style.dpadBorder.copy(alpha = 0.65f), style.glow, press).copy(alpha = 0.86f * a), style = Stroke(width = strokeW, join = StrokeJoin.Round))
+    val armDist = armLen * 0.33f
+    drawEmbossedWedge(c, armDist, armWidth, 0f, -1f, upAnim, style, a)
+    drawEmbossedWedge(c, armDist, armWidth, 0f, 1f, downAnim, style, a)
+    drawEmbossedWedge(c, armDist, armWidth, -1f, 0f, leftAnim, style, a)
+    drawEmbossedWedge(c, armDist, armWidth, 1f, 0f, rightAnim, style, a)
+    drawCenterThumbCradle(c, armWidth * 0.32f, 0f, 0f, press, style, a)
 }
 
 internal fun DrawScope.drawConcaveDiscCap(
@@ -229,58 +237,67 @@ internal fun DrawScope.drawConcaveDiscCap(
     cy: Float,
     r: Float,
     style: MegaButtonStyle,
-    pressedMask: Int,
+    upAnim: Float,
+    downAnim: Float,
+    leftAnim: Float,
+    rightAnim: Float,
+    tiltX: Float,
+    tiltY: Float,
+    press: Float,
+    strokeW: Float,
     alpha: Float,
 ) {
     val a = alpha.coerceIn(0.18f, 1f)
-    val discR = r * 0.92f
+    val c = Offset(cx, cy)
+    val discR = r * 0.90f
+    val dishFocus = Offset(cx - tiltX * discR * 0.18f, cy - tiltY * discR * 0.18f)
 
-    // Authentic Sega Mega Drive / Saturn floating concave 8-way rolling disc
-    drawCircle(
-        color = Color.Black.copy(alpha = 0.42f * a),
-        radius = discR,
-        center = Offset(cx, cy + 4f),
-    )
     drawCircle(
         brush = Brush.radialGradient(
             listOf(
-                lerp(style.dpadBgBottom, Color.Black, 0.30f).copy(alpha = 0.96f * a),
+                lerp(style.dpadBgBottom, Color.Black, 0.32f).copy(alpha = 0.96f * a),
                 style.dpadBgTop.copy(alpha = 0.96f * a),
                 style.dpadBgBottom.copy(alpha = 0.94f * a),
             ),
-            center = Offset(cx, cy),
+            center = dishFocus,
             radius = discR,
         ),
         radius = discR,
-        center = Offset(cx, cy),
+        center = c,
     )
+    if (press > 0.01f) {
+        val glowCenter = Offset(cx + tiltX * discR * 0.48f, cy + tiltY * discR * 0.48f)
+        drawCircle(
+            brush = Brush.radialGradient(listOf(style.glow.copy(alpha = 0.45f * press * a), Color.Transparent), glowCenter, discR * 0.65f),
+            radius = discR * 0.65f,
+            center = glowCenter,
+        )
+    }
     drawCircle(
-        color = style.dpadBorder.copy(alpha = 0.80f * a),
+        color = lerp(style.dpadBorder.copy(alpha = 0.78f), style.glow, press).copy(alpha = 0.88f * a),
         radius = discR,
-        center = Offset(cx, cy),
-        style = Stroke(width = 1.8f),
+        center = c,
+        style = Stroke(width = strokeW),
     )
 
-    // Raised tactile 8-way cross ridge across the concave dish (single unified path)
     val armW = discR * 0.42f
-    val armLen = discR * 0.84f
-    val ridgePath = buildUnifiedCrossPath(cx, cy, armW, armLen * 2f, armW * 0.35f, armW * 0.22f)
-    val ridgeCol = lerp(style.dpadBgTop, Color.White, 0.14f).copy(alpha = 0.85f * a)
-    drawPath(path = ridgePath, color = ridgeCol)
-    drawPath(
-        path = ridgePath,
-        color = Color.White.copy(alpha = 0.14f * a),
-        style = Stroke(width = 1.1f, join = StrokeJoin.Round),
-    )
+    val armLen = discR * 1.68f
+    val ridgePath = buildUnifiedCrossPath(cx, cy, armW, armLen, armW * 0.35f, armW * 0.22f)
+    drawPath(path = ridgePath, color = lerp(style.dpadBgTop, Color.White, 0.14f).copy(alpha = 0.85f * a))
+    drawPath(path = ridgePath, color = Color.White.copy(alpha = 0.14f * a), style = Stroke(width = 1.1f, join = StrokeJoin.Round))
 
-    // Subtle diagonal 8-way notches
     val notchCol = style.dpadBorder.copy(alpha = 0.45f * a)
     val diag = discR * 0.58f
     listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f).forEach { (sx, sy) ->
         drawCircle(notchCol, radius = discR * 0.055f, center = Offset(cx + sx * diag, cy + sy * diag))
     }
 
-    drawDpadDirectionWedges(cx, cy, r, armLen, armW, style, pressedMask, a)
+    val armDist = armLen * 0.33f
+    drawEmbossedWedge(c, armDist, armW, 0f, -1f, upAnim, style, a)
+    drawEmbossedWedge(c, armDist, armW, 0f, 1f, downAnim, style, a)
+    drawEmbossedWedge(c, armDist, armW, -1f, 0f, leftAnim, style, a)
+    drawEmbossedWedge(c, armDist, armW, 1f, 0f, rightAnim, style, a)
+    drawCenterThumbCradle(c, armW * 0.34f, tiltX, tiltY, press, style, a)
 }
 
 /**
@@ -310,21 +327,13 @@ internal fun DrawScope.drawPicoFourColorArrows(
         val center = Offset(cx + btn.dx, cy + btn.dy)
         if (active) {
             drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(btn.top.copy(alpha = 0.58f * a), Color.Transparent),
-                    center = center,
-                    radius = btnR * 1.45f,
-                ),
+                brush = Brush.radialGradient(listOf(btn.top.copy(alpha = 0.58f * a), Color.Transparent), center = center, radius = btnR * 1.45f),
                 radius = btnR * 1.45f,
                 center = center,
             )
         }
         drawCircle(
-            brush = Brush.verticalGradient(
-                listOf(btn.top.copy(alpha = 0.96f * a), btn.bot.copy(alpha = 0.96f * a)),
-                startY = center.y - btnR,
-                endY = center.y + btnR,
-            ),
+            brush = Brush.verticalGradient(listOf(btn.top.copy(alpha = 0.96f * a), btn.bot.copy(alpha = 0.96f * a)), startY = center.y - btnR, endY = center.y + btnR),
             radius = if (active) btnR * 0.94f else btnR,
             center = center,
         )
@@ -334,7 +343,6 @@ internal fun DrawScope.drawPicoFourColorArrows(
             center = center,
             style = Stroke(width = if (active) 2.4f else 1.5f),
         )
-        // White directional arrow triangle inside each colored pad
         val triR = btnR * 0.42f
         val path = Path().apply {
             when (btn.mask) {
@@ -365,67 +373,53 @@ internal fun DrawScope.drawPicoFourColorArrows(
     }
 }
 
-private fun DrawScope.drawDpadDirectionWedges(
-    cx: Float,
-    cy: Float,
-    r: Float,
-    armLen: Float,
-    armW: Float,
+private fun DrawScope.drawEmbossedWedge(
+    c: Offset,
+    armDist: Float,
+    armWidth: Float,
+    dirX: Float,
+    dirY: Float,
+    anim: Float,
     style: MegaButtonStyle,
-    pressedMask: Int,
-    a: Float,
+    alpha: Float,
 ) {
-    val activeGlow = style.glow
-    val wedgeD = armLen * 0.68f
-    val wedgeS = armW * 0.22f
-
-    fun drawDirArrow(active: Boolean, p1: Offset, p2: Offset, p3: Offset) {
-        val col = if (active) activeGlow.copy(alpha = 0.98f * a) else style.labelColor.copy(alpha = 0.36f * a)
-        val path = Path().apply {
-            moveTo(p1.x, p1.y); lineTo(p2.x, p2.y); lineTo(p3.x, p3.y); close()
-        }
-        if (active) {
-            val mid = Offset((p1.x + p2.x + p3.x) / 3f, (p1.y + p2.y + p3.y) / 3f)
-            drawCircle(
-                brush = Brush.radialGradient(listOf(activeGlow.copy(alpha = 0.50f * a), Color.Transparent), mid, r * 0.38f),
-                radius = r * 0.38f,
-                center = mid,
-            )
-        }
-        drawPath(path, col)
+    val armCenter = Offset(c.x + dirX * armDist, c.y + dirY * armDist)
+    val w = armWidth * 0.34f
+    val d = armWidth * 0.21f
+    drawPath(buildDirectionalWedgePath(Offset(armCenter.x, armCenter.y + 1.2f), dirX, dirY, w, d), Color.Black.copy(alpha = 0.52f * alpha))
+    val wedge = buildDirectionalWedgePath(armCenter, dirX, dirY, w, d)
+    val activeFill = lerp(lerp(style.dpadBgBottom, style.labelColor, 0.24f), style.glow, anim).copy(alpha = 0.94f * alpha)
+    drawPath(wedge, color = activeFill)
+    if (anim > 0.01f) {
+        drawPath(wedge, color = style.glow.copy(alpha = 0.85f * anim * alpha), style = Stroke(width = 1.6f, join = StrokeJoin.Round))
     }
+}
 
-    drawDirArrow(
-        (pressedMask and NativeCore.KEY_UP) != 0,
-        Offset(cx, cy - wedgeD - wedgeS * 0.65f),
-        Offset(cx + wedgeS, cy - wedgeD + wedgeS * 0.55f),
-        Offset(cx - wedgeS, cy - wedgeD + wedgeS * 0.55f),
+private fun DrawScope.drawCenterThumbCradle(
+    c: Offset,
+    cradleR: Float,
+    tiltX: Float,
+    tiltY: Float,
+    press: Float,
+    style: MegaButtonStyle,
+    alpha: Float,
+) {
+    val focus = Offset(c.x - tiltX * cradleR * 0.24f, c.y + 1.4f - tiltY * cradleR * 0.24f)
+    drawCircle(
+        brush = Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.54f * alpha), style.dpadBgBottom.copy(alpha = 0.82f * alpha)), center = focus, radius = cradleR),
+        radius = cradleR,
+        center = c,
     )
-    drawDirArrow(
-        (pressedMask and NativeCore.KEY_DOWN) != 0,
-        Offset(cx, cy + wedgeD + wedgeS * 0.65f),
-        Offset(cx + wedgeS, cy + wedgeD - wedgeS * 0.55f),
-        Offset(cx - wedgeS, cy + wedgeD - wedgeS * 0.55f),
-    )
-    drawDirArrow(
-        (pressedMask and NativeCore.KEY_LEFT) != 0,
-        Offset(cx - wedgeD - wedgeS * 0.65f, cy),
-        Offset(cx - wedgeD + wedgeS * 0.55f, cy - wedgeS),
-        Offset(cx - wedgeD + wedgeS * 0.55f, cy + wedgeS),
-    )
-    drawDirArrow(
-        (pressedMask and NativeCore.KEY_RIGHT) != 0,
-        Offset(cx + wedgeD + wedgeS * 0.65f, cy),
-        Offset(cx + wedgeD - wedgeS * 0.55f, cy - wedgeS),
-        Offset(cx + wedgeD - wedgeS * 0.55f, cy + wedgeS),
-    )
-
-    // Subtle center pivot dot
-    drawLine(
-        color = style.dpadBorder.copy(alpha = 0.25f * a),
-        start = Offset(cx - armW * 0.14f, cy),
-        end = Offset(cx + armW * 0.14f, cy),
-        strokeWidth = 1.2f,
-        cap = StrokeCap.Round,
+    val crescentAngle = if (hypot(tiltX, tiltY) > 0.05f) {
+        Math.toDegrees(atan2((-tiltY).toDouble(), (-tiltX).toDouble())).toFloat() - 55f
+    } else 205f
+    drawArc(
+        color = lerp(Color.White.copy(alpha = 0.18f), style.glow.copy(alpha = 0.45f), press * 0.5f).copy(alpha = 0.90f * alpha),
+        startAngle = crescentAngle,
+        sweepAngle = 110f,
+        useCenter = false,
+        topLeft = Offset(c.x - cradleR, c.y - cradleR),
+        size = Size(cradleR * 2f, cradleR * 2f),
+        style = Stroke(width = 1.5f, cap = StrokeCap.Round),
     )
 }
