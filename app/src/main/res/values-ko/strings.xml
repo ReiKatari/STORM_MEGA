@@ -17,7 +17,7 @@
     <string name="off_label">꺼짐</string>
     <string name="hint_search_roms">게임 검색...</string>
     <string name="filter_all">전체</string>
-    <string name="filter_gb">Sega Genesis</string>
+    <string name="filter_gb">세가 제네시스</string>
     <string name="filter_gbc">Sega Mega Drive</string>
     <string name="filter_gba">CD / 32X</string>
     <string name="filter_favorites">즐겨찾기</string>
@@ -237,7 +237,7 @@
     <string name="update_latest">최신 버전 %s 입니다</string>
     <string name="update_available_fmt">업데이트 가능: %s</string>
     <string name="update_dialog_title">업데이트 가능</string>
-    <string name="update_dialog_size_mb_fmt">크기 %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">크기 %1$.1f MB</string>
     <string name="update_now">업데이트</string>
     <string name="update_skip">건너뛰기</string>
     <string name="update_install">업데이트 설치</string>
@@ -575,7 +575,7 @@
     <string name="sgw_trans_type_voice">음성</string>
     <string name="sgw_trans_type_full">완전 번역</string>
     <string name="sgw_trans_type_subtitles">자막</string>
-    <string name="sgw_tab_gb">Sega Genesis</string>
+    <string name="sgw_tab_gb">세가 제네시스</string>
     <string name="sgw_tab_gbc">Sega Mega Drive</string>
     <string name="sgw_tab_gba">세가 CD / 32X / 8비트</string>
     <string name="library_filter_rus">번역됨</string>
@@ -1357,7 +1357,7 @@
     <string name="storm_compiler_mode_ultra">울트라 (STORM COMPILER 최대)</string>
     <string name="storm_compiler_mode_ultra_desc">전체 STORM COMPILER 파이프라인: FastMem + SIMD NEON/SSE2 + XOR 최적화</string>
     <string name="qbtn_screenshot">스크린샷</string>
-    <string name="plat_genesis">Sega Genesis</string>
+    <string name="plat_genesis">세가 제네시스</string>
     <string name="plat_mega_drive">Sega Mega Drive</string>
     <string name="plat_sega_cd">Sega CD</string>
     <string name="plat_sega_32x">Sega 32X</string>

@@ -237,7 +237,7 @@
     <string name="update_latest">Anda sudah memakai versi terbaru %s</string>
     <string name="update_available_fmt">Pembaruan tersedia: %s</string>
     <string name="update_dialog_title">Pembaruan Tersedia</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB</string>
     <string name="update_now">Perbarui</string>
     <string name="update_skip">Lewati</string>
     <string name="update_install">Pasang Pembaruan</string>

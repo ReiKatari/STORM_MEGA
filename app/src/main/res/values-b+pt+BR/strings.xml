@@ -17,7 +17,7 @@
     <string name="off_label">Desligado</string>
     <string name="hint_search_roms">Buscar jogos...</string>
     <string name="filter_all">Todos</string>
-    <string name="filter_gb">Sega Genesis</string>
+    <string name="filter_gb">Mega Drive</string>
     <string name="filter_gbc">Sega Mega Drive</string>
     <string name="filter_gba">CD / 32X</string>
     <string name="filter_favorites">Favoritos</string>
@@ -237,7 +237,7 @@
     <string name="update_latest">Você tem a versão mais recente %s</string>
     <string name="update_available_fmt">Atualização disponível: %s</string>
     <string name="update_dialog_title">Atualização disponível</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB tamanho</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB tamanho</string>
     <string name="update_now">Atualizar</string>
     <string name="update_skip">Pular</string>
     <string name="update_install">Instalar atualização</string>
@@ -575,7 +575,7 @@
     <string name="sgw_trans_type_voice">Voz</string>
     <string name="sgw_trans_type_full">Tradução completa</string>
     <string name="sgw_trans_type_subtitles">Legendas</string>
-    <string name="sgw_tab_gb">Sega Genesis</string>
+    <string name="sgw_tab_gb">Mega Drive</string>
     <string name="sgw_tab_gbc">Sega Mega Drive</string>
     <string name="sgw_tab_gba">Sega CD / 32X / 8 bits</string>
     <string name="library_filter_rus">Traduções</string>
@@ -1357,7 +1357,7 @@
     <string name="storm_compiler_mode_ultra">Ultra (STORM COMPILER Máx)</string>
     <string name="storm_compiler_mode_ultra_desc">Pipeline máximo STORM COMPILER: FastMem + SIMD NEON/SSE2 + otimização XOR</string>
     <string name="qbtn_screenshot">Captura</string>
-    <string name="plat_genesis">Sega Genesis</string>
+    <string name="plat_genesis">Mega Drive</string>
     <string name="plat_mega_drive">Sega Mega Drive</string>
     <string name="plat_sega_cd">Sega CD</string>
     <string name="plat_sega_32x">Sega 32X</string>

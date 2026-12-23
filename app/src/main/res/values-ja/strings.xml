@@ -17,8 +17,8 @@
     <string name="off_label">オフ</string>
     <string name="hint_search_roms">ゲームを検索...</string>
     <string name="filter_all">すべて</string>
-    <string name="filter_gb">Sega Genesis</string>
-    <string name="filter_gbc">Sega Mega Drive</string>
+    <string name="filter_gb">メガドライブ</string>
+    <string name="filter_gbc">メガドライブ</string>
     <string name="filter_gba">CD / 32X</string>
     <string name="filter_favorites">お気に入り</string>
     <string name="sort_title">タイトル順</string>
@@ -237,7 +237,7 @@
     <string name="update_latest">最新バージョン %s です</string>
     <string name="update_available_fmt">アップデート可能: %s</string>
     <string name="update_dialog_title">アップデート利用可能</string>
-    <string name="update_dialog_size_mb_fmt">サイズ %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">サイズ %1$.1f MB</string>
     <string name="update_now">更新</string>
     <string name="update_skip">スキップ</string>
     <string name="update_install">アップデートをインストール</string>
@@ -408,9 +408,9 @@
     <string name="layout_stick">スティック</string>
     <string name="rom_folders_empty">ROMフォルダがまだありません。下から追加してください。</string>
     <string name="remove_rom_folder">フォルダを削除</string>
-    <string name="ctrl_section_gb">Genesis / Mega Drive</string>
+    <string name="ctrl_section_gb">Genesis / メガドライブ</string>
     <string name="ctrl_section_gbc">Sega CD / 32X</string>
-    <string name="ctrl_section_gba">Master System / Game Gear</string>
+    <string name="ctrl_section_gba">マスターシステム / ゲームギア</string>
     <string name="ra_mode_hardcore">ハードコア</string>
     <string name="ra_mode_casual">カジュアル</string>
     <string name="ra_banner_hardcore">RetroAchievements - ハードコア</string>
@@ -575,8 +575,8 @@
     <string name="sgw_trans_type_voice">音声</string>
     <string name="sgw_trans_type_full">完全翻訳</string>
     <string name="sgw_trans_type_subtitles">字幕</string>
-    <string name="sgw_tab_gb">Sega Genesis</string>
-    <string name="sgw_tab_gbc">Sega Mega Drive</string>
+    <string name="sgw_tab_gb">メガドライブ</string>
+    <string name="sgw_tab_gbc">メガドライブ</string>
     <string name="sgw_tab_gba">セガCD / 32X / 8ビット</string>
     <string name="library_filter_rus">翻訳版</string>
     <string name="library_filter_recent">最近プレイしたゲーム</string>
@@ -1028,7 +1028,7 @@
     <string name="btn_style_pm_wooper_blue">PM ウパーブルー</string>
     <string name="btn_style_pocket_minimal_black">ノーマッド ブラック</string>
     <string name="btn_style_pocket_smoked_glass">メガCD スモークガラス</string>
-    <string name="ctrl_section_pokemini">SG-1000 / SC-3000 / Pico / Arcade</string>
+    <string name="ctrl_section_pokemini">SG-1000 / SC-3000 / Pico / アーケード</string>
     <string name="filter_pokemon_mini">8ビット / ピコ</string>
     <string name="fps_counter_sub">ゲーム画面上にリアルタイムの FPS とフレーム時間を表示</string>
     <string name="fps_counter_title">FPS カウンターを表示</string>
@@ -1254,7 +1254,7 @@
     <string name="filter_sharp_bilinear_desc">ぼやけを最小限に抑えた鮮明な整数対応バイリニア拡大</string>
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (12タップ EASU + RCAS シャープ化)</string>
     <string name="filter_fsr3_desc">リアクティブマスク、16位相ジッター、YCoCgクリッピング、RCAS搭載 AMD FSR 3.1</string>
-    <string name="sgw_tab_pokemon_mini">SG-1000 / Pico / Arcade</string>
+    <string name="sgw_tab_pokemon_mini">SG-1000 / Pico / アーケード</string>
     <string name="ctrl_skin_enabled">3D本体シェル</string>
     <string name="ctrl_skin_enabled_sub">画面の周囲に3D携帯機フレームを表示 (初期設定はオフ)</string>
     <string name="ctrl_turbo_section">連射ターボ</string>
@@ -1357,7 +1357,7 @@
     <string name="storm_compiler_mode_ultra">ウルトラ (STORM COMPILER 最大)</string>
     <string name="storm_compiler_mode_ultra_desc">最速 STORM COMPILER パイプライン: FastMem + SIMD NEON/SSE2 + XOR 最適化</string>
     <string name="qbtn_screenshot">スクリーンショット</string>
-    <string name="plat_genesis">Sega Genesis</string>
+    <string name="plat_genesis">メガドライブ</string>
     <string name="plat_mega_drive">メガドライブ</string>
     <string name="plat_sega_cd">Sega CD</string>
     <string name="plat_sega_32x">スーパー32X</string>

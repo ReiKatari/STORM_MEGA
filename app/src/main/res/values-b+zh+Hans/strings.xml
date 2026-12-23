@@ -17,8 +17,8 @@
     <string name="off_label">关</string>
     <string name="hint_search_roms">搜索游戏...</string>
     <string name="filter_all">全部</string>
-    <string name="filter_gb">Sega Genesis</string>
-    <string name="filter_gbc">Sega Mega Drive</string>
+    <string name="filter_gb">世嘉创世纪</string>
+    <string name="filter_gbc">世嘉 Mega Drive</string>
     <string name="filter_gba">CD / 32X</string>
     <string name="filter_favorites">收藏</string>
     <string name="sort_title">按名称</string>
@@ -237,7 +237,7 @@
     <string name="update_latest">已是最新版本 %s</string>
     <string name="update_available_fmt">有可用更新: %s</string>
     <string name="update_dialog_title">发现新版本</string>
-    <string name="update_dialog_size_mb_fmt">大小 %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">大小 %1$.1f MB</string>
     <string name="update_now">更新</string>
     <string name="update_skip">跳过此版本</string>
     <string name="update_install">安装更新</string>
@@ -575,8 +575,8 @@
     <string name="sgw_trans_type_voice">配音</string>
     <string name="sgw_trans_type_full">完整汉化</string>
     <string name="sgw_trans_type_subtitles">字幕</string>
-    <string name="sgw_tab_gb">Sega Genesis</string>
-    <string name="sgw_tab_gbc">Sega Mega Drive</string>
+    <string name="sgw_tab_gb">世嘉创世纪</string>
+    <string name="sgw_tab_gbc">世嘉 Mega Drive</string>
     <string name="sgw_tab_gba">世嘉 CD / 32X / 8位</string>
     <string name="library_filter_rus">汉化/翻译</string>
     <string name="library_filter_recent">最近游玩</string>
@@ -1028,7 +1028,7 @@
     <string name="btn_style_pm_wooper_blue">PM 乌波蓝</string>
     <string name="btn_style_pocket_minimal_black">Nomad 曜石黑</string>
     <string name="btn_style_pocket_smoked_glass">Mega-CD 烟熏玻璃</string>
-    <string name="ctrl_section_pokemini">SG-1000 / SC-3000 / Pico / Arcade</string>
+    <string name="ctrl_section_pokemini">SG-1000 / SC-3000 / Pico / 街机</string>
     <string name="filter_pokemon_mini">8位 / Pico</string>
     <string name="fps_counter_sub">在游戏画面上方显示实时 FPS 与帧时间</string>
     <string name="fps_counter_title">显示 FPS 计数器</string>
@@ -1254,7 +1254,7 @@
     <string name="filter_sharp_bilinear_desc">清晰锐利的整数对齐双线性缩放，几乎无模糊</string>
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (12抽头 EASU + RCAS 锐化)</string>
     <string name="filter_fsr3_desc">支持响应遮罩、16相位抖动、YCoCg 裁剪和 RCAS 的 AMD FSR 3.1</string>
-    <string name="sgw_tab_pokemon_mini">SG-1000 / Pico / Arcade</string>
+    <string name="sgw_tab_pokemon_mini">SG-1000 / Pico / 街机</string>
     <string name="ctrl_skin_enabled">3D 主机外壳</string>
     <string name="ctrl_skin_enabled_sub">在屏幕周围显示 3D 掌机外壳 (默认关闭)</string>
     <string name="ctrl_turbo_section">连发 Turbo</string>
