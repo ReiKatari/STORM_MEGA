@@ -8,6 +8,7 @@ import com.stormmega.emulator.ui.common.StormDsPreferenceCard
 import com.stormmega.emulator.ui.common.StormDsPreferenceCategory
 import com.stormmega.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormmega.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormmega.emulator.ui.common.StormHintTrigger
 import kotlin.math.roundToInt
 
 @Composable
@@ -16,7 +17,15 @@ internal fun SettingsAudioSection(
     onUpdateConfig: ((MegaCoreConfig) -> MegaCoreConfig) -> Unit,
     onOpenChoice: (SettingsChoiceKind) -> Unit,
 ) {
-    StormDsPreferenceCategory(stringResource(R.string.aud_cat_output))
+    StormDsPreferenceCategory(
+        title = stringResource(R.string.aud_cat_output),
+        trailing = {
+            StormHintTrigger(
+                title = stringResource(R.string.aud_cat_output),
+                message = stringResource(R.string.settings_sub_audio),
+            )
+        },
+    )
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.aud_enable),
         checked = !cfg.audioMuted,
@@ -30,10 +39,10 @@ internal fun SettingsAudioSection(
     StormDsSeekBarPreferenceCard(
         title = stringResource(R.string.aud_master),
         value = cfg.masterVolume,
-        valueRange = 0f..1.5f,
+        valueRange = 0f..2.0f,
         valueText = "${(cfg.masterVolume * 100f).roundToInt()}%",
         formatValue = { "${(it * 100f).roundToInt()}%" },
-        onValueChangeFinished = { v -> onUpdateConfig { it.copy(masterVolume = v) } },
+        onValueChangeFinished = { v -> onUpdateConfig { it.copy(masterVolume = v.coerceIn(0f, 2.0f)) } },
     )
     StormDsPreferenceCard(
         title = stringResource(R.string.aud_latency_title),

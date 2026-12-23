@@ -144,7 +144,7 @@
     <string name="dpad_style_disc">Disque flottant</string>
     <string name="dpad_style_sculpted">Croix sculptée</string>
     <string name="dpad_style_title">Style de croix directionnelle</string>
-    <string name="kbd_compact_toggle">Compact</string>
+    <string name="kbd_compact_toggle">Style compact</string>
     <string name="kbd_mouse_mode">Souris</string>
     <string name="overlay_hotkey_circle">Cercle</string>
     <string name="overlay_hotkey_pill">Pilule compacte</string>

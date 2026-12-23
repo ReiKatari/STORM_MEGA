@@ -37,7 +37,7 @@ object EmulatorCoreConfigSync {
         val chVols = FloatArray(6) { idx ->
             cfg.channelVolumes.getOrElse(idx) { 1f }.coerceIn(0f, 1.5f)
         }
-        val masterVol = if (audioMutedEffective) 0f else cfg.masterVolume.coerceIn(0f, 1.5f)
+        val masterVol = if (audioMutedEffective) 0f else cfg.masterVolume.coerceIn(0f, 2.0f)
 
         val effectiveFilter = if (overlayProfile.retroArchShaderPath.isBlank()) {
             cfg.videoFilter

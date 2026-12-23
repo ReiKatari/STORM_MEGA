@@ -124,6 +124,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
     private string _activeCoreName = "STORM MEGA";
     private volatile StormLinkMode _activeLinkMode = StormLinkMode.None;
     private string _activeRomKey = string.Empty;
+    private MegaRomRecord? _activeRom;
     private string _activeSramPath = string.Empty;
     private bool _sramLoaded;
 
@@ -148,6 +149,27 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
     public StormPlatform ActivePlatform { get; private set; } = StormPlatform.None;
     public StormHwFlags ActiveHardwareFlags { get; private set; } = StormHwFlags.None;
     public string ActiveRomKey => _activeRomKey;
+    public StormVideoFilter? ActiveOverrideVideoFilter => _activeRom?.OverrideVideoFilter;
+    public MegaScaleMode? ActiveOverrideScaleMode => _activeRom?.OverrideScaleMode;
+    public MegaRomRecord? ActiveRom => _activeRom;
+
+    public StormVideoFilter GetEffectiveVideoFilter(MegaAppSettings settings)
+        => _activeRom?.OverrideVideoFilter ?? settings.VideoFilter;
+
+    public MegaScaleMode GetEffectiveScaleMode(MegaAppSettings settings)
+        => _activeRom?.OverrideScaleMode ?? settings.ScaleMode;
+
+    public float GetEffectiveFastForwardMultiplier(MegaAppSettings settings)
+        => Math.Clamp(_activeRom?.OverrideFastForwardMultiplier ?? settings.FastForwardMultiplier, 1.0f, 8.0f);
+
+    public bool GetEffectiveRewindEnabled(MegaAppSettings settings)
+        => _activeRom?.OverrideRewindEnabled ?? settings.RewindEnabled;
+
+    public float GetEffectiveRewindSpeedMultiplier(MegaAppSettings settings)
+    {
+        float raw = _activeRom?.OverrideRewindSpeedMultiplier ?? settings.RewindSpeedMultiplier;
+        return float.IsFinite(raw) ? Math.Clamp(raw, 0.5f, 4.0f) : 1.0f;
+    }
     public string LoadedRaHash { get; private set; } = string.Empty;
     public string CurrentRichPresence => _currentRichPresence;
     public XInputGamepadService Gamepad => _gamepad;
@@ -223,6 +245,12 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
     {
         if (_ctx == nint.Zero || !NativeCoreBindings.IsAvailable) return;
 
+        var activeRom = _activeRom;
+        StormVideoFilter effectiveVideoFilter = activeRom?.OverrideVideoFilter ?? settings.VideoFilter;
+        bool effectiveRewindEnabled = activeRom?.OverrideRewindEnabled ?? settings.RewindEnabled;
+        float effectiveFastForwardMult = activeRom?.OverrideFastForwardMultiplier ?? settings.FastForwardMultiplier;
+        float effectiveRewindSpeedMult = activeRom?.OverrideRewindSpeedMultiplier ?? settings.RewindSpeedMultiplier;
+
         StormMegaConfig cfg = default;
         NativeCoreBindings.storm_mega_get_default_config(&cfg);
 
@@ -236,7 +264,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
         cfg.remove_sprite_limit = settings.RemoveSpriteLimit ? 1 : 0;
         cfg.color_correction_mode = (int)settings.ColorCorrectionMode;
         cfg.lcd_ghosting = Math.Clamp(settings.LcdGhosting, 0, 100);
-        cfg.video_filter = (int)settings.VideoFilter;
+        cfg.video_filter = (int)effectiveVideoFilter;
         cfg.audio_highpass_mode = (int)settings.AudioHighpassMode;
         cfg.audio_interp_mode = (int)settings.AudioInterpMode;
         for (int i = 0; i < 6; i++)
@@ -245,7 +273,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
         }
         cfg.master_volume = Math.Clamp(settings.MasterVolume, 0f, 2.0f);
         cfg.run_ahead_frames = Math.Clamp(settings.RunAheadFrames, 0, 2);
-        cfg.rewind_enabled = (settings.RewindEnabled && !effHardcore) ? 1 : 0;
+        cfg.rewind_enabled = (effectiveRewindEnabled && !effHardcore) ? 1 : 0;
         cfg.rewind_buffer_mb = Math.Clamp(settings.RewindBufferMb, 4, 128);
         cfg.rewind_interval = Math.Clamp(settings.RewindInterval, 1, 10);
         cfg.skip_bios_intro = settings.SkipBiosIntro ? 1 : 0;
@@ -282,6 +310,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
         lock (_coreLock)
         {
             NativeCoreBindings.storm_mega_set_config(_ctx, &cfg);
+            NativeCoreBindings.storm_mega_set_peripheral_port(_ctx, 0, cfg.port_peripherals[0]);
             NativeCoreBindings.storm_mega_set_optimization_profile(_ctx, (int)settings.OptimizationProfile);
             NativeCoreBindings.storm_mega_set_compiler_config(
                 _ctx,
@@ -325,9 +354,9 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
             ? new Dictionary<string, string>(settings.XInputButtonBindingsP2, StringComparer.OrdinalIgnoreCase)
             : MegaAppSettings.CreateDefaultXInputButtonBindings();
         _fastForwardMult = effHardcore
-            ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
-            : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
-        _rewindSpeedMult = Math.Clamp(settings.RewindSpeedMultiplier, 0.5f, 4.0f);
+            ? Math.Clamp(effectiveFastForwardMult, 1f, 8f)
+            : Math.Clamp(effectiveFastForwardMult, 1f, 8f);
+        _rewindSpeedMult = Math.Clamp(effectiveRewindSpeedMult, 0.5f, 4.0f);
         _rewindInterval = Math.Clamp(settings.RewindInterval <= 0 ? 1 : settings.RewindInterval, 1, 8);
     }
 
@@ -343,6 +372,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
         if (_ctx == nint.Zero || string.IsNullOrWhiteSpace(effectivePath) || !File.Exists(effectivePath)) return false;
 
         _raService = raService;
+        _activeRom = rom;
         _hardcoreMode = raService.IsEnabled && raService.IsHardcoreMode;
         LoadedRaHash = string.Empty;
         ApplySettings(settings, _hardcoreMode);
@@ -514,6 +544,7 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
             _primedAchievements.Clear();
         }
         LoadedRaHash = string.Empty;
+        _activeRom = null;
 
         lock (_coreLock)
         {
@@ -640,6 +671,35 @@ public sealed unsafe class MegaEmulatorSession : IDisposable
         lock (_coreLock)
         {
             if (_ctx != nint.Zero) NativeCoreBindings.storm_mega_set_keyboard_key(_ctx, scancode, pressed ? 1 : 0);
+        }
+    }
+
+    public void SetPeripheralPort(int port, StormPeripheralType peripheral)
+    {
+        lock (_coreLock)
+        {
+            if (_ctx != nint.Zero)
+            {
+                NativeCoreBindings.storm_mega_set_peripheral_port(_ctx, Math.Clamp(port, 0, 1), (int)peripheral);
+            }
+        }
+    }
+
+    public bool TryGetCdDiscInfo(out bool ejected, out int discIndex, out int totalDiscs)
+    {
+        ejected = false;
+        discIndex = 0;
+        totalDiscs = 0;
+        lock (_coreLock)
+        {
+            if (_ctx == nint.Zero) return false;
+            int ej = 0, idx = 0, tot = 0;
+            int rc = NativeCoreBindings.storm_mega_cd_get_disc_info(_ctx, &ej, &idx, &tot);
+            if (rc != 0) return false;
+            ejected = ej != 0;
+            discIndex = idx;
+            totalDiscs = tot;
+            return true;
         }
     }
 

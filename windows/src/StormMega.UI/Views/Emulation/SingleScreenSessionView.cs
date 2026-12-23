@@ -51,8 +51,6 @@ public class SingleScreenSessionView : Grid
     private readonly Button _psBtn;
     private readonly TextBlock _exLabel;
     private readonly Button _exBtn;
-    private readonly TextBlock _shakeLabel;
-    private readonly Button _shakeBtn;
     private readonly Button _trBtn;
     private readonly TextBlock _trLabel;
     private readonly List<TextBlock> _collapsibleHudLabels = [];
@@ -68,7 +66,6 @@ public class SingleScreenSessionView : Grid
     private readonly StormSpeedRadialOverlay _speedRadialOverlay;
     private readonly EmulationPauseOverlay _pauseOverlay;
     private readonly DispatcherTimer _uiTimer;
-    private readonly DispatcherTimer _shakePulseTimer;
     private bool _fgLoopActive;
     private bool _fgLoopScheduled;
 
@@ -106,7 +103,6 @@ public class SingleScreenSessionView : Grid
     private uint _pointerOverlayMask;
     private uint _keyboardTurboMask;
     private uint _pointerOverlayTurboMask;
-    private uint _hudShakeMask;
     private int _activeSlot;
     private bool _isPointerDownOnOverlay;
     private bool _lastGamepadConnected;
@@ -150,13 +146,6 @@ public class SingleScreenSessionView : Grid
         _ffBtn = ffPair.Btn;
         _ffText = ffPair.Label;
         actionsWrap.Children.Add(ffPair.Btn);
-
-        var shakeBtn = CreateHudPill(AuroraIconKind.Slot2Motion, MegaLoc.T("HudShakeBtn"), Color.Parse("#3B82F6"), TriggerPokemonMiniShake);
-        _shakeBtn = shakeBtn.Btn;
-        _shakeLabel = shakeBtn.Label;
-        _shakeBtn.IsVisible = false;
-        _collapsibleHudLabels.Add(shakeBtn.Label);
-        actionsWrap.Children.Add(shakeBtn.Btn);
 
         var fsBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, MegaLoc.T("HudFullscreenBtn"), Color.Parse("#06B6D4"), () => StormMegaUiState.Instance.RequestToggleFullscreen());
         _fsBtn = fsBtn.Btn;
@@ -453,7 +442,15 @@ public class SingleScreenSessionView : Grid
             isActiveProvider: () => StormMegaUiState.Instance.Emulator.IsRewindActive,
             setActive: active =>
             {
-                StormMegaUiState.Instance.Emulator.SetRewindActive(active);
+                var session = StormMegaUiState.Instance.Emulator;
+                var st = StormMegaUiState.Instance.Settings;
+                if (active && !session.GetEffectiveRewindEnabled(st))
+                {
+                    UpdateSpeedButtonVisuals();
+                    return;
+                }
+                session.SetRewindSpeed(session.GetEffectiveRewindSpeedMultiplier(st));
+                session.SetRewindActive(active);
                 UpdateSpeedButtonVisuals();
             },
             openRadial: anchor =>
@@ -482,7 +479,7 @@ public class SingleScreenSessionView : Grid
             setActive: active =>
             {
                 var session = StormMegaUiState.Instance.Emulator;
-                session.SetFastForward(active, StormMegaUiState.Instance.Settings.FastForwardMultiplier);
+                session.SetFastForward(active, session.GetEffectiveFastForwardMultiplier(StormMegaUiState.Instance.Settings));
                 UpdateFastForwardLabel();
             },
             openRadial: anchor =>
@@ -493,7 +490,7 @@ public class SingleScreenSessionView : Grid
                     anchorInParent: anchor,
                     title: ffTitle,
                     presets: StormSpeedRadialOverlay.FastForwardPresets,
-                    currentSpeed: StormMegaUiState.Instance.Settings.FastForwardMultiplier,
+                    currentSpeed: session.GetEffectiveFastForwardMultiplier(StormMegaUiState.Instance.Settings),
                     accent: Color.Parse("#F59E0B"),
                     onSelect: speed =>
                     {
@@ -523,14 +520,6 @@ public class SingleScreenSessionView : Grid
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         _uiTimer.Tick += OnUiTick;
-
-        _shakePulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
-        _shakePulseTimer.Tick += (_, _) =>
-        {
-            _shakePulseTimer.Stop();
-            _hudShakeMask = 0;
-            PushMasks();
-        };
 
         StormMegaUiState.Instance.EmulationStarted += OnEmulationStarted;
         StormMegaUiState.Instance.EmulationStopped += OnEmulationStopped;
@@ -575,8 +564,6 @@ public class SingleScreenSessionView : Grid
         {
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
-            _hudShakeMask = 0;
-            _shakePulseTimer.Stop();
             StormMegaUiState.Instance.Emulator.SetRewindHeld(false);
             PushMasks();
         };
@@ -587,9 +574,6 @@ public class SingleScreenSessionView : Grid
         _pauseOverlay.IsVisible = false;
         _keyboardMask = 0;
         _pointerOverlayMask = 0;
-        _hudShakeMask = 0;
-        _shakePulseTimer.Stop();
-        _shakeBtn.IsVisible = false;
         _trBtn.IsVisible = StormMegaUiState.Instance.Settings.ShowTranslateButton;
         _fpsHudOverlay.IsVisible = StormMegaUiState.Instance.Settings.ShowFpsOverlay;
         _fsExitBanner.IsVisible = false;
@@ -616,8 +600,6 @@ public class SingleScreenSessionView : Grid
         _fgLoopActive = false;
         _fgLoopScheduled = false;
         _uiTimer.Stop();
-        _shakePulseTimer.Stop();
-        _hudShakeMask = 0;
         _fsExitBanner.IsVisible = false;
         _fpsHudOverlay.IsVisible = false;
         _lcdViewport.ResetHistory();
@@ -667,8 +649,6 @@ public class SingleScreenSessionView : Grid
         ToolTip.SetTip(_trBtn, _trLabel.Text);
         _exLabel.Text = MegaLoc.T("HudExitBtn");
         ToolTip.SetTip(_exBtn, _exLabel.Text);
-        _shakeLabel.Text = MegaLoc.T("HudShakeBtn");
-        ToolTip.SetTip(_shakeBtn, _shakeLabel.Text);
         _fsExitBannerLabel.Text = MegaLoc.T("HudExitFullscreenBanner");
         UpdateHardcoreHudButtons();
     }
@@ -811,7 +791,7 @@ public class SingleScreenSessionView : Grid
 
         uint gpMask = emu.Gamepad.PollButtonMask(out _, out _);
         bool gpConnected = emu.Gamepad.IsConnected;
-        uint visualMask = _keyboardMask | _pointerOverlayMask | _hudShakeMask | gpMask;
+        uint visualMask = _keyboardMask | _pointerOverlayMask | gpMask;
         if (visualMask != _lastOverlayMask || gpConnected != _lastGamepadConnected)
         {
             _lastOverlayMask = visualMask;
@@ -824,7 +804,15 @@ public class SingleScreenSessionView : Grid
         {
             string rumbleTxt = metrics.RumbleIntensity > 0.05f ? MegaLoc.T("HudRumbleSuffix") : string.Empty;
             string fgTxt = StormMegaUiState.Instance.Settings.FrameGeneration ? " | FG 120" : string.Empty;
-            _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){rumbleTxt}";
+            string cdTxt = string.Empty;
+            if (emu.ActivePlatform is StormPlatform.SegaCd or StormPlatform.MegaCd &&
+                emu.TryGetCdDiscInfo(out bool cdEjected, out int cdIdx, out int cdTotal) &&
+                cdTotal > 0)
+            {
+                string trayTxt = cdEjected ? " (Tray)" : string.Empty;
+                cdTxt = $" | CD {cdIdx + 1}/{cdTotal}{trayTxt}";
+            }
+            _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){cdTxt}{rumbleTxt}";
             if (_fpsHudOverlay.IsVisible)
             {
                 _fpsHudText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt}  |  {metrics.FrameTimeMs:0.0} ms  |  {metrics.ActiveCore}";
@@ -893,7 +881,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormMegaUiState.Instance.Emulator;
         var settings = StormMegaUiState.Instance.Settings;
-        var effectiveFilter = settings.VideoFilter;
+        var effectiveFilter = emu.GetEffectiveVideoFilter(settings);
 
         var plat = emu.ActivePlatform == StormPlatform.None ? StormPlatform.MegaDrive : emu.ActivePlatform;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);
@@ -932,7 +920,6 @@ public class SingleScreenSessionView : Grid
         var settings = StormMegaUiState.Instance.Settings;
         var plat = StormMegaUiState.Instance.Emulator.ActivePlatform;
         if (plat == StormPlatform.None) plat = StormPlatform.MegaDrive;
-        _shakeBtn.IsVisible = false;
 
         int natW = _lcdW > 0 ? _lcdW : (plat == StormPlatform.GameGear ? 160 : (plat is StormPlatform.MasterSystem or StormPlatform.MarkIII or StormPlatform.Sg1000 or StormPlatform.Sc3000 ? 256 : 320));
         int natH = _lcdH > 0 ? _lcdH : (plat == StormPlatform.GameGear ? 144 : (plat is StormPlatform.MasterSystem or StormPlatform.MarkIII or StormPlatform.Sg1000 or StormPlatform.Sc3000 ? 192 : 224));
@@ -940,7 +927,8 @@ public class SingleScreenSessionView : Grid
         var palette = MegaConsoleSkinRenderer.ResolvePalette(plat, settings);
         _skinLabel.Text = palette.DisplayName == "None" ? MegaLoc.T("SkinNoneLabel") : palette.DisplayName;
 
-        var vp = MegaConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
+        var scaleModeOverride = StormMegaUiState.Instance.Emulator.GetEffectiveScaleMode(settings);
+        var vp = MegaConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings, scaleModeOverride);
         _lastViewportRect = vp;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);
         int rot = activeProf.ScreenRect?.RotationDeg ?? 0;
@@ -1101,17 +1089,9 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormMegaUiState.Instance.Emulator;
         emu.SetKeyboardMask(_keyboardMask);
-        emu.SetOverlayMask(_pointerOverlayMask | _hudShakeMask);
+        emu.SetOverlayMask(_pointerOverlayMask);
         emu.SetKeyboardTurboMask(_keyboardTurboMask);
         emu.SetOverlayTurboMask(_pointerOverlayTurboMask);
-    }
-
-    private void TriggerPokemonMiniShake()
-    {
-        _hudShakeMask = 0u;
-        PushMasks();
-        _shakePulseTimer.Stop();
-        Focus();
     }
 
     private void OnViewKeyDown(object? sender, KeyEventArgs e)
@@ -1230,7 +1210,7 @@ public class SingleScreenSessionView : Grid
         if (MatchesBinding(e.Key, settings.KeyBindings, "HoldFastForward"))
         {
             var emu = StormMegaUiState.Instance.Emulator;
-            if (!emu.IsFastForward) { emu.SetFastForward(true, settings.FastForwardMultiplier); UpdateFastForwardLabel(); }
+            if (!emu.IsFastForward) { emu.SetFastForward(true, emu.GetEffectiveFastForwardMultiplier(settings)); UpdateFastForwardLabel(); }
             e.Handled = true;
             return;
         }
@@ -1239,7 +1219,7 @@ public class SingleScreenSessionView : Grid
             var emu = StormMegaUiState.Instance.Emulator;
             if (string.Equals(settings.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase))
             {
-                if (!emu.IsFastForward) { emu.SetFastForward(true, settings.FastForwardMultiplier); UpdateFastForwardLabel(); }
+                if (!emu.IsFastForward) { emu.SetFastForward(true, emu.GetEffectiveFastForwardMultiplier(settings)); UpdateFastForwardLabel(); }
             }
             else
             {
@@ -1255,8 +1235,9 @@ public class SingleScreenSessionView : Grid
             {
                 StormMegaUiState.Instance.NotifyStatus(MegaLoc.T("CoreRewindHardcoreBlocked"));
             }
-            else
+            else if (emu.GetEffectiveRewindEnabled(settings))
             {
+                emu.SetRewindSpeed(emu.GetEffectiveRewindSpeedMultiplier(settings));
                 emu.SetRewindHeld(true);
             }
             e.Handled = true;
@@ -1417,7 +1398,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormMegaUiState.Instance.Emulator;
         bool next = !emu.IsFastForward;
-        float mult = StormMegaUiState.Instance.Settings.FastForwardMultiplier;
+        float mult = emu.GetEffectiveFastForwardMultiplier(StormMegaUiState.Instance.Settings);
         emu.SetFastForward(next, mult);
         UpdateFastForwardLabel();
         Focus();
@@ -1549,13 +1530,18 @@ public class SingleScreenSessionView : Grid
 
     private void PerformRewind()
     {
-        if (StormMegaUiState.Instance.Emulator.IsHardcoreMode ||
+        var emu = StormMegaUiState.Instance.Emulator;
+        if (emu.IsHardcoreMode ||
             !StormMegaUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
         {
             StormMegaUiState.Instance.NotifyStatus(MegaLoc.T("CoreRewindHardcoreBlocked"));
             return;
         }
-        if (StormMegaUiState.Instance.Emulator.RewindStep())
+        if (!emu.GetEffectiveRewindEnabled(StormMegaUiState.Instance.Settings))
+        {
+            return;
+        }
+        if (emu.RewindStep())
         {
             PushFrameToViewport();
             StormMegaUiState.Instance.NotifyStatus(MegaLoc.T("HudRewindDone"));

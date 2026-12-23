@@ -32,6 +32,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
@@ -242,19 +243,29 @@ fun StormDsSwitch(
 fun StormDsPreferenceCategory(
     title: String,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = watermelon
-    Text(
-        text = title.uppercase(),
-        color = colors.green,
-        fontFamily = SpaceGrotesk,
-        fontSize = 12.5.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.0.sp,
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
-    )
+            .padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title.uppercase(),
+            color = colors.green,
+            fontFamily = SpaceGrotesk,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.0.sp,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            trailing()
+        }
+    }
 }
 
 @Composable

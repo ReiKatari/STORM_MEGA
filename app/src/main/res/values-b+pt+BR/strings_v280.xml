@@ -145,7 +145,7 @@
     <string name="dpad_style_sculpted">Cruz esculpida</string>
     <string name="dpad_style_title">Estilo do direcional</string>
     <string name="kbd_compact_toggle">Compacto</string>
-    <string name="kbd_mouse_mode">Mouse</string>
+    <string name="kbd_mouse_mode">Rato</string>
     <string name="overlay_hotkey_circle">Círculo</string>
     <string name="overlay_hotkey_pill">Cápsula compacta</string>
     <string name="overlay_hotkey_rounded_square">Quadrado arredondado</string>

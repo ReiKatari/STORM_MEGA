@@ -369,20 +369,11 @@ object MegaPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                val migratedBtn = MegaConfigDefaults.migrateLegacyButtonStyle(decoded.buttonStyle, system)
-                if (decoded.layoutVersion < 14 || migratedBtn != decoded.buttonStyle) {
-                    val isCustom = decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)
-                    val migrated = decoded.copy(
-                        layoutVersion = 14,
-                        buttonStyle = migratedBtn,
-                        leftControlMode = decoded.effectiveLeftControlMode(system),
-                        portraitControls = if (isCustom) decoded.portraitControls else OrientationControlsLayout.defaultPortrait(system),
-                        landscapeControls = if (isCustom) decoded.landscapeControls else OrientationControlsLayout.defaultLandscape(system),
-                    )
+                val (migrated, dirty) = MegaConfigDefaults.migrateOverlayProfile(system, decoded)
+                if (dirty) {
                     prefs.edit().putString(overlayPrefKey(system), json.encodeToString(migrated)).apply()
-                    return migrated
                 }
-                return decoded
+                return migrated
             }
         }
         return defaultOverlayFor(system)

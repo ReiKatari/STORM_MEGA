@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -34,6 +35,7 @@ import com.stormmega.emulator.model.PhysicalAction
 import com.stormmega.emulator.ui.common.ProvideStormTvMode
 import com.stormmega.emulator.ui.common.StormFolderPickerDialog
 import com.stormmega.emulator.ui.common.StormFolderPickerLogic
+import com.stormmega.emulator.ui.common.StormHintTrigger
 import com.stormmega.emulator.ui.common.StormPickerMode
 import com.stormmega.emulator.ui.common.StormTvInputDispatcher
 import com.stormmega.emulator.ui.common.StormTvMode
@@ -259,6 +261,12 @@ class SettingsActivity : AppCompatActivity() {
                         },
                         shaderTick = shaderRefreshTick.intValue,
                         launchedInGame = launchedInGame,
+                        headerHint = {
+                            StormHintTrigger(
+                                title = stringResource(R.string.settings),
+                                message = stringResource(R.string.settings_sub_home),
+                            )
+                        },
                         onRegisterTabCycler = { cycler -> cycleTabAction = cycler },
                         onReturnToGame = {
                             setResult(RESULT_OK, Intent().putExtra("return_direct_to_game", true))

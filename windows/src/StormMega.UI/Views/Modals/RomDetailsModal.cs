@@ -13,6 +13,7 @@ using Storm.AuroraFluid.Kit.Services;
 using StormMega.Core.Configuration;
 using StormMega.Core.Library;
 using StormMega.Core.Localization;
+using StormMega.Core.Native;
 using StormMega.Core.Paths;
 using StormMega.Core.Subsystems;
 using StormMega.UI.Common;
@@ -79,6 +80,7 @@ public class RomDetailsModal : AuroraGlassCard
         AddTabHeader(1, AuroraIconKind.CheatMatrix, MegaLoc.T("InspectorBtnCheats"));
         AddTabHeader(2, AuroraIconKind.TrophyCrown, MegaLoc.T("RomDetailsTabAchievements"));
         AddTabHeader(3, AuroraIconKind.SaveSlotRibbon, MegaLoc.T("RomDetailsTabSaves"));
+        AddTabHeader(4, AuroraIconKind.SettingsCore, MegaLoc.T("SettingsWindowTitle"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -90,12 +92,13 @@ public class RomDetailsModal : AuroraGlassCard
 
         MegaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
-            if (_tabLabels.Count >= 4)
+            if (_tabLabels.Count >= 5)
             {
                 _tabLabels[0].Text = MegaLoc.T("RomDetailsTabInfo");
                 _tabLabels[1].Text = MegaLoc.T("InspectorBtnCheats");
                 _tabLabels[2].Text = MegaLoc.T("RomDetailsTabAchievements");
                 _tabLabels[3].Text = MegaLoc.T("RomDetailsTabSaves");
+                _tabLabels[4].Text = MegaLoc.T("SettingsWindowTitle");
             }
             LoadTab(_selectedTab);
         });
@@ -125,6 +128,7 @@ public class RomDetailsModal : AuroraGlassCard
         _tabLabels.Add(lbl);
         s.Children.Add(lbl);
         btn.Child = s;
+        StormTooltipHelper.SetTip(btn, title);
         btn.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -160,6 +164,7 @@ public class RomDetailsModal : AuroraGlassCard
             case 1: BuildCheatsTab(stack); break;
             case 2: BuildAchievementsTab(stack); break;
             case 3: BuildSavesTab(stack); break;
+            case 4: BuildConfigTab(stack); break;
         }
         scroll.Content = stack;
         _tabContent.Content = scroll;
@@ -618,6 +623,235 @@ public class RomDetailsModal : AuroraGlassCard
         }
     }
 
+    private void BuildConfigTab(StackPanel stack)
+    {
+        var ui = StormMegaUiState.Instance;
+        StormVideoFilter? pendingFilter = _rom.OverrideVideoFilter;
+        MegaScaleMode? pendingScale = _rom.OverrideScaleMode;
+        float? pendingFf = _rom.OverrideFastForwardMultiplier;
+        bool? pendingRewind = _rom.OverrideRewindEnabled;
+        float? pendingRewindSpeed = _rom.OverrideRewindSpeedMultiplier;
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = MegaLoc.T("SettingsWindowTitle"),
+            FontSize = 13,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = $"{MegaLoc.T("RomFieldTitle")} {_rom.GetCleanTitleBeforeYear()}",
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 6)
+        });
+
+        string globalLbl = MegaLoc.T("SettingsRestoreDefaultsBtn");
+
+        ComboBox AddComboRow(string label, string[] items, int selectedIdx, Action<int> onPick, TextBlock? liveDesc = null, string[]? descriptions = null)
+        {
+            var rowStack = new StackPanel { Spacing = 3, Margin = new Thickness(0, 2) };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("210,*"), ColumnSpacing = 8 };
+            g.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.SecondaryText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            });
+            int clamped = Math.Clamp(selectedIdx, 0, Math.Max(0, items.Length - 1));
+            var cb = new ComboBox
+            {
+                ItemsSource = items,
+                SelectedIndex = clamped,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                FontSize = 11.5
+            };
+            string FormatTip(int idx)
+            {
+                string baseLbl = label.TrimEnd(':');
+                string d = descriptions != null && idx >= 0 && idx < descriptions.Length ? descriptions[idx] : string.Empty;
+                return string.IsNullOrWhiteSpace(d) ? baseLbl : $"{baseLbl} - {d}";
+            }
+            StormTooltipHelper.SetTip(g, FormatTip(clamped));
+            StormTooltipHelper.SetTip(cb, FormatTip(clamped));
+            cb.SelectionChanged += (_, _) =>
+            {
+                if (cb.SelectedIndex >= 0)
+                {
+                    int idx = cb.SelectedIndex;
+                    StormTooltipHelper.SetTip(g, FormatTip(idx));
+                    StormTooltipHelper.SetTip(cb, FormatTip(idx));
+                    onPick(idx);
+                }
+            };
+            g.Children.Add(cb);
+            Grid.SetColumn(cb, 1);
+            rowStack.Children.Add(g);
+            if (liveDesc != null)
+            {
+                liveDesc.Margin = new Thickness(218, 0, 0, 2);
+                rowStack.Children.Add(liveDesc);
+            }
+            stack.Children.Add(rowStack);
+            return cb;
+        }
+
+        // Video Filter Override
+        string[] filterNames =
+        [
+            globalLbl,
+            MegaLoc.T("FilterNearest"),
+            MegaLoc.T("FilterBilinear"),
+            MegaLoc.T("FilterLcdGrid"),
+            MegaLoc.T("FilterRgbSubpixel"),
+            MegaLoc.T("FilterXbrzLite"),
+            MegaLoc.T("FilterCrtScanlines"),
+            MegaLoc.T("FilterSharpBilinear"),
+            MegaLoc.T("FilterFsr1"),
+            MegaLoc.T("FilterFsr3")
+        ];
+        string[] filterDescs =
+        [
+            string.Empty,
+            MegaLoc.T("FilterNearestDesc"),
+            MegaLoc.T("FilterBilinearDesc"),
+            MegaLoc.T("FilterLcdGridDesc"),
+            MegaLoc.T("FilterRgbSubpixelDesc"),
+            MegaLoc.T("FilterXbrzLiteDesc"),
+            MegaLoc.T("FilterCrtScanlinesDesc"),
+            MegaLoc.T("FilterSharpBilinearDesc"),
+            MegaLoc.T("FilterFsr1Desc"),
+            MegaLoc.T("FilterFsr3Desc")
+        ];
+        var filterDescLbl = new TextBlock { FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        int filterIdx = pendingFilter.HasValue ? (int)pendingFilter.Value + 1 : 0;
+        filterDescLbl.Text = filterDescs[Math.Clamp(filterIdx, 0, filterDescs.Length - 1)];
+        filterDescLbl.IsVisible = !string.IsNullOrEmpty(filterDescLbl.Text);
+        AddComboRow(MegaLoc.T("SetVideoFilterLabel"), filterNames, filterIdx, idx =>
+        {
+            pendingFilter = idx == 0 ? null : (StormVideoFilter)(idx - 1);
+            filterDescLbl.Text = filterDescs[Math.Clamp(idx, 0, filterDescs.Length - 1)];
+            filterDescLbl.IsVisible = !string.IsNullOrEmpty(filterDescLbl.Text);
+        }, filterDescLbl, filterDescs);
+
+        // Aspect Ratio / Scale Mode Override
+        string[] aspectNames =
+        [
+            globalLbl,
+            MegaLoc.T("SetAspectKeep"),
+            MegaLoc.T("SetAspectInt"),
+            MegaLoc.T("SetAspectStretch")
+        ];
+        string[] aspectDescs =
+        [
+            string.Empty,
+            MegaLoc.T("SetAspectKeepDesc"),
+            MegaLoc.T("SetAspectIntDesc"),
+            MegaLoc.T("SetAspectStretchDesc")
+        ];
+        var aspectDescLbl = new TextBlock { FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        int aspectIdx = pendingScale.HasValue ? (int)pendingScale.Value + 1 : 0;
+        aspectDescLbl.Text = aspectDescs[Math.Clamp(aspectIdx, 0, aspectDescs.Length - 1)];
+        aspectDescLbl.IsVisible = !string.IsNullOrEmpty(aspectDescLbl.Text);
+        AddComboRow(MegaLoc.T("SetAspectModeLabel"), aspectNames, aspectIdx, idx =>
+        {
+            pendingScale = idx == 0 ? null : (MegaScaleMode)(idx - 1);
+            aspectDescLbl.Text = aspectDescs[Math.Clamp(idx, 0, aspectDescs.Length - 1)];
+            aspectDescLbl.IsVisible = !string.IsNullOrEmpty(aspectDescLbl.Text);
+        }, aspectDescLbl, aspectDescs);
+
+        // Fast-Forward Speed Override
+        float[] ffVals = [1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f];
+        string[] ffNames = [globalLbl, "1x", "1.5x", "2x", "3x", "4x", "6x", "8x"];
+        int ffIdx = 0;
+        if (pendingFf.HasValue)
+        {
+            int best = Array.FindIndex(ffVals, v => MathF.Abs(v - pendingFf.Value) < 0.05f);
+            ffIdx = best >= 0 ? best + 1 : 0;
+        }
+        AddComboRow(MegaLoc.T("SetFastForwardLabel"), ffNames, ffIdx, idx =>
+        {
+            pendingFf = idx == 0 ? null : ffVals[Math.Clamp(idx - 1, 0, ffVals.Length - 1)];
+        });
+
+        // Rewind Enable Override
+        string[] boolOpts = [globalLbl, MegaLoc.T("CommonEnabled"), MegaLoc.T("CommonDisabled")];
+        int rwIdx = pendingRewind.HasValue ? (pendingRewind.Value ? 1 : 2) : 0;
+        AddComboRow(MegaLoc.T("SetRewindEnable"), boolOpts, rwIdx, idx =>
+        {
+            pendingRewind = idx == 0 ? null : (idx == 1);
+        });
+
+        // Rewind Speed Override
+        float[] rwSpeedVals = [0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwSpeedNames = [globalLbl, "0.5x", "1x", "1.5x", "2x", "3x", "4x"];
+        int rwSpeedIdx = 0;
+        if (pendingRewindSpeed.HasValue)
+        {
+            int best = Array.FindIndex(rwSpeedVals, v => MathF.Abs(v - pendingRewindSpeed.Value) < 0.05f);
+            rwSpeedIdx = best >= 0 ? best + 1 : 0;
+        }
+        AddComboRow(MegaLoc.T("SetRewindSpeedLabel"), rwSpeedNames, rwSpeedIdx, idx =>
+        {
+            pendingRewindSpeed = idx == 0 ? null : rwSpeedVals[Math.Clamp(idx - 1, 0, rwSpeedVals.Length - 1)];
+        });
+
+        // Save + Reset buttons
+        var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 12, 0, 4) };
+        var saveBtn = new AuroraVolumetricButton
+        {
+            IsHero = true,
+            Height = 34,
+            Padding = new Thickness(16, 4),
+            Content = new TextBlock { Text = MegaLoc.T("SaveSettingsBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+        };
+        StormTooltipHelper.SetTip(saveBtn, MegaLoc.T("SaveSettingsBtn"));
+        saveBtn.Click += (_, _) =>
+        {
+            _rom.OverrideVideoFilter = pendingFilter;
+            _rom.OverrideScaleMode = pendingScale;
+            _rom.OverrideFastForwardMultiplier = pendingFf;
+            _rom.OverrideRewindEnabled = pendingRewind;
+            _rom.OverrideRewindSpeedMultiplier = pendingRewindSpeed;
+            ui.Library.SaveLibraryCache();
+            if (ui.IsEmulationActive && string.Equals(ui.Emulator.ActiveRomKey, _rom.StorageKey, StringComparison.OrdinalIgnoreCase))
+            {
+                ui.Emulator.ApplySettings(ui.Settings, ui.RetroAchievements.IsHardcoreMode);
+            }
+            ui.NotifyStatus(MegaLoc.T("SettingsSavedMsg"));
+        };
+
+        var resetBtn = new AuroraVolumetricButton
+        {
+            Height = 34,
+            Padding = new Thickness(14, 4),
+            Content = new TextBlock { Text = MegaLoc.T("SettingsRestoreDefaultsBtn"), FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText }
+        };
+        StormTooltipHelper.SetTip(resetBtn, MegaLoc.T("SettingsRestoreDefaultsBtn"));
+        resetBtn.Click += (_, _) =>
+        {
+            _rom.OverrideVideoFilter = null;
+            _rom.OverrideScaleMode = null;
+            _rom.OverrideFastForwardMultiplier = null;
+            _rom.OverrideRewindEnabled = null;
+            _rom.OverrideRewindSpeedMultiplier = null;
+            ui.Library.SaveLibraryCache();
+            if (ui.IsEmulationActive && string.Equals(ui.Emulator.ActiveRomKey, _rom.StorageKey, StringComparison.OrdinalIgnoreCase))
+            {
+                ui.Emulator.ApplySettings(ui.Settings, ui.RetroAchievements.IsHardcoreMode);
+            }
+            ui.NotifyStatus(MegaLoc.T("RestoreDefaultsConfirmMsg"));
+            LoadTab(4);
+        };
+        btnRow.Children.Add(saveBtn);
+        btnRow.Children.Add(resetBtn);
+        stack.Children.Add(btnRow);
+    }
+
     private static Border CreateDualMetricCard(string label, string value, Color accent)
     {
         var sp = new StackPanel { Spacing = 2 };
@@ -654,6 +888,7 @@ public class RomDetailsModal : AuroraGlassCard
         var vt = new TextBlock { Text = val, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextTrimming = TextTrimming.CharacterEllipsis };
         g.Children.Add(vt);
         Grid.SetColumn(vt, 1);
+        StormTooltipHelper.SetTip(g, string.IsNullOrWhiteSpace(val) ? label.TrimEnd(':') : $"{label.TrimEnd(':')}: {val}");
         return g;
     }
 }

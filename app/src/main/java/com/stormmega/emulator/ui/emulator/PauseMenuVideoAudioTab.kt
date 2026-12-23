@@ -224,9 +224,9 @@ internal fun PauseAudioMixerDialog(
                 title = "Master",
                 valueText = "${(cfg.masterVolume * 100f).roundToInt()}%",
                 value = cfg.masterVolume * 100f,
-                valueRange = 0f..150f,
+                valueRange = 0f..200f,
                 onValueChangeFinished = { v ->
-                    MegaPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
+                    MegaPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 2.0f)) }
                     onConfigChanged()
                 },
                 horizontalPadding = 0.dp,

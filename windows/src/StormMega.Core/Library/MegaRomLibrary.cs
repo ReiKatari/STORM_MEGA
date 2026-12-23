@@ -150,6 +150,8 @@ public sealed partial class MegaRomLibrary
         }
     }
 
+    public void SaveLibraryCache() => SaveCache();
+
     private void SaveCache()
     {
         try
@@ -243,6 +245,11 @@ public sealed partial class MegaRomLibrary
                     rec.IsFavorite = prev.IsFavorite;
                     rec.PlayCount = prev.PlayCount;
                     rec.LastPlayedUtc = prev.LastPlayedUtc;
+                    rec.OverrideVideoFilter = prev.OverrideVideoFilter;
+                    rec.OverrideScaleMode = prev.OverrideScaleMode;
+                    rec.OverrideFastForwardMultiplier = prev.OverrideFastForwardMultiplier;
+                    rec.OverrideRewindEnabled = prev.OverrideRewindEnabled;
+                    rec.OverrideRewindSpeedMultiplier = prev.OverrideRewindSpeedMultiplier;
                     if (string.IsNullOrWhiteSpace(rec.CoverLocalPath)) rec.CoverLocalPath = prev.CoverLocalPath;
                     if (string.IsNullOrWhiteSpace(rec.RaHash)) rec.RaHash = prev.RaHash;
                 }

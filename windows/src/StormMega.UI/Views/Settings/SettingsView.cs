@@ -153,6 +153,7 @@ public class SettingsView : Grid
             AuroraTactileFeedbackService.Instance.PlayAchievementChime();
             CommitSave(showBanner: true);
         };
+        StormTooltipHelper.SetTip(savePill, MegaLoc.T("SaveSettingsBtn"));
         topRight.Children.Add(savePill);
         topHeader.Children.Add(topRight);
         Grid.SetColumn(topRight, 1);
@@ -1000,7 +1001,7 @@ public class SettingsView : Grid
             s.FrameGeneration = v;
             StormMegaUiState.Instance.NotifySkinOrOverlayChanged();
             Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll);
-        });
+        }, MegaLoc.T("FrameGenNote"));
         fgCheck.IsEnabled = !isLiteProfile;
         fgCheck.Opacity = isLiteProfile ? 0.5 : 1.0;
         p.Children.Add(fgCheck);
@@ -2828,6 +2829,7 @@ public class SettingsView : Grid
             }
             catch { }
         };
+        StormTooltipHelper.SetTip(btn, url);
         return btn;
     }
 
@@ -2841,7 +2843,7 @@ public class SettingsView : Grid
         TextWrapping = TextWrapping.Wrap
     };
 
-    private Control CreateCheck(string label, bool initial, Action<bool> onChange)
+    private Control CreateCheck(string label, bool initial, Action<bool> onChange, string? tooltip = null)
     {
         var cb = new AuroraNeonCheckBox { Label = label, IsChecked = initial, Margin = new Thickness(0, 2) };
         cb.IsCheckedChanged += (_, chk) =>
@@ -2849,13 +2851,14 @@ public class SettingsView : Grid
             onChange(chk);
             CommitSave();
         };
+        StormTooltipHelper.SetTip(cb, string.IsNullOrWhiteSpace(tooltip) ? label : tooltip);
         return cb;
     }
 
     private static string FormatSliderLabel(string label, double value, string unit) =>
         unit == "%" ? $"{label} {value:0.##}%" : (string.IsNullOrEmpty(unit) ? $"{label} {value:0.##}" : $"{label} {value:0.##} {unit}");
 
-    private Grid CreateSlider(string label, double min, double max, double initial, string unit, Action<double> onChange, Func<double, double>? quantize = null)
+    private Grid CreateSlider(string label, double min, double max, double initial, string unit, Action<double> onChange, Func<double, double>? quantize = null, string? tooltip = null)
     {
         double initVal = quantize != null ? quantize(initial) : initial;
         var g = new Grid { Margin = new Thickness(0, 4), RowDefinitions = new RowDefinitions("Auto,Auto") };
@@ -2869,6 +2872,9 @@ public class SettingsView : Grid
             onChange(qv);
             ScheduleDebouncedSave();
         };
+        string tip = string.IsNullOrWhiteSpace(tooltip) ? label.TrimEnd(':') : tooltip;
+        StormTooltipHelper.SetTip(g, tip);
+        StormTooltipHelper.SetTip(slider, tip);
         g.Children.Add(slider);
         Grid.SetRow(slider, 1);
         return g;
@@ -2913,12 +2919,22 @@ public class SettingsView : Grid
             ItemsSource = options,
             SelectedIndex = clamped
         };
+        string FormatComboTip(int idx)
+        {
+            string baseLabel = label.TrimEnd(':');
+            string desc = idx >= 0 && idx < descriptions.Length ? descriptions[idx] : string.Empty;
+            return string.IsNullOrWhiteSpace(desc) ? baseLabel : $"{baseLabel} - {desc}";
+        }
+        StormTooltipHelper.SetTip(g, FormatComboTip(clamped));
+        StormTooltipHelper.SetTip(combo, FormatComboTip(clamped));
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedIndex >= 0)
             {
                 int idx = combo.SelectedIndex;
                 descText.Text = idx < descriptions.Length ? descriptions[idx] : string.Empty;
+                StormTooltipHelper.SetTip(g, FormatComboTip(idx));
+                StormTooltipHelper.SetTip(combo, FormatComboTip(idx));
                 onSelect(idx);
                 CommitSave();
                 if (reloadAfter)
@@ -2932,7 +2948,7 @@ public class SettingsView : Grid
         return g;
     }
 
-    private Grid CreateCombo(string label, string[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false)
+    private Grid CreateCombo(string label, string[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 4) };
         g.Children.Add(new TextBlock
@@ -2953,6 +2969,9 @@ public class SettingsView : Grid
             ItemsSource = options,
             SelectedIndex = Math.Clamp(selectedIndex, 0, Math.Max(0, options.Length - 1))
         };
+        string tip = string.IsNullOrWhiteSpace(tooltip) ? label.TrimEnd(':') : tooltip;
+        StormTooltipHelper.SetTip(g, tip);
+        StormTooltipHelper.SetTip(combo, tip);
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedIndex >= 0)
@@ -2970,7 +2989,7 @@ public class SettingsView : Grid
         return g;
     }
 
-    private Grid CreateTextRow(string label, string initial, Action<string> onChange)
+    private Grid CreateTextRow(string label, string initial, Action<string> onChange, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 4) };
         g.Children.Add(new TextBlock
@@ -2988,12 +3007,15 @@ public class SettingsView : Grid
             onChange(tb.Text ?? string.Empty);
             ScheduleDebouncedSave();
         };
+        string tip = string.IsNullOrWhiteSpace(tooltip) ? label.TrimEnd(':') : tooltip;
+        StormTooltipHelper.SetTip(g, tip);
+        StormTooltipHelper.SetTip(tb, tip);
         g.Children.Add(tb);
         Grid.SetColumn(tb, 1);
         return g;
     }
 
-    private Grid CreatePathRow(string label, string initial, string[] patterns, Action<string> onTextChange, Action<string> onPicked)
+    private Grid CreatePathRow(string label, string initial, string[] patterns, Action<string> onTextChange, Action<string> onPicked, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210,Auto"), Margin = new Thickness(0, 4) };
         g.Children.Add(new TextBlock
@@ -3037,6 +3059,10 @@ public class SettingsView : Grid
                 onPicked(path);
             }
         };
+        string tip = string.IsNullOrWhiteSpace(tooltip) ? label.TrimEnd(':') : tooltip;
+        StormTooltipHelper.SetTip(g, tip);
+        StormTooltipHelper.SetTip(tb, tip);
+        StormTooltipHelper.SetTip(btn, MegaLoc.T("BtnBrowse"));
         g.Children.Add(btn);
         Grid.SetColumn(btn, 2);
         return g;

@@ -64,9 +64,10 @@ import com.stormmega.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormmega.emulator.ui.common.UnifiedBackButton
 import com.stormmega.emulator.ui.common.stormAllSystemBarsPadding
 import com.stormmega.emulator.ui.common.stormBackButtonBottomPadding
+import com.stormmega.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormmega.emulator.ui.common.stormHorizontalSafePadding
 import com.stormmega.emulator.ui.common.stormModalBackBarReservedHeight
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.stormmega.emulator.ui.common.stormTopSystemBarPadding
 import com.stormmega.emulator.ui.common.tvOverscanPadding
 import com.stormmega.emulator.ui.emulator.MultiplayerDialog
 import com.stormmega.emulator.ui.romdetails.FullScreenCoverDialog
@@ -469,7 +470,7 @@ LibraryItemsArea(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
+                    .stormBottomSystemBarPadding()
                     .stormHorizontalSafePadding()
                     .padding(bottom = stormBackButtonBottomPadding(isLandscape)),
             ) {
@@ -492,6 +493,8 @@ LibraryItemsArea(
                 elevation = 10.dp,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
                     .padding(top = 48.dp, start = 20.dp, end = 20.dp),
             ) {
                 Text(

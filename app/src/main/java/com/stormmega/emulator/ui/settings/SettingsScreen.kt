@@ -95,6 +95,7 @@ internal fun SettingsScreen(
     onSelectInputPlayer: (Int) -> Unit = {},
     shaderTick: Int,
     launchedInGame: Boolean = false,
+    headerHint: (@Composable () -> Unit)? = null,
     onRegisterTabCycler: (((Int) -> Unit) -> Unit)? = null,
     onReturnToGame: () -> Unit = {},
     onCloseActivity: () -> Unit,
@@ -260,6 +261,7 @@ internal fun SettingsScreen(
             launchedInGame = launchedInGame,
             onReturnToGame = onReturnToGame,
             onOpenSearch = { searchOpen = true },
+            headerHint = headerHint,
             tvBgActive = tvBgActive,
         )
 

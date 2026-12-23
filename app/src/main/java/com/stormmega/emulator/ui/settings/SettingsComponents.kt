@@ -55,6 +55,7 @@ import com.stormmega.emulator.model.MegaCoreConfig
 import com.stormmega.emulator.model.PhysicalAction
 import com.stormmega.emulator.ui.common.StormDsPreferenceCard
 import com.stormmega.emulator.ui.common.StormDsPreferenceCategory
+import com.stormmega.emulator.ui.common.StormHintTrigger
 import com.stormmega.emulator.ui.common.stormHorizontalSafePadding
 import com.stormmega.emulator.ui.common.stormTopSystemBarPadding
 import com.stormmega.emulator.ui.common.stormTvFocusRing
@@ -295,6 +296,7 @@ internal fun SettingsHeaderBar(
     launchedInGame: Boolean,
     onReturnToGame: () -> Unit,
     onOpenSearch: () -> Unit,
+    headerHint: (@Composable () -> Unit)? = null,
     tvBgActive: Boolean = false,
 ) {
     val colors = watermelon
@@ -417,6 +419,15 @@ internal fun SettingsHeaderBar(
                         modifier = Modifier.size(20.dp),
                     )
                 }
+            }
+            Spacer(Modifier.width(2.dp))
+            if (currentPage == SettingsPage.HOME && headerHint != null) {
+                headerHint()
+            } else {
+                StormHintTrigger(
+                    title = pageTitle,
+                    message = pageSubtitle,
+                )
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))

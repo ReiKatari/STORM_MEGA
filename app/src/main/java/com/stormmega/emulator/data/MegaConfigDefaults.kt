@@ -4,6 +4,7 @@ import android.os.Process
 import com.stormmega.emulator.model.ConsoleSystem
 import com.stormmega.emulator.model.MegaCoreConfig
 import com.stormmega.emulator.model.OrientationControlsLayout
+import com.stormmega.emulator.model.OverlayLayoutPreset
 import com.stormmega.emulator.model.SystemOverlayProfile
 import ru.stormgames.mega.NativeCore
 
@@ -80,18 +81,51 @@ object MegaConfigDefaults {
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile {
         val isArcade = system.isArcadeSystem
         return SystemOverlayProfile(
-            layoutVersion = 14,
+            layoutVersion = 15,
             buttonStyle = defaultButtonStyleFor(system),
             shaderOverlay = NativeCore.FILTER_NEAREST,
+            dpadStyle = "sculpted",
             useAnalogStick = isArcade,
             leftControlMode = if (isArcade) 1 else 0,
             useLeftHandedMode = false,
             showSixButtons = system.isSixButtonSystem,
             showShoulders = false,
             showTranslateButton = false,
+            showTurboButtons = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
+    }
+
+    fun migrateOverlayProfile(
+        system: ConsoleSystem,
+        decoded: SystemOverlayProfile,
+    ): Pair<SystemOverlayProfile, Boolean> {
+        val migratedBtn = migrateLegacyButtonStyle(decoded.buttonStyle, system)
+        var current = decoded
+        var dirty = false
+        if (current.layoutVersion < 14 || migratedBtn != current.buttonStyle) {
+            val isCustom = current.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)
+            current = current.copy(
+                layoutVersion = 14,
+                buttonStyle = migratedBtn,
+                leftControlMode = current.effectiveLeftControlMode(system),
+                portraitControls = if (isCustom) current.portraitControls else OrientationControlsLayout.defaultPortrait(system),
+                landscapeControls = if (isCustom) current.landscapeControls else OrientationControlsLayout.defaultLandscape(system),
+            )
+            dirty = true
+        }
+        if (current.layoutVersion < 15) {
+            val legacyDpad = current.stickStyle.trim().lowercase()
+            val resolvedDpad = if (legacyDpad == "disc" || legacyDpad == "sculpted") legacyDpad else "sculpted"
+            current = current.copy(
+                layoutVersion = 15,
+                dpadStyle = resolvedDpad,
+                showTurboButtons = true,
+            )
+            dirty = true
+        }
+        return current to dirty
     }
 
     fun sanitizeCoreConfig(cfg: MegaCoreConfig): MegaCoreConfig {

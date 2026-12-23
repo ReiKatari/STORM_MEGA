@@ -56,6 +56,7 @@ import com.stormmega.emulator.model.RomEntry
 import com.stormmega.emulator.ui.common.LocalIsTvMode
 import com.stormmega.emulator.ui.common.StormFolderPickerDialog
 import com.stormmega.emulator.ui.common.StormFolderPickerLogic
+import com.stormmega.emulator.ui.common.StormHintTrigger
 import com.stormmega.emulator.ui.common.StormPickerMode
 import com.stormmega.emulator.ui.common.WatermelonCard
 import com.stormmega.emulator.ui.common.WatermelonRowSeparator
@@ -234,6 +235,10 @@ fun RomConfigTab(
                         fontWeight = FontWeight.Bold,
                     )
                 }
+                StormHintTrigger(
+                    title = stringResource(R.string.rom_details_configuration_tab),
+                    message = stringResource(R.string.rom_config_reset_all_confirm),
+                )
             }
         }
 
