@@ -10,7 +10,7 @@
 
 > Бесплатный кроссплатформенный эмулятор 20 консольных, портативных и аркадных систем Sega для Android и Windows x64 с Genesis Plus GX, PicoDrive, Nuked OPN2 и 120 3D-скинами.
 
-**Версия:** `1.4.17` | **GitHub:** [ReiKatari/STORM_MEGA](https://github.com/ReiKatari/STORM_MEGA) | **Релизы:** [GitHub Releases](https://github.com/ReiKatari/STORM_MEGA/releases/tag/1.4.17) | **STORM GAMES WORLD:** [Страница каталога](https://stormgamesworld.ru/programs?repo=STORM_MEGA) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `1.4.18` | **GitHub:** [ReiKatari/STORM_MEGA](https://github.com/ReiKatari/STORM_MEGA) | **Релизы:** [GitHub Releases](https://github.com/ReiKatari/STORM_MEGA/releases/tag/1.4.18) | **STORM GAMES WORLD:** [Страница каталога](https://stormgamesworld.ru/programs?repo=STORM_MEGA) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ## О проекте
 
@@ -38,18 +38,18 @@
 | **Master System / Mark III / Game Gear** | `.sms`, `.gg`, `.sg`, `.sc`, `.zip`, `.7z` | Поддержка YM2413 FM и клавиатуры SC-3000 |
 | **Sega Pico / TeraDrive** | `.md`, `.bin`, `.zip` | Расширенные режимы и совместимость |
 
-### Пакеты релиза `1.4.17`
+### Пакеты релиза `1.4.18`
 
 | Платформа | Файл | Описание |
 | --- | --- | --- |
-| Android (arm64-v8a, armeabi-v7a, x86_64) | `STORM_MEGA_1.4.17.apk` | Подписанный установочный APK (Android 8.0+, API 26+) |
-| Windows x64 (Установщик) | `STORM_MEGA_1.4.17_Setup.exe` | Подписанный установщик Windows 10/11 (x64) |
-| Windows x64 (Portable) | `STORM_MEGA_1.4.17_Windows.zip` | Портативный архив с нативным ядром DLL |
+| Android (arm64-v8a, armeabi-v7a, x86_64) | `STORM_MEGA_1.4.18.apk` | Подписанный установочный APK (Android 8.0+, API 26+) |
+| Windows x64 (Установщик) | `STORM_MEGA_1.4.18_Setup.exe` | Подписанный установщик Windows 10/11 (x64) |
+| Windows x64 (Portable) | `STORM_MEGA_1.4.18_Windows.zip` | Портативный архив с нативным ядром DLL |
 
 ## Ключевые возможности
 
 - **Два ядра и STORM COMPILER:** точная эмуляция Mega Drive / CD / 32X / SMS / GG, SIMD-ускорение CPUID/NEON, оптимизированные флаги компоновщика Release (`/Gy`, `/OPT:REF`, `/OPT:ICF`, `--gc-sections`, выравнивание 16 КБ на Android).
-- **Графика, драйверы и скины:** Vulkan 1.1 / GLES 3.2, шейдеры RetroArch `.slang`/`.slangp` с асинхронным кэшированием `slangpHintsCache` на `Dispatchers.IO`, 120 аутентичных 3D-скинов, 12 4K-безелов Duimon и пользовательские драйверы Vulkan / Turnip (`libadrenotools`).
+- **Графика, драйверы и скины:** Vulkan 1.1 / GLES 3.2, шейдеры RetroArch `.slang`/`.slangp` с асинхронным кэшированием `slangpHintsCache` на `Dispatchers.IO`, 120 аутентичных 3D-скинов, 12 4K-безелей Duimon и пользовательские драйверы Vulkan / Turnip (`libadrenotools`).
 - **Звук:** Nuked OPN2 YM2612, низколатентный Oboe и двухступенчатая стереопанорама DSP с кэшированием коэффициентов по частоте дискретизации.
 - **Игровой процесс:** быстрые сохранения и загрузка (слот 0, `F5`/`F8`), перемотка (Rewind), ускорение, читы, поиск по памяти RAM, RetroAchievements и мультиплеер.
 - **Единое хранилище на Android:** все пользовательские данные автоматически организуются в `/storage/emulated/0/STORM MEGA/` с 13 стандартными подпапками (`bios`, `saves`, `states`, `cheats`, `covers`, `screenshots`, `shaders`, `bezels`, `roms`, `logs`, `settings`, `drivers`, `cache`) и безопасным резервным режимом Scoped Storage.
@@ -60,7 +60,7 @@
 
 ### Быстрый старт (Android и Windows)
 
-1. Установите `STORM_MEGA_1.4.17.apk` (Android 8.0+) или `STORM_MEGA_1.4.17_Setup.exe` / распакуйте `STORM_MEGA_1.4.17_Windows.zip` (Windows 10/11 x64).
+1. Установите `STORM_MEGA_1.4.18.apk` (Android 8.0+) или `STORM_MEGA_1.4.18_Setup.exe` / распакуйте `STORM_MEGA_1.4.18_Windows.zip` (Windows 10/11 x64).
 2. При первом запуске на Android разрешите доступ к хранилищу, чтобы приложение создало каталог `/storage/emulated/0/STORM MEGA/` (при отказе автоматически используется защищенное хранилище приложения).
 3. Укажите папку с играми `.md`, `.bin`, `.32x`, `.chd`, `.cue`, `.sms`, `.gg`, `.zip` или `.7z` (либо поместите файлы в `/storage/emulated/0/STORM MEGA/roms/`).
 4. Запустите игру из библиотеки, настройте шейдеры, 3D-скин или безел и используйте слоты быстрого сохранения.
