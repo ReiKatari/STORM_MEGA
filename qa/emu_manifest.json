@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.17",
-  "version_code": 157,
-  "artifact_path": "releases/STORM_MEGA_1.4.17.apk",
-  "artifact_sha256": "54deaa95da8458d87c8e94531a2db5295072e17bc3c257f20d95ae15513f485c",
+  "version": "1.4.19",
+  "version_code": 159,
+  "artifact_path": "F:\\STORM MEGA\\app\\build\\outputs\\apk\\release\\STORM_MEGA_1.4.19.apk",
+  "artifact_sha256": "aab44328a65dc67dcfe0c0e63109407905baad0f2e9f1637265cd4536f7d7163",
   "release_artifacts": {
     "android_apk": {
       "path": "releases/STORM_MEGA_1.4.17.apk",
