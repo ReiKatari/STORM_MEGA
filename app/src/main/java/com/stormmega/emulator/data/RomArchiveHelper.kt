@@ -129,6 +129,18 @@ internal object RomArchiveHelper {
         return refs
     }
 
+    fun parseGdiReferencedFiles(gdiText: String): Set<String> {
+        val refs = LinkedHashSet<String>()
+        val rx = Regex("\"([^\"]+)\"|\\s+(\\S+\\.\\w+)\\s+\\d+\\s*$")
+        gdiText.lineSequence().forEach { line ->
+            val m = rx.find(line) ?: return@forEach
+            val raw = m.groupValues[1].ifEmpty { m.groupValues[2] }.trim()
+            val base = raw.replace('\\', '/').substringAfterLast('/').trim()
+            if (base.isNotEmpty()) refs.add(base)
+        }
+        return refs
+    }
+
     fun parseM3uReferencedFiles(m3uText: String): Set<String> {
         val refs = LinkedHashSet<String>()
         m3uText.lineSequence().forEach { rawLine ->
@@ -165,6 +177,14 @@ internal object RomArchiveHelper {
             if (ext == "cue") {
                 val text = readDescriptorText(child) ?: continue
                 parseCueReferencedFiles(text).forEach { hidden.add(it.lowercase(Locale.ROOT)) }
+            } else if (ext == "ccd") {
+                val stem = child.nameWithoutExtension.lowercase(Locale.ROOT)
+                hidden.add("$stem.img"); hidden.add("$stem.sub"); hidden.add("$stem.cue")
+            } else if (ext == "mds") {
+                hidden.add("${child.nameWithoutExtension.lowercase(Locale.ROOT)}.mdf")
+            } else if (ext == "gdi") {
+                val text = readDescriptorText(child) ?: continue
+                parseGdiReferencedFiles(text).forEach { hidden.add(it.lowercase(Locale.ROOT)) }
             } else if (ext == "m3u") {
                 val text = readDescriptorText(child) ?: continue
                 parseM3uReferencedFiles(text).forEach { ref ->
@@ -196,6 +216,14 @@ internal object RomArchiveHelper {
             if (ext == "cue") {
                 val text = readDescriptorText(context, child.uri) ?: continue
                 parseCueReferencedFiles(text).forEach { hidden.add(it.lowercase(Locale.ROOT)) }
+            } else if (ext == "ccd") {
+                val stem = name.substringBeforeLast('.').lowercase(Locale.ROOT)
+                hidden.add("$stem.img"); hidden.add("$stem.sub"); hidden.add("$stem.cue")
+            } else if (ext == "mds") {
+                hidden.add("${name.substringBeforeLast('.').lowercase(Locale.ROOT)}.mdf")
+            } else if (ext == "gdi") {
+                val text = readDescriptorText(context, child.uri) ?: continue
+                parseGdiReferencedFiles(text).forEach { hidden.add(it.lowercase(Locale.ROOT)) }
             } else if (ext == "m3u") {
                 val text = readDescriptorText(context, child.uri) ?: continue
                 parseM3uReferencedFiles(text).forEach { ref ->

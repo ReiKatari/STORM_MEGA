@@ -169,6 +169,71 @@ public sealed partial class MegaRomLibrary
         }
     }
 
+    private static HashSet<string> CollectHiddenDiscTracks(List<string> allFiles)
+    {
+        var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var cueRx = new Regex(@"^\s*FILE\s+(?:""([^""]+)""|(\S+))", RegexOptions.IgnoreCase);
+        foreach (string file in allFiles)
+        {
+            string ext = Path.GetExtension(file).ToLowerInvariant();
+            string? parent = Path.GetDirectoryName(file);
+            if (string.IsNullOrEmpty(parent)) continue;
+            if (ext is ".cue" or ".gdi" or ".mds")
+            {
+                try
+                {
+                    foreach (string line in File.ReadLines(file))
+                    {
+                        if (ext == ".cue")
+                        {
+                            var m = cueRx.Match(line);
+                            if (!m.Success) continue;
+                            string rel = !string.IsNullOrEmpty(m.Groups[1].Value) ? m.Groups[1].Value : m.Groups[2].Value;
+                            string leaf = Path.GetFileName(rel.Replace('/', Path.DirectorySeparatorChar).Trim());
+                            if (!string.IsNullOrEmpty(leaf)) hidden.Add(Path.GetFullPath(Path.Combine(parent, leaf)));
+                        }
+                        else if (ext == ".gdi")
+                        {
+                            var m = Regex.Match(line, @"(?:""([^""]+)""|\s+(\S+\.\w+)\s+\d+\s*$)");
+                            if (!m.Success) continue;
+                            string rel = !string.IsNullOrEmpty(m.Groups[1].Value) ? m.Groups[1].Value : m.Groups[2].Value;
+                            string leaf = Path.GetFileName(rel.Replace('/', Path.DirectorySeparatorChar).Trim());
+                            if (!string.IsNullOrEmpty(leaf)) hidden.Add(Path.GetFullPath(Path.Combine(parent, leaf)));
+                        }
+                    }
+                    if (ext == ".mds")
+                    {
+                        string stem = Path.GetFileNameWithoutExtension(file);
+                        hidden.Add(Path.GetFullPath(Path.Combine(parent, stem + ".mdf")));
+                    }
+                }
+                catch { }
+            }
+            else if (ext == ".ccd")
+            {
+                string stem = Path.GetFileNameWithoutExtension(file);
+                hidden.Add(Path.GetFullPath(Path.Combine(parent, stem + ".img")));
+                hidden.Add(Path.GetFullPath(Path.Combine(parent, stem + ".sub")));
+                hidden.Add(Path.GetFullPath(Path.Combine(parent, stem + ".cue")));
+            }
+            else if (ext == ".m3u")
+            {
+                try
+                {
+                    foreach (string rawLine in File.ReadLines(file))
+                    {
+                        string trimmed = rawLine.Trim();
+                        if (trimmed.Length == 0 || trimmed.StartsWith('#')) continue;
+                        string candidate = Path.GetFullPath(Path.Combine(parent, trimmed.Replace('/', Path.DirectorySeparatorChar)));
+                        hidden.Add(candidate);
+                    }
+                }
+                catch { }
+            }
+        }
+        return hidden;
+    }
+
     public static bool IsSupportedRomExtension(string filePath)
     {
         string ext = Path.GetExtension(filePath).ToLowerInvariant();
@@ -214,12 +279,17 @@ public sealed partial class MegaRomLibrary
 
                 try
                 {
-                    var files = Directory.EnumerateFiles(dir, "*.*", enumOpts)
-                        .Where(IsSupportedRomExtension);
+                    var allFiles = Directory.EnumerateFiles(dir, "*.*", enumOpts).ToList();
+                    var hiddenTracks = CollectHiddenDiscTracks(allFiles);
+                    var seenDiscKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                    foreach (string file in files)
+                    foreach (string file in allFiles)
                     {
                         if (ct.IsCancellationRequested) break;
+                        if (!IsSupportedRomExtension(file)) continue;
+                        string fullNorm = Path.GetFullPath(file);
+                        if (hiddenTracks.Contains(fullNorm)) continue;
+                        if (!seenDiscKeys.Add(fullNorm)) continue;
                         var rec = InspectRomFile(file);
                         if (rec != null)
                         {

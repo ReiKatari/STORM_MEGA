@@ -575,8 +575,8 @@ private fun EmulatorScreenHost(
         EmulatorFpsAndBanners(
             showFpsCounter = cfg.showFpsCounter,
             fpsPosition = cfg.fpsCounterPosition,
-            currentFps = controller.currentFpsState.floatValue,
-            frameTimeMs = controller.frameTimeMsState.floatValue,
+            currentFpsProvider = { controller.currentFpsState.floatValue },
+            frameTimeMsProvider = { controller.frameTimeMsState.floatValue },
             netplayStatus = controller.netplayStatusState.value,
             toastMessage = controller.toastMessageState.value,
             raBridge = controller.raBridge,

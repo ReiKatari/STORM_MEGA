@@ -42,16 +42,54 @@ import java.util.Locale
  * session/unlock/challenge overlays, and toast pill. Completely independent of DockBar.
  */
 @Composable
+private fun EmulatorFpsPillLeaf(
+    currentFpsProvider: () -> Float,
+    frameTimeMsProvider: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    val currentFps = currentFpsProvider()
+    val frameTimeMs = frameTimeMsProvider()
+    val fpsCol = when {
+        currentFps >= 48f -> Color(0xFF4ADE80)
+        currentFps >= 30f -> Color(0xFFFACC15)
+        else -> Color(0xFFF87171)
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xC8080C16))
+            .border(0.8.dp, fpsCol.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(fpsCol),
+        )
+        Text(
+            text = String.format(Locale.US, "%.1f FPS  %.1fms", currentFps, frameTimeMs),
+            color = Color.White,
+            fontFamily = WatermelonMono,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
 fun BoxScope.EmulatorFpsAndBanners(
     showFpsCounter: Boolean,
     fpsPosition: Int,
-    currentFps: Float,
-    frameTimeMs: Float,
+    currentFpsProvider: () -> Float,
+    frameTimeMsProvider: () -> Float,
     netplayStatus: NativeCore.NetplayStatusInfo,
     toastMessage: String?,
     raBridge: EmulatorRaBridge,
 ) {
-    // 1. Optional corner FPS badge (only shown when explicitly enabled in settings; default is false)
+    // 1. Optional corner FPS badge isolated in leaf composable (default is false)
     if (showFpsCounter) {
         val align = when (fpsPosition) {
             1 -> Alignment.TopEnd
@@ -59,36 +97,13 @@ fun BoxScope.EmulatorFpsAndBanners(
             3 -> Alignment.BottomEnd
             else -> Alignment.TopStart
         }
-        val fpsCol = when {
-            currentFps >= 48f -> Color(0xFF4ADE80)
-            currentFps >= 30f -> Color(0xFFFACC15)
-            else -> Color(0xFFF87171)
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        EmulatorFpsPillLeaf(
+            currentFpsProvider = currentFpsProvider,
+            frameTimeMsProvider = frameTimeMsProvider,
             modifier = Modifier
                 .align(align)
-                .padding(10.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xC8080C16))
-                .border(0.8.dp, fpsCol.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(fpsCol),
-            )
-            Text(
-                text = String.format(Locale.US, "%.1f FPS  %.1fms", currentFps, frameTimeMs),
-                color = Color.White,
-                fontFamily = WatermelonMono,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+                .padding(10.dp),
+        )
     }
 
     // 2. Active Netplay compact status pill (only when netplay session is running)

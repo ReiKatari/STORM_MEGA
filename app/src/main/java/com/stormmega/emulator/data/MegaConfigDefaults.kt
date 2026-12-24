@@ -81,7 +81,7 @@ object MegaConfigDefaults {
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile {
         val isArcade = system.isArcadeSystem
         return SystemOverlayProfile(
-            layoutVersion = 15,
+            layoutVersion = 16,
             buttonStyle = defaultButtonStyleFor(system),
             shaderOverlay = NativeCore.FILTER_NEAREST,
             dpadStyle = "sculpted",
@@ -91,7 +91,7 @@ object MegaConfigDefaults {
             showSixButtons = system.isSixButtonSystem,
             showShoulders = false,
             showTranslateButton = false,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
@@ -121,7 +121,14 @@ object MegaConfigDefaults {
             current = current.copy(
                 layoutVersion = 15,
                 dpadStyle = resolvedDpad,
-                showTurboButtons = true,
+                showTurboButtons = false,
+            )
+            dirty = true
+        }
+        if (current.layoutVersion < 16) {
+            current = current.copy(
+                layoutVersion = 16,
+                showTurboButtons = false,
             )
             dirty = true
         }

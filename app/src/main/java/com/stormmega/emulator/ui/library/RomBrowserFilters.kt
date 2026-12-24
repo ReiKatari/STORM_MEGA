@@ -194,7 +194,7 @@ internal fun FilterChipsRow(
 
     @Composable
     fun platformLabel(filter: RomFilter): String = when (filter) {
-        RomFilter.ALL -> "${stringResource(R.string.info_platform)}: ${stringResource(R.string.filter_all)}"
+        RomFilter.ALL -> stringResource(R.string.filter_all_platforms)
         RomFilter.GENESIS -> stringResource(R.string.plat_genesis)
         RomFilter.MEGA_DRIVE -> stringResource(R.string.plat_mega_drive)
         RomFilter.NOMAD -> stringResource(R.string.plat_nomad)
@@ -215,7 +215,7 @@ internal fun FilterChipsRow(
         RomFilter.SYSTEM_C2 -> stringResource(R.string.plat_system_c2)
         RomFilter.MEGA_TECH -> stringResource(R.string.plat_mega_tech)
         RomFilter.MEGA_PLAY -> stringResource(R.string.plat_mega_play)
-        else -> "${stringResource(R.string.info_platform)}: ${stringResource(R.string.filter_all)}"
+        else -> stringResource(R.string.filter_all_platforms)
     }
 
     @DrawableRes
