@@ -224,7 +224,7 @@ fun SegaPillButton(
     val normalStroke = with(density) { 1.2.dp.toPx() }
     val pressedStroke = with(density) { 2.1.dp.toPx() }
     val textFactor = if (label.length >= 7) 0.34f else 0.42f
-    val textSizeSp = (with(density) { (heightPx * textFactor).toSp().value }).coerceIn(7.5f, 12.5f).sp
+    val textSizeSp = (with(density) { (heightPx * textFactor).toSp().value }).coerceIn(9.5f, 13.5f).sp
     val shape = RoundedCornerShape(999.dp)
 
     Box(

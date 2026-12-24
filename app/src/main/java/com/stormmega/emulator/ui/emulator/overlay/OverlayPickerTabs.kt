@@ -297,13 +297,6 @@ internal fun OverlayControlsAndThemeTab(
         horizontalPadding = 0.dp,
     )
     StormDsSwitchPreferenceCard(
-        title = stringResource(R.string.overlay_show_turbo),
-        summary = stringResource(R.string.overlay_show_turbo_sub),
-        checked = profile.showTurboButtons,
-        onCheckedChange = { v -> onUpdate { it.copy(showTurboButtons = v) } },
-        horizontalPadding = 0.dp,
-    )
-    StormDsSwitchPreferenceCard(
         title = stringResource(R.string.overlay_show_right_stick),
         summary = stringResource(R.string.overlay_show_right_stick_sub),
         checked = profile.showRightStick,

@@ -95,10 +95,7 @@ object LayoutEditorSnapEngine {
                 if (spec.hasKeyboard) add(EditorElement.KBD_TOGGLE)
             }
         }
-        if (profile.showTurboButtons) {
-            add(EditorElement.TURBO_A)
-            add(EditorElement.TURBO_B)
-        }
+        // Non-native TA/TB removed per STORM MEGA fleet spec
         if (profile.showRightStick) add(EditorElement.RIGHT_STICK)
         if (profile.showQuickStrip) {
             if (profile.showMenuBtn) add(EditorElement.MENU)

@@ -341,17 +341,7 @@ internal suspend fun PointerInputScope.runGamepadTouchLoop(
                     }
                 }
 
-                // 6. Turbo A/B buttons
-                if (!consumedControl && profile.showTurboButtons) {
-                    if (hitCircle(pt, rects.turboACenter, rects.turboARadius)) {
-                        turboMask = turboMask or NativeCore.KEY_A
-                        consumedControl = true
-                    }
-                    if (hitCircle(pt, rects.turboBCenter, rects.turboBRadius)) {
-                        turboMask = turboMask or NativeCore.KEY_B
-                        consumedControl = true
-                    }
-                }
+                // 6. Non-native TA/TB removed per STORM MEGA fleet spec
 
                 // 7. Sega System Pills (START, MODE, PAUSE, COIN, SELECT GAME)
                 if (!consumedControl && profile.showStartSelect) {

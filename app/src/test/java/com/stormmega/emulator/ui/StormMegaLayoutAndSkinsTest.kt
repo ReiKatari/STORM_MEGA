@@ -65,7 +65,7 @@ class StormMegaLayoutAndSkinsTest {
                 val isLand = w > h
                 val profile = SystemOverlayProfile()
                 val controls = if (isLand) OrientationControlsLayout.defaultLandscape(sys) else OrientationControlsLayout.defaultPortrait(sys)
-                listOf(false, true).forEach { turboEnabled ->
+                listOf(false).forEach { turboEnabled ->
                     val patchedProfile = profile.copy(
                         portraitControls = if (!isLand) controls else profile.portraitControls,
                         landscapeControls = if (isLand) controls else profile.landscapeControls,

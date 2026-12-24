@@ -58,7 +58,7 @@ internal fun computePortraitOverlayRects(
 
     // Upper usable region above bottom pills (reserve 8dp breathing room above bottom pills)
     val controlsBot = bottomPillRowY - pillH * 0.5f - 10f * d
-    val controlsTop = deckTop + (if (profile.showTurboButtons) (metrics.turboR * 2.15f + 6f * d) else 4f * d)
+    val controlsTop = deckTop + 4f * d
     val availH = (controlsBot - controlsTop).coerceAtLeast(90f * d)
 
     // Split deck horizontally: Left zone (~43% for D-Pad), Right zone (~55% for Sega face cluster)

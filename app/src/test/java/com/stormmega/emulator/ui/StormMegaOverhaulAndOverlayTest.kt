@@ -89,7 +89,7 @@ class StormMegaOverhaulAndOverlayTest {
                         )
 
                         val gameRect = rects.playfield.gameRect
-                        val active = collectActiveControlBoxes(rects, includeHotkeys = true, includeTurbo = true)
+                        val active = collectActiveControlBoxes(rects, includeHotkeys = true, includeTurbo = false)
                         assertTrue("Expected controls for $system", active.isNotEmpty())
 
                         for (i in active.indices) {
@@ -193,6 +193,9 @@ class StormMegaOverhaulAndOverlayTest {
         val cfg = MegaCoreConfig()
         assertFalse("showFpsCounter must default to false", cfg.showFpsCounter)
         assertFalse("showTranslateButton must default to false", cfg.showTranslateButton)
+        val defOv = SystemOverlayProfile()
+        assertFalse("showTurboButtons must default to false on MEGA", defOv.showTurboButtons)
+        assertEquals("layoutVersion must be 16", 16, defOv.layoutVersion)
         assertTrue("autoSaveOnExit must default to true", cfg.autoSaveOnExit)
         assertTrue("MegaSkinId catalog must contain >= 120 skins", MegaSkinId.entries.count { it != MegaSkinId.NONE } >= 120)
         ConsoleSystem.entries.forEach { sys ->

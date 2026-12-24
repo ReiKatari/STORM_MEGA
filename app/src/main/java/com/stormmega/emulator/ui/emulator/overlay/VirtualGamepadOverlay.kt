@@ -257,31 +257,7 @@ fun VirtualGamepadOverlay(
                     }
                 }
 
-                // 3. Optional Turbo A/B buttons
-                if (profile.showTurboButtons) {
-                    SegaFaceButton(
-                        center = rects.turboACenter,
-                        radiusPx = rects.turboARadius,
-                        label = "TA",
-                        pressed = (touchSnap.turboMask and NativeCore.KEY_A) != 0,
-                        topColor = style.shoulderTop,
-                        bottomColor = style.shoulderBottom,
-                        glowColor = style.glow,
-                        labelColor = style.labelColor,
-                        alpha = alpha * 0.92f,
-                    )
-                    SegaFaceButton(
-                        center = rects.turboBCenter,
-                        radiusPx = rects.turboBRadius,
-                        label = "TB",
-                        pressed = (touchSnap.turboMask and NativeCore.KEY_B) != 0,
-                        topColor = style.shoulderTop,
-                        bottomColor = style.shoulderBottom,
-                        glowColor = style.glow,
-                        labelColor = style.labelColor,
-                        alpha = alpha * 0.92f,
-                    )
-                }
+                // 3. Non-native TA/TB removed per STORM MEGA fleet spec
 
                 // 4. Optional Right Analog Stick
                 if (profile.showRightStick) {
