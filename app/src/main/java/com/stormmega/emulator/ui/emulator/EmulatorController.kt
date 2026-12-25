@@ -42,6 +42,7 @@ class EmulatorController(
     private val isFreshStart: Boolean,
     private val streamedRomPath: String? = null,
 ) {
+    val perGameOverrides: PerGameRuntimeOverrides = PerGameRuntimeOverrides.load(context, rom)
     val coreLock = Any()
     val framePacer = EmulatorFramePacer()
     val saveManager = EmulatorSaveStateManager(context, rom)
@@ -117,7 +118,7 @@ class EmulatorController(
     fun setThermalThrottle(throttled: Boolean) { thermalThrottle = throttled }
 
     fun refreshBezelCutout() {
-        val style = SystemBezelStyle.fromKey(MegaPrefs.getOverlayProfile(rom.consoleSystem).bezelStyle)
+        val style = SystemBezelStyle.fromKey(perGameOverrides.applyBezel(MegaPrefs.getOverlayProfile(rom.consoleSystem).bezelStyle))
         activeBezelCutoutState.value = if (style != SystemBezelStyle.NONE && style != SystemBezelStyle.CUSTOM) {
             BezelRepository.getCutoutSpec(context, style.key)
         } else null
@@ -202,7 +203,7 @@ class EmulatorController(
                 val romKey = RomRepository.getRomStorageKey(rom)
                 val savedCheats = MegaPrefs.getCheatsForRom(romKey)
                 cheatsState.value = savedCheats
-                if (!raHardcore) applyCheatsLocked(handle, savedCheats)
+                if (!raHardcore && perGameOverrides.areCheatsEnabled()) applyCheatsLocked(handle, savedCheats) else NativeCore.nativeCheatsClear(handle)
 
                 // Query exact NTSC/PAL native FPS & video dimensions (MEGA-028)
                 val wh = IntArray(2)
@@ -214,7 +215,7 @@ class EmulatorController(
                 }
 
                 NativeCore.nativeAudioStart(handle)
-                val initCfg = MegaPrefs.coreConfigState.value
+                val initCfg = perGameOverrides.applyCoreConfig(MegaPrefs.coreConfigState.value)
                 runCatching { NativeCore.nativeSetAudioLatencyMs(handle, initCfg.audioLatencyMs.coerceIn(6, 250)) }
                 runCatching { NativeCore.nativeSetAudioStereoPanorama(handle, initCfg.audioStereoPanorama.coerceIn(0, 12)) }
                 NativeCore.nativeAudioPause(false)
@@ -579,7 +580,8 @@ class EmulatorController(
         cheatsState.value = updated
         MegaPrefs.saveCheatsForRom(RomRepository.getRomStorageKey(rom), updated)
         val h = nativeHandle
-        if (h != 0L && !raBridge.hardcoreActiveState.value) synchronized(coreLock) { applyCheatsLocked(h, updated) }
+        if (h != 0L && !raBridge.hardcoreActiveState.value && perGameOverrides.areCheatsEnabled()) synchronized(coreLock) { applyCheatsLocked(h, updated) }
+        else if (h != 0L) synchronized(coreLock) { NativeCore.nativeCheatsClear(h) }
     }
 
     private fun applyCheatsLocked(h: Long, cheats: List<CheatItem>) {

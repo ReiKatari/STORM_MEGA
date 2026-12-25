@@ -99,6 +99,7 @@ fun RomConfigTab(
     onSendSaveFile: () -> Unit,
     onImportSaveFile: () -> Unit,
     onResetPlayStats: () -> Unit,
+    onOpenCheats: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
@@ -110,6 +111,8 @@ fun RomConfigTab(
 
     var romFilterOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_filter_$romKey", -1)) }
     var romAspectOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_aspect_$romKey", -1)) }
+    val unified = rememberPerGameUnifiedState(romUiPrefs, romKey, rom.coreOverride)
+    var pgDialog by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
 
     var showRenameDialog by remember { mutableStateOf(false) }
@@ -174,7 +177,7 @@ fun RomConfigTab(
         rom.softPatchUri.isNotBlank(),
         romFilterOverride != -1,
         romAspectOverride != -1,
-    ).count { it }
+    ).count { it } + unified.activeCount
 
     val showSystem = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SYSTEM
     val showVideo = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.VIDEO
@@ -341,6 +344,11 @@ fun RomConfigTab(
                     }
                 }
             }
+            PerGameCoreAndCompilerRows(
+                state = unified,
+                onOpenCoreDialog = { pgDialog = "core" },
+                onOpenCompilerDialog = { pgDialog = "compiler" },
+            )
         }
 
         if (showVideo) {
@@ -349,14 +357,18 @@ fun RomConfigTab(
                     title = stringResource(R.string.shader_gallery_title),
                     value = filterSummary,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.video_interlock_banner_builtin),
                     onClick = { showVideoFilterDialog = true },
                 )
                 ConfigRow(
                     title = stringResource(R.string.vid_aspect),
                     value = aspectSummary,
                     showDivider = true,
+                    hintMessage = stringResource(R.string.vid_aspect_orig_desc),
                     onClick = { showAspectDialog = true },
                 )
+                PerGameResScaleRow(state = unified, onOpenDialog = { pgDialog = "res" })
+                PerGameShaderOverrideRow(rom = rom, state = unified, onOpenDialog = { pgDialog = "shader" })
             }
         }
 
@@ -368,6 +380,7 @@ fun RomConfigTab(
                     subtitle = stringResource(R.string.ctrl_skin_enabled_sub),
                     isOn = skinEnabled,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.ctrl_skin_enabled_sub),
                     onToggle = { c -> MegaPrefs.setConsoleSkinEnabled(c) },
                 )
                 ConfigRow(
@@ -389,10 +402,26 @@ fun RomConfigTab(
                     showDivider = true,
                     onClick = { showOverlayPicker = true },
                 )
+                PerGameBezelSkinOverrideRows(
+                    rom = rom,
+                    state = unified,
+                    onOpenBezelDialog = { pgDialog = "bezel" },
+                    onOpenSkinDialog = { pgDialog = "skin" },
+                )
             }
         }
 
         if (showAudio) {
+            PerGameAudioControlsCheatsSections(
+                rom = rom,
+                romKey = romKey,
+                state = unified,
+                onOpenLatency = { pgDialog = "latency" },
+                onOpenPanorama = { pgDialog = "panorama" },
+                onOpenLayoutPreset = { pgDialog = "preset" },
+                onOpenDpadStyle = { pgDialog = "dpad" },
+                onOpenCheats = onOpenCheats,
+            )
             ConfigSection(title = stringResource(R.string.rom_config_section_saves)) {
                 ConfigRow(
                     title = stringResource(R.string.rom_action_send_save_file),
@@ -422,6 +451,7 @@ fun RomConfigTab(
                     value = stringResource(R.string.reset),
                     enabled = activeOverridesCount > 0,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.pg_reset_hint),
                     onClick = { showResetConfigDialog = true },
                 )
             }
@@ -472,11 +502,27 @@ fun RomConfigTab(
         onResetAllOverrides = {
             romFilterOverride = -1
             romAspectOverride = -1
+            unified.resetAll()
         },
         onSetCustomName = onSetCustomName,
         onSetCoreOverride = onSetCoreOverride,
         onClearSoftPatch = onClearSoftPatch,
         onResetPlayStats = onResetPlayStats,
+    )
+    PerGameUnifiedDialogs(
+        state = unified,
+        showCore = pgDialog == "core",
+        showCompiler = pgDialog == "compiler",
+        showResScale = pgDialog == "res",
+        showShader = pgDialog == "shader",
+        showBezel = pgDialog == "bezel",
+        showSkin = pgDialog == "skin",
+        showLatency = pgDialog == "latency",
+        showPanorama = pgDialog == "panorama",
+        showLayoutPreset = pgDialog == "preset",
+        showDpadStyle = pgDialog == "dpad",
+        onSetCoreOverride = onSetCoreOverride,
+        onDismissAll = { pgDialog = "" },
     )
     showTvBezelPicker?.let { targetSys ->
         StormFolderPickerDialog(
@@ -484,134 +530,6 @@ fun RomConfigTab(
             allowedExtensions = setOf("png", "webp", "jpg", "jpeg"),
             onSelectUri = { uri -> importBezelUri(uri, targetSys) },
             onDismiss = { showTvBezelPicker = null },
-        )
-    }
-}
-
-@Composable
-internal fun ConfigSection(
-    title: String? = null,
-    modifier: Modifier = Modifier,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
-) {
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        if (title != null) {
-            WatermelonSectionLabel(title)
-        } else {
-            Spacer(Modifier.size(12.dp))
-        }
-        WatermelonCard(content = content)
-    }
-}
-
-@Composable
-internal fun ConfigRow(
-    title: String,
-    value: String,
-    enabled: Boolean = true,
-    showDivider: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val colors = watermelon
-    if (showDivider) {
-        WatermelonRowSeparator()
-    }
-    val rowSrc = remember(title) { MutableInteractionSource() }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .stormTvFocusRing(rowSrc, shape = RoundedCornerShape(8.dp))
-            .let { if (enabled) it.clickable(interactionSource = rowSrc, indication = LocalIndication.current, onClick = onClick) else it }
-            .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 15.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            color = colors.text,
-            fontSize = 13.5.sp,
-            lineHeight = 17.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(12.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.widthIn(max = 200.dp),
-        ) {
-            Text(
-                text = value,
-                color = colors.text2,
-                fontSize = 12.5.sp,
-                lineHeight = 15.sp,
-                textAlign = TextAlign.End,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colors.text3,
-                modifier = Modifier.size(17.dp).padding(start = 1.dp),
-            )
-        }
-    }
-}
-
-@Composable
-internal fun ConfigToggleRow(
-    title: String,
-    subtitle: String? = null,
-    isOn: Boolean,
-    enabled: Boolean = true,
-    showDivider: Boolean = false,
-    onToggle: (Boolean) -> Unit,
-) {
-    val colors = watermelon
-    if (showDivider) {
-        WatermelonRowSeparator()
-    }
-    val rowSrc = remember(title) { MutableInteractionSource() }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .stormTvFocusRing(rowSrc, shape = RoundedCornerShape(8.dp))
-            .let { if (enabled) it.clickable(interactionSource = rowSrc, indication = LocalIndication.current) { onToggle(!isOn) } else it }
-            .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 15.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(
-                text = title,
-                color = colors.text,
-                fontSize = 13.5.sp,
-                lineHeight = 17.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    color = colors.text3,
-                    fontSize = 11.5.sp,
-                    lineHeight = 14.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-        Spacer(Modifier.width(16.dp))
-        WatermelonSwitch(
-            checked = isOn,
-            onCheckedChange = if (enabled) onToggle else null,
-            enabled = enabled,
         )
     }
 }

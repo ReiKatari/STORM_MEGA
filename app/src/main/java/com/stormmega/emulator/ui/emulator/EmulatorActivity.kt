@@ -418,9 +418,12 @@ private fun EmulatorScreenHost(
     val isTv = LocalIsTvMode.current || StormTvMode.isTv(context)
     val colors = watermelon
 
-    val cfg by MegaPrefs.coreConfigState
+    val perGameOv = remember(controller.rom) { controller.perGameOverrides }
+    val rawCfg by MegaPrefs.coreConfigState
     val system = controller.rom.consoleSystem
-    val overlayProfile by MegaPrefs.overlayStateFor(system)
+    val rawOverlayProfile by MegaPrefs.overlayStateFor(system)
+    val cfg = remember(rawCfg, perGameOv) { perGameOv.applyCoreConfig(rawCfg) }
+    val overlayProfile = remember(rawOverlayProfile, perGameOv) { perGameOv.applyOverlay(rawOverlayProfile) }
     val skinKey by MegaPrefs.skinStateFor(system)
     val skinDimming by MegaPrefs.skinDimmingStateFor(system)
     val autoOrient by MegaPrefs.autoSkinBezelState
@@ -430,7 +433,7 @@ private fun EmulatorScreenHost(
     }
     val bezelCutout by controller.activeBezelCutoutState
 
-    LaunchedEffect(cfg, overlayProfile) {
+    LaunchedEffect(rawCfg, rawOverlayProfile) {
         controller.applyConfigNow()
     }
 
@@ -449,11 +452,7 @@ private fun EmulatorScreenHost(
         val fullH = constraints.maxHeight.coerceAtLeast(64)
         val isLand = fullW > fullH
         val screenCfg = if (isLand) overlayProfile.landscapeScreen else overlayProfile.portraitScreen
-        val effectiveActiveSkin = if (autoOrient) {
-            if (isLand) MegaSkinId.NONE else MegaSkinId.fromKey(skinKey, system)
-        } else {
-            activeSkin
-        }
+        val effectiveActiveSkin = perGameOv.resolveSkin(skinKey, rawCfg.consoleSkinEnabled, autoOrient, isLand, system)
         val effectiveBezelCutout = if (effectiveActiveSkin == MegaSkinId.NONE) bezelCutout else null
 
         val playfield = remember(

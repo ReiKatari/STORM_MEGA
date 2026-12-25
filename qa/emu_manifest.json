@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.19",
-  "version_code": 159,
-  "artifact_path": "F:\\STORM MEGA\\app\\build\\outputs\\apk\\release\\STORM_MEGA_1.4.19.apk",
-  "artifact_sha256": "aab44328a65dc67dcfe0c0e63109407905baad0f2e9f1637265cd4536f7d7163",
+  "version": "1.4.20",
+  "version_code": 160,
+  "artifact_path": "F:\\STORM MEGA\\Files\\STORM_MEGA_1.4.20.apk",
+  "artifact_sha256": "53dab719f5f1fec9627f9f02fbdbde1f8e6ceabf41d3a62efbb305bc9224ea44",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_MEGA_1.4.17.apk",
-      "sha256": "54deaa95da8458d87c8e94531a2db5295072e17bc3c257f20d95ae15513f485c",
-      "size_bytes": 52770346
+      "path": "Files/STORM_MEGA_1.4.20.apk",
+      "sha256": "53dab719f5f1fec9627f9f02fbdbde1f8e6ceabf41d3a62efbb305bc9224ea44",
+      "size_bytes": 55041280
     },
     "windows_setup": {
-      "path": "releases/STORM_MEGA_1.4.17_Setup.exe",
-      "sha256": "cf8fb67272ca5ba8330374311d4fd7f259dd3dac56db61a189bea4b891b82294",
-      "size_bytes": 134621608
+      "path": "Files/STORM_MEGA_1.4.20_Setup.exe",
+      "sha256": "59817f0e7a18efb1e364e5d96adc4a621da9324e6f933d7b27a74e4250ab67e4",
+      "size_bytes": 71885792
     },
     "windows_zip": {
-      "path": "releases/STORM_MEGA_1.4.17_Windows.zip",
-      "sha256": "a47b83a63fe839984420d746b89c066cdd33c06799611f442552b8a62a63b633",
-      "size_bytes": 82562780
+      "path": "Files/STORM_MEGA_1.4.20_Portable.zip",
+      "sha256": "ef5d5b20ebe2318bf6a770da6e36a6c3855b3a58a690f525d43bd7a039844276",
+      "size_bytes": 18849334
     }
   },
   "device": {
@@ -98,8 +98,8 @@
     "Sega Mega Play": 58.57
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-22T17:31:34Z",
-  "previous_version": "1.4.16",
+  "verified_at_utc": "2026-12-25T09:33:37Z",
+  "previous_version": "1.4.19",
   "platforms_verified": [
     {
       "platform": "Sega Genesis",

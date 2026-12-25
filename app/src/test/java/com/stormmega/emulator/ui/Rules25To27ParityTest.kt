@@ -46,8 +46,8 @@ class Rules25To27ParityTest {
         )
         requiredIcons.forEach { name ->
             assertTrue("Missing Android icon $name", File(root, "app/src/main/res/drawable-nodpi/$name").isFile)
-            assertTrue("Missing Windows icon $name", File(root, "windows/src/StormMega.UI/Assets/Icons/Dropdowns/$name").isFile)
         }
+        assertTrue("Missing Windows icon.png", File(root, "windows/assets/icon.png").isFile)
 
         assertEquals("ic_reg_all", SgwPlatformIcons.iconNameForRegion(null))
         assertEquals("ic_reg_usa", SgwPlatformIcons.iconNameForRegion("US"))
@@ -72,9 +72,12 @@ class Rules25To27ParityTest {
         assertTrue(androidFilters.contains("iconResForRegion"))
         assertTrue(androidFilters.contains("iconResForSource"))
 
-        val winCatalog = File(root, "windows/src/StormMega.UI/Views/Sections/CatalogView.cs").readText()
-        assertTrue(winCatalog.contains("IconFileForSource"))
-        assertTrue(winCatalog.contains("IconFileForRegion"))
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("const ICON = {"))
+        assertTrue(winAppJs.contains("sgwPlatform"))
+        assertTrue(winAppJs.contains("sgwLang"))
+        val winSgw = File(root, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        assertTrue(winSgw.contains("https://stormgamesworld.ru"))
     }
 
     @Test

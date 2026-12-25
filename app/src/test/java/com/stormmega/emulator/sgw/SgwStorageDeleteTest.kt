@@ -29,18 +29,21 @@ class SgwStorageDeleteTest {
     fun sgwPlatformIconsCoverAllPlatformsAndAssetsExist() {
         val root = resolveRepoRoot()
         val androidDir = File(root, "app/src/main/res/drawable-nodpi")
-        val winDir = File(root, "windows/src/StormMega.UI/Assets/Icons/Dropdowns")
 
         assertEquals("ic_plat_all", SgwPlatformIcons.iconNameForPlatform(null))
         assertTrue(File(androidDir, "ic_plat_all.png").isFile)
-        assertTrue(File(winDir, "ic_plat_all.png").isFile)
 
         SgwPlatform.entries.forEach { plat ->
             val iconName = SgwPlatformIcons.iconNameForPlatform(plat)
             assertTrue("Icon name must start with ic_plat_ for $plat", iconName.startsWith("ic_plat_"))
             assertTrue("Missing Android drawable $iconName.png", File(androidDir, "$iconName.png").isFile)
-            assertTrue("Missing Windows icon $iconName.png", File(winDir, "$iconName.png").isFile)
         }
+        assertTrue(File(root, "windows/assets/icon.png").isFile)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("const ICON = {"))
+        assertTrue(winAppJs.contains("sgwPlatform"))
+        val winSgw = File(root, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        assertTrue(winSgw.contains("https://stormgamesworld.ru"))
     }
 
     private fun makeRom(

@@ -27,82 +27,85 @@ object EmulatorCoreConfigSync {
         audioMutedEffective: Boolean,
     ) {
         if (nativeHandle == 0L) return
+        val ov = PerGameRuntimeOverrides.load(context, rom)
+        val effCfg = ov.applyCoreConfig(cfg)
+        val effOverlay = ov.applyOverlay(overlayProfile)
 
-        val effectiveCore = if (rom.coreOverride >= 0) rom.coreOverride else cfg.preferredCore
-        val effectiveOverclock = if (raHardcoreActive) 100 else cfg.cpuOverclockPct.coerceIn(50, 400)
-        val effectiveRewind = cfg.rewindEnabled && !raHardcoreActive
-        val effectiveRunAhead = if (raHardcoreActive) 0 else cfg.runAheadFrames.coerceIn(0, 4)
-        val biosDir = cfg.biosDir.ifBlank { MegaBiosManager.bundledBiosDir(context).absolutePath }
+        val effectiveCore = if (rom.coreOverride >= 0) rom.coreOverride else effCfg.preferredCore
+        val effectiveOverclock = if (raHardcoreActive) 100 else effCfg.cpuOverclockPct.coerceIn(50, 400)
+        val effectiveRewind = effCfg.rewindEnabled && !raHardcoreActive
+        val effectiveRunAhead = if (raHardcoreActive) 0 else effCfg.runAheadFrames.coerceIn(0, 4)
+        val biosDir = effCfg.biosDir.ifBlank { MegaBiosManager.bundledBiosDir(context).absolutePath }
 
         val chVols = FloatArray(6) { idx ->
-            cfg.channelVolumes.getOrElse(idx) { 1f }.coerceIn(0f, 1.5f)
+            effCfg.channelVolumes.getOrElse(idx) { 1f }.coerceIn(0f, 1.5f)
         }
-        val masterVol = if (audioMutedEffective) 0f else cfg.masterVolume.coerceIn(0f, 2.0f)
+        val masterVol = if (audioMutedEffective) 0f else effCfg.masterVolume.coerceIn(0f, 2.0f)
 
-        val effectiveFilter = if (overlayProfile.retroArchShaderPath.isBlank()) {
-            cfg.videoFilter
+        val effectiveFilter = if (effOverlay.retroArchShaderPath.isBlank()) {
+            effCfg.videoFilter
         } else {
-            overlayProfile.shaderOverlay
+            effOverlay.shaderOverlay
         }
 
         NativeCore.nativeSetConfig(
             handle = nativeHandle,
             preferredCore = effectiveCore,
-            regionOverride = cfg.regionOverride,
-            sixButtonPad = cfg.sixButtonPad || rom.consoleSystem == ConsoleSystem.SEGA_32X || rom.consoleSystem == ConsoleSystem.NOMAD,
-            ym2413FmMode = cfg.ym2413FmMode,
+            regionOverride = effCfg.regionOverride,
+            sixButtonPad = effCfg.sixButtonPad || rom.consoleSystem == ConsoleSystem.SEGA_32X || rom.consoleSystem == ConsoleSystem.NOMAD,
+            ym2413FmMode = effCfg.ym2413FmMode,
             overclockPct = effectiveOverclock,
-            removeSpriteLimit = cfg.removeSpriteLimit,
-            colorCorrectionMode = cfg.colorCorrectionMode,
-            lcdGhosting = cfg.lcdGhosting,
+            removeSpriteLimit = effCfg.removeSpriteLimit,
+            colorCorrectionMode = effCfg.colorCorrectionMode,
+            lcdGhosting = effCfg.lcdGhosting,
             videoFilter = effectiveFilter,
-            audioHighpassMode = cfg.audioHighpassMode,
-            audioInterpMode = cfg.audioInterpMode,
+            audioHighpassMode = effCfg.audioHighpassMode,
+            audioInterpMode = effCfg.audioInterpMode,
             channelVolumes = chVols,
             masterVolume = masterVol,
             runAheadFrames = effectiveRunAhead,
             rewindEnabled = effectiveRewind,
-            rewindBufferMb = cfg.rewindBufferMb,
-            rewindInterval = cfg.rewindInterval,
+            rewindBufferMb = effCfg.rewindBufferMb,
+            rewindInterval = effCfg.rewindInterval,
             biosDir = biosDir,
-            skipBiosIntro = cfg.skipBiosIntro,
-            dynamicRateControl = cfg.dynamicRateControl,
-            drcMaxSkew = cfg.drcMaxSkew,
+            skipBiosIntro = effCfg.skipBiosIntro,
+            dynamicRateControl = effCfg.dynamicRateControl,
+            drcMaxSkew = effCfg.drcMaxSkew,
         )
 
         // Sega hardware peripheral ports (Port 1 & Port 2: 3-btn/6-btn/Lightgun/Mouse/Team Player)
-        NativeCore.nativeSetPeripheralPort(nativeHandle, 0, mapConfigDeviceToNative(cfg.port1Device))
-        NativeCore.nativeSetPeripheralPort(nativeHandle, 1, mapConfigDeviceToNative(cfg.port2Device))
+        NativeCore.nativeSetPeripheralPort(nativeHandle, 0, mapConfigDeviceToNative(effCfg.port1Device))
+        NativeCore.nativeSetPeripheralPort(nativeHandle, 1, mapConfigDeviceToNative(effCfg.port2Device))
 
         // Sega Video Options: Blargg NTSC, Interlaced deinterlace, LCD filter, Lock-On Cartridge
-        val lcdFilterOn = if (rom.consoleSystem == ConsoleSystem.GAME_GEAR && cfg.lcdGhosting > 0) 1 else 0
+        val lcdFilterOn = if (rom.consoleSystem == ConsoleSystem.GAME_GEAR && effCfg.lcdGhosting > 0) 1 else 0
         NativeCore.nativeSetVideoOptions(
             handle = nativeHandle,
-            blarggNtsc = cfg.blarggNtscMode.coerceIn(0, 4),
-            interlacedMode = cfg.interlacedMode.coerceIn(0, 2),
+            blarggNtsc = effCfg.blarggNtscMode.coerceIn(0, 4),
+            interlacedMode = effCfg.interlacedMode.coerceIn(0, 2),
             lcdFilter = lcdFilterOn,
-            lockOnMode = cfg.lockOnMode.coerceIn(0, 3),
+            lockOnMode = effCfg.lockOnMode.coerceIn(0, 3),
         )
 
         // Sega Audio Options: YM2612 / YM2413 FM synth core, preamps, CD-DA & PCM mix
         NativeCore.nativeSetAudioOptions(
             handle = nativeHandle,
-            ym2612Core = cfg.fmCore.coerceIn(0, 2),
-            ym2413Core = cfg.ym2413FmMode.coerceIn(0, 2),
+            ym2612Core = effCfg.fmCore.coerceIn(0, 2),
+            ym2413Core = effCfg.ym2413FmMode.coerceIn(0, 2),
             lowpassPct = 0,
-            fmPreampPct = (cfg.fmVolume * 100f).roundToInt().coerceIn(0, 200),
-            psgPreampPct = (cfg.psgVolume * 100f).roundToInt().coerceIn(0, 200),
-            cddaVolPct = (cfg.cddaVolume * 100f).roundToInt().coerceIn(0, 200),
-            pcmVolPct = (cfg.pcmVolume * 100f).roundToInt().coerceIn(0, 200),
+            fmPreampPct = (effCfg.fmVolume * 100f).roundToInt().coerceIn(0, 200),
+            psgPreampPct = (effCfg.psgVolume * 100f).roundToInt().coerceIn(0, 200),
+            cddaVolPct = (effCfg.cddaVolume * 100f).roundToInt().coerceIn(0, 200),
+            pcmVolPct = (effCfg.pcmVolume * 100f).roundToInt().coerceIn(0, 200),
         )
 
         // Upscaling, Performance, STORM CORE Optimization Profile & STORM COMPILER
-        runCatching { NativeCore.nativeSetAudioLatencyMs(nativeHandle, cfg.audioLatencyMs.coerceIn(6, 250)) }
-        runCatching { NativeCore.nativeSetAudioStereoPanorama(nativeHandle, cfg.audioStereoPanorama.coerceIn(0, 12)) }
-        NativeCore.nativeSetUpscale(nativeHandle, cfg.resolutionScale.coerceIn(1, 4), cfg.upscaleMode)
-        NativeCore.nativeSetPerformance(nativeHandle, effectiveOverclock, cfg.frameSkip.coerceIn(0, 4))
+        runCatching { NativeCore.nativeSetAudioLatencyMs(nativeHandle, effCfg.audioLatencyMs.coerceIn(6, 250)) }
+        runCatching { NativeCore.nativeSetAudioStereoPanorama(nativeHandle, effCfg.audioStereoPanorama.coerceIn(0, 12)) }
+        NativeCore.nativeSetUpscale(nativeHandle, effCfg.resolutionScale.coerceIn(1, 4), effCfg.upscaleMode)
+        NativeCore.nativeSetPerformance(nativeHandle, effectiveOverclock, effCfg.frameSkip.coerceIn(0, 4))
         NativeCore.nativeSetOptimizationProfile(nativeHandle, MegaPrefs.getEffectiveOptimizationProfile())
-        NativeCore.nativeSetCompilerConfig(nativeHandle, cfg.enableStormCompiler, cfg.stormCompilerMode)
+        NativeCore.nativeSetCompilerConfig(nativeHandle, effCfg.enableStormCompiler, effCfg.stormCompilerMode)
         NativeCore.nativeSetEmulationThreadTuning(pinBigCores = true, adpfEnabled = true)
 
         // Post-processing: AMD FSR 1/3, Frame Generation, 3D Depth
@@ -111,20 +114,20 @@ object EmulatorCoreConfigSync {
             NativeCore.FILTER_FSR3 -> 2
             else -> 0
         }
-        val sharpness = (cfg.fsrSharpness.coerceIn(0, 100) / 100f)
+        val sharpness = (effCfg.fsrSharpness.coerceIn(0, 100) / 100f)
         NativeCore.nativeSetPostProcess(
             fsrMode = fsrMode,
             rcasSharpness = sharpness,
-            fsrQuality = cfg.fsrQualityMode.coerceIn(0, 5),
-            frameGenEnabled = cfg.frameGenerationEnabled && !cfg.consoleSkinEnabled,
+            fsrQuality = effCfg.fsrQualityMode.coerceIn(0, 5),
+            frameGenEnabled = effCfg.frameGenerationEnabled && !effCfg.consoleSkinEnabled,
         )
         NativeCore.nativeSetDepth3d(
-            mode = if (cfg.consoleSkinEnabled) NativeCore.DEPTH_3D_OFF else cfg.depth3dMode.coerceIn(0, 3),
-            strength = (cfg.depth3dStrength.coerceIn(0, 100) / 100f),
+            mode = if (effCfg.consoleSkinEnabled) NativeCore.DEPTH_3D_OFF else effCfg.depth3dMode.coerceIn(0, 3),
+            strength = (effCfg.depth3dStrength.coerceIn(0, 100) / 100f),
         )
 
         // RetroArch .slangp preset (librashader)
-        val slangp = overlayProfile.retroArchShaderPath
+        val slangp = effOverlay.retroArchShaderPath
         val resolvedShader = if (slangp.isNotBlank()) {
             ShaderRepository.resolvePlayableSlangpPath(context, slangp)
         } else {
