@@ -160,7 +160,7 @@ class SafeMegaGlSurfaceView(
  */
 class EmulatorSurfaceBridge(
     private val context: Context,
-    private val customVulkanDriverPath: String,
+    private var customVulkanDriverPath: String,
     private val onVulkanFallbackToGles: () -> Unit,
     private val onCustomDriverReverted: () -> Unit,
 ) {
@@ -274,6 +274,13 @@ class EmulatorSurfaceBridge(
     fun updateSurfaceDimensions(w: Int, h: Int) {
         if (w > 0) surfaceWidth = w
         if (h > 0) surfaceHeight = h
+    }
+
+    fun updateVulkanDriverIfChanged(newPath: String): Boolean {
+        val clean = newPath.trim()
+        if (clean == customVulkanDriverPath.trim()) return false
+        customVulkanDriverPath = clean
+        return true
     }
 }
 

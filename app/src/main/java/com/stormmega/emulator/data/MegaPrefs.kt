@@ -169,10 +169,12 @@ object MegaPrefs {
                         configDirty = true
                     }
                     if (configDirty) {
-                        val sanitized = MegaConfigDefaults.sanitizeCoreConfig(current)
-                        coreConfigState.value = sanitized
-                        _coreConfigFlow.value = sanitized
-                        prefs.edit().putString("core_config_json", json.encodeToString(sanitized)).apply()
+                        val computed = MegaConfigDefaults.sanitizeCoreConfig(current)
+                        val latest = coreConfigState.value
+                        val merged = computed.copy(customVulkanDriverPath = latest.customVulkanDriverPath)
+                        coreConfigState.value = merged
+                        _coreConfigFlow.value = merged
+                        prefs.edit().putString("core_config_json", json.encodeToString(merged)).commit()
                     }
                 }
                 installedVulkanDriversState.value = MegaStorageHelper.loadInstalledVulkanDrivers(prefs)
@@ -307,7 +309,7 @@ object MegaPrefs {
                 prefs.edit()
                     .putString("core_config_json", json.encodeToString(next))
                     .putBoolean("sgw_direct_play_enabled", next.sgwDirectPlayEnabled)
-                    .apply()
+                    .commit()
             }
         }
     }

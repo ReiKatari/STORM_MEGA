@@ -346,7 +346,13 @@ class EmulatorActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppThemeManager.applyImmersiveFullscreen(this)
-        if (::surfaceBridge.isInitialized) surfaceBridge.glView?.let { gl -> gl.post { runCatching { gl.onResume() } } }
+        if (::surfaceBridge.isInitialized) {
+            val latestDrv = MegaPrefs.coreConfigState.value.customVulkanDriverPath
+            if (surfaceBridge.updateVulkanDriverIfChanged(latestDrv) && ::controller.isInitialized && controller.useVulkanState.value) {
+                surfaceBridge.vulkanReady.set(false)
+            }
+            surfaceBridge.glView?.let { gl -> gl.post { runCatching { gl.onResume() } } }
+        }
         if (::inputBridge.isInitialized) inputBridge.rebuildFastInputCache()
         if (::controller.isInitialized) controller.onActivityResume()
         if (::motionAndThermal.isInitialized) {

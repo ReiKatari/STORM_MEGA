@@ -6,15 +6,15 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>..\..\assets\AppIcon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>STORM_MEGA_1.4.20_Setup</AssemblyName>
+    <AssemblyName>STORM_MEGA_1.4.21_Setup</AssemblyName>
     <AssemblyTitle>STORM MEGA</AssemblyTitle>
     <Title>STORM MEGA</Title>
     <RootNamespace>StormMega.Installer</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.4.20</Version>
-    <AssemblyVersion>1.4.20.0</AssemblyVersion>
-    <FileVersion>1.4.20.0</FileVersion>
+    <Version>1.4.21</Version>
+    <AssemblyVersion>1.4.21.0</AssemblyVersion>
+    <FileVersion>1.4.21.0</FileVersion>
     <Product>STORM MEGA</Product>
     <Company>STORM TEAM</Company>
     <Copyright>Copyright (c) 2026 STORM TEAM. All rights reserved.</Copyright>
@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Payload.zip" Condition="Exists('Payload.zip')" />
+    <EmbeddedResource Include="fonts\*.ttf" />
     <EmbeddedResource Include="..\..\assets\AppIcon.ico" Link="app.ico" Condition="Exists('..\..\assets\AppIcon.ico')" />
     <EmbeddedResource Include="..\..\assets\icon.png" Link="app_icon.png" Condition="Exists('..\..\assets\icon.png')" />
     <EmbeddedResource Include="$(StormCertFile)" Link="STORM_SERTIFICATE.cer" Condition="'$(StormCertFile)' != '' and Exists('$(StormCertFile)')" />

@@ -14,6 +14,8 @@
 #include <string>
 #include <vector>
 
+namespace storm { std::string vk_last_driver_info(); }
+
 namespace storm {
 bool android_audio_start(StormMegaContext* ctx);
 void android_audio_stop();
@@ -725,8 +727,8 @@ Java_ru_stormgames_mega_NativeCore_nativeGetVulkanDeviceName(JNIEnv* env, jclass
 JNIEXPORT jstring JNICALL
 Java_ru_stormgames_mega_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
     std::string dev, dev_ver, inst_ver;
-    if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) return safe_new_string_utf(env, "||");
-    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+    if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) return safe_new_string_utf(env, "|||");
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info()).c_str());
 }
 
 JNIEXPORT jstring JNICALL
@@ -738,9 +740,9 @@ Java_ru_stormgames_mega_NativeCore_nativeGetVulkanInfoWithDriver(
                               jstring_to_std(env, customDriverPath),
                               jstring_to_std(env, nativeLibDir),
                               jstring_to_std(env, tmpDir))) {
-        return safe_new_string_utf(env, "||");
+        return safe_new_string_utf(env, "|||");
     }
-    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info()).c_str());
 }
 
 JNIEXPORT jstring JNICALL

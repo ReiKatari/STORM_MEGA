@@ -1,3 +1,4 @@
+import java.io.File
 import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
@@ -6,6 +7,25 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+}
+
+
+// Portable sccache detection for fast incremental C/C++ rebuilds
+val stormSccacheExe: String? = run {
+    val candidates = listOf(
+        "C:/Users/ReiKa/AppData/Local/Microsoft/WinGet/Packages/Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe/sccache-v0.21.0-x86_64-pc-windows-msvc/sccache.exe",
+        "C:/ProgramData/chocolatey/bin/sccache.exe",
+    )
+    candidates.firstOrNull { File(it).isFile } ?: run {
+        val bin = if (System.getProperty("os.name").lowercase().contains("win")) "sccache.exe" else "sccache"
+        val pathEnv = System.getenv("PATH") ?: ""
+        pathEnv.split(File.pathSeparatorChar)
+            .filter { it.isNotBlank() }
+            .map { File(it, bin) }
+            .firstOrNull { it.isFile }
+            ?.absolutePath
+            ?.replace("\\", "/")
+    }
 }
 
 android {
@@ -69,8 +89,8 @@ android {
         applicationId = "com.stormmega.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 160
-        versionName = "1.4.20"
+        versionCode = 161
+        versionName = "1.4.21"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -85,6 +105,12 @@ android {
                     "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
                     "-DCMAKE_BUILD_PARALLEL_LEVEL=4",
                 )
+                if (stormSccacheExe != null) {
+                    arguments(
+                        "-DCMAKE_C_COMPILER_LAUNCHER=$stormSccacheExe",
+                        "-DCMAKE_CXX_COMPILER_LAUNCHER=$stormSccacheExe",
+                    )
+                }
                 targets("storm_mega_core")
             }
         }
@@ -107,7 +133,7 @@ android {
                 cmake {
                     cFlags("-O3", "-ffunction-sections", "-fdata-sections")
                     cppFlags("-O3", "-fvisibility-inlines-hidden", "-ffunction-sections", "-fdata-sections")
-                    arguments("-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-Wl,-z,max-page-size=16384,-Wl,-O3,--gc-sections")
+                    arguments("-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-Wl,-z,max-page-size=16384,-Wl,-O3,--gc-sections,-Wl,-Bsymbolic-functions")
                 }
             }
         }

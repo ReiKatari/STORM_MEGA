@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.20",
-  "version_code": 160,
-  "artifact_path": "F:\\STORM MEGA\\Files\\STORM_MEGA_1.4.20.apk",
-  "artifact_sha256": "53dab719f5f1fec9627f9f02fbdbde1f8e6ceabf41d3a62efbb305bc9224ea44",
+  "version": "1.4.21",
+  "version_code": 161,
+  "artifact_path": "Files/STORM_MEGA_1.4.21.apk",
+  "artifact_sha256": "0bff105ba9e770e050746a303352f064d3b62b2e7bd6e6a14436bbc93a16b6c9",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_MEGA_1.4.20.apk",
-      "sha256": "53dab719f5f1fec9627f9f02fbdbde1f8e6ceabf41d3a62efbb305bc9224ea44",
-      "size_bytes": 55041280
+      "path": "Files/STORM_MEGA_1.4.21.apk",
+      "sha256": "0bff105ba9e770e050746a303352f064d3b62b2e7bd6e6a14436bbc93a16b6c9",
+      "size_bytes": 54857157
     },
     "windows_setup": {
-      "path": "Files/STORM_MEGA_1.4.20_Setup.exe",
-      "sha256": "59817f0e7a18efb1e364e5d96adc4a621da9324e6f933d7b27a74e4250ab67e4",
-      "size_bytes": 71885792
+      "path": "Files/STORM_MEGA_1.4.21_Setup.exe",
+      "sha256": "403b3bbf64a85e5d9c1b0a5d480ad5bba5f40d01b43d308eeb1de952f281e0df",
+      "size_bytes": 138171992
     },
     "windows_zip": {
-      "path": "Files/STORM_MEGA_1.4.20_Portable.zip",
-      "sha256": "ef5d5b20ebe2318bf6a770da6e36a6c3855b3a58a690f525d43bd7a039844276",
-      "size_bytes": 18849334
+      "path": "Files/STORM_MEGA_1.4.21_Portable.zip",
+      "sha256": "0004bc9c5d69ddc342764b8ffa5e0d51584ac243a79e71d8c576d790b824abc0",
+      "size_bytes": 19565202
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 332,
+  "rules_version_audited": 333,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -97,9 +97,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-25T09:33:37Z",
-  "previous_version": "1.4.19",
+  "notes": "EQ8 Ultra 333-rule release 1.4.21 (STORM MEGA): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
+  "verified_at_utc": "2026-12-26T01:32:49Z",
+  "previous_version": "1.4.20",
   "platforms_verified": [
     {
       "platform": "Sega Genesis",
@@ -221,5 +221,6 @@
       "fps": 60.0,
       "device": "SM-S938B"
     }
-  ]
+  ],
+  "status": "release"
 }
