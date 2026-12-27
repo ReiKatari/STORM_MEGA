@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.21",
-  "version_code": 161,
-  "artifact_path": "Files/STORM_MEGA_1.4.21.apk",
-  "artifact_sha256": "0bff105ba9e770e050746a303352f064d3b62b2e7bd6e6a14436bbc93a16b6c9",
+  "version": "1.4.22",
+  "version_code": 162,
+  "artifact_path": "Files/STORM_MEGA_1.4.22.apk",
+  "artifact_sha256": "babfe319affa8b0e982d6312c110626737428ffd218f16a16c7cfe1a8e4e0951",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_MEGA_1.4.21.apk",
-      "sha256": "0bff105ba9e770e050746a303352f064d3b62b2e7bd6e6a14436bbc93a16b6c9",
-      "size_bytes": 54857157
+      "path": "Files/STORM_MEGA_1.4.22.apk",
+      "sha256": "babfe319affa8b0e982d6312c110626737428ffd218f16a16c7cfe1a8e4e0951",
+      "size_bytes": 54922012
     },
     "windows_setup": {
-      "path": "Files/STORM_MEGA_1.4.21_Setup.exe",
-      "sha256": "403b3bbf64a85e5d9c1b0a5d480ad5bba5f40d01b43d308eeb1de952f281e0df",
-      "size_bytes": 138171992
+      "path": "Files/STORM_MEGA_1.4.22_Setup.exe",
+      "sha256": "632c803696241f2c12e9ab0053243d1e0f3dc0c626f2125536d65cf54b7829c0",
+      "size_bytes": 139970136
     },
     "windows_zip": {
-      "path": "Files/STORM_MEGA_1.4.21_Portable.zip",
-      "sha256": "0004bc9c5d69ddc342764b8ffa5e0d51584ac243a79e71d8c576d790b824abc0",
-      "size_bytes": 19565202
+      "path": "Files/STORM_MEGA_1.4.22_Portable.zip",
+      "sha256": "f9069e377940a241bf651379cb1f3b79520a42a664eac95e7b29090fde696f6f",
+      "size_bytes": 21442860
     }
   },
   "device": {
@@ -97,9 +97,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 333-rule release 1.4.21 (STORM MEGA): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
-  "verified_at_utc": "2026-12-26T01:32:49Z",
-  "previous_version": "1.4.20",
+  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.4.22 (STORM MEGA): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
+  "verified_at_utc": "2026-12-27T20:27:55Z",
+  "previous_version": "1.4.21",
   "platforms_verified": [
     {
       "platform": "Sega Genesis",

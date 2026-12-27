@@ -610,6 +610,16 @@ private fun EmulatorScreenHost(
             }
         }
 
+
+                    // Wave 2: Floating In-Game SGW Walkthrough Overlay (never pauses gameplay)
+                    StormWalkthroughHudHost(
+                        gameTitle = controller.rom.displayTitle,
+                        platformName = "Mega Drive",
+                        sgwPlatformId = 229,
+                        isRaHardcore = false,
+                        onApplyCheat = null,
+                    )
+
         // 7. Pause Menu Overlay with Sega Hardware Controls & TV focus navigation
         if (controller.isPausedState.value) {
             PauseMenuOverlay(
