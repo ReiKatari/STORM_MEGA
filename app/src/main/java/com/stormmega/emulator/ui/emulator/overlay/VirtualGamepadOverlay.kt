@@ -99,7 +99,7 @@ fun VirtualGamepadOverlay(
     var touchSnap by remember { mutableStateOf(VirtualTouchSnapshot()) }
 
     fun hapticTick() {
-        if (profile.hapticsEnabled) {
+        if (profile.hapticsEnabled && com.stormmega.emulator.data.MegaPrefs.coreConfigState.value.rumbleEnabled) {
             runCatching { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }
         }
     }

@@ -130,7 +130,7 @@ internal enum class SettingsChoiceKind {
     UPDATE_SOURCE,
 }
 
-internal val MEGA_FAST_FORWARD_SPEEDS: List<Float> = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 0.0f)
+internal val MEGA_FAST_FORWARD_SPEEDS: List<Float> = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 0.0f)
 internal val MEGA_REWIND_SPEEDS: List<Float> = listOf(0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f)
 
 internal fun formatRewindSpeedLabelSettings(mult: Float): String = when {
@@ -150,6 +150,7 @@ internal val MEGA_RESOLUTION_SCALES = listOf(
 @Composable
 internal fun formatFastForwardSpeedLabel(mult: Float): String = when {
     isUnlimitedFastForwardSpeed(mult) -> stringResource(R.string.ff_speed_unlimited)
+    kotlin.math.abs(mult - 0.5f) < 0.08f -> "0.5x"
     mult == 1.5f -> "1.5x"
     else -> "${mult.toInt()}x"
 }

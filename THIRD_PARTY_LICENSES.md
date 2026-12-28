@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions
 
-This application's original wrapper and user interface code is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and incorporates open-source emulation cores, artwork, shaders, and supporting libraries listed below. See [LICENSE](LICENSE) for complete terms.
+This application (version **1.4.23**)'s original wrapper and user interface code is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and incorporates open-source emulation cores, artwork, shaders, and supporting libraries listed below. See [LICENSE](LICENSE) and [LICENSES.md](LICENSES.md) for complete terms.
 
 ---
 

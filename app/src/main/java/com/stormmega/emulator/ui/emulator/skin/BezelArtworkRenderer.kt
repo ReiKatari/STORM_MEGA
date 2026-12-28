@@ -255,8 +255,8 @@ internal fun DrawScope.drawStudioImageBezelFrame(
     val bh = bmp.height.coerceAtLeast(4)
     val isLandscape = cw >= ch
     if (isLandscape) {
-        val leftFrac = cutout?.left ?: 0.1719f
-        val rightFrac = cutout?.right ?: 0.8281f
+        val leftFrac = minOf(cutout?.left ?: 0.1719f, 0.1719f)
+        val rightFrac = maxOf(cutout?.right ?: 0.8281f, 0.8281f)
         val srcCutLeft = (bw * leftFrac).roundToInt().coerceIn(8, bw / 2 - 4)
         val srcCutRight = (bw * rightFrac).roundToInt().coerceIn(bw / 2 + 4, bw - 8)
         val leftDstW = screenRect.left.roundToInt().coerceAtLeast(0)
@@ -305,8 +305,8 @@ internal fun DrawScope.drawStudioImageBezelFrame(
             )
         }
     } else {
-        val topFrac = cutout?.portraitTop ?: 0.17f
-        val botFrac = cutout?.portraitBottom ?: 0.4675f
+        val topFrac = minOf(cutout?.portraitTop ?: 0.17f, 0.17f)
+        val botFrac = maxOf(cutout?.portraitBottom ?: 0.4675f, 0.4675f)
         val srcCutTop = (bh * topFrac).roundToInt().coerceIn(8, bh / 2)
         val srcCutBot = (bh * botFrac).roundToInt().coerceIn(bh / 2, bh - 8)
         val dstTopH = screenRect.top.roundToInt().coerceAtLeast(0)

@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormmega.emulator.ui.emulator.overlay
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,9 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.UnfoldMore
+import com.stormmega.emulator.ui.common.UnifiedBackButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -384,6 +385,7 @@ fun Sc3000KeyboardPanel(
             .size(wDp, hDp)
             .padding(horizontal = 4.dp, vertical = 4.dp),
     ) {
+        BackHandler(onBack = onClose)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -461,23 +463,6 @@ fun Sc3000KeyboardPanel(
                         imageVector = if (compactMode) Icons.Filled.UnfoldMore else Icons.Filled.UnfoldLess,
                         contentDescription = stringResource(R.string.kbd_compact_toggle),
                         tint = theme.keyText,
-                        modifier = Modifier.size(15.dp),
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(Color(0xFFEF4444).copy(alpha = 0.28f))
-                        .border(0.8.dp, Color(0x88F87171), RoundedCornerShape(7.dp))
-                        .clickable(onClick = onClose),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = null,
-                        tint = Color(0xFFF87171),
                         modifier = Modifier.size(15.dp),
                     )
                 }
@@ -596,6 +581,14 @@ fun Sc3000KeyboardPanel(
                         }
                     }
                 }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = onClose)
             }
         }
     }

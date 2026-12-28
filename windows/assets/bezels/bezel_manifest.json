@@ -57,7 +57,8 @@
       "portraitFile": "hardware_art_portrait.webp",
       "sizeBytes": 31292,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "classic_cartridge",
@@ -114,7 +115,8 @@
       "portraitFile": "classic_cartridge_portrait.webp",
       "sizeBytes": 18360,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "super_border",
@@ -171,7 +173,8 @@
       "portraitFile": "super_border_portrait.webp",
       "sizeBytes": 19228,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "cyber_arcade",
@@ -228,7 +231,8 @@
       "portraitFile": "cyber_arcade_portrait.webp",
       "sizeBytes": 26090,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "museum_dark",
@@ -285,7 +289,8 @@
       "portraitFile": "museum_dark_portrait.webp",
       "sizeBytes": 14362,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "retro_magazine",
@@ -342,7 +347,8 @@
       "portraitFile": "retro_magazine_portrait.webp",
       "sizeBytes": 39324,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "genesis__hardware_art",

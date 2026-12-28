@@ -89,8 +89,8 @@ android {
         applicationId = "com.stormmega.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 162
-        versionName = "1.4.22"
+        versionCode = 163
+        versionName = "1.4.23"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {

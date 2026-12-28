@@ -307,7 +307,7 @@ private fun resolveFallbackPreviewFilterMode(filterMode: Int, slangpPath: String
     }
 }
 
-private fun renderShaderPreviewBitmap(
+private suspend fun renderShaderPreviewBitmap(
     context: Context,
     source: Bitmap,
     filterMode: Int,
@@ -353,6 +353,11 @@ private fun renderShaderPreviewBitmap(
     }
 
     val effectiveMode = resolveFallbackPreviewFilterMode(filterMode, slangpPath)
+    val presetText = if (playablePath.isNotBlank()) {
+        withContext(Dispatchers.IO) { ShaderRepository.readSlangpPresetText(playablePath) }
+    } else {
+        ""
+    }
     val gpuRendered = OffscreenGlesPreviewEngine.renderOffscreenGpu(
         context = context,
         source = normSrc,
@@ -361,6 +366,7 @@ private fun renderShaderPreviewBitmap(
         effectiveMode = effectiveMode,
         ccMode = ccMode,
         slangpPath = playablePath,
+        presetText = presetText,
     )
     if (gpuRendered != null && hasVisibleBitmapPixels(gpuRendered, out)) {
         scaledTemp?.let { if (!it.isRecycled) it.recycle() }

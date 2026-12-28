@@ -187,7 +187,9 @@ internal fun StormDrawerIconButton(
             anchorCenterProvider = { boundsInRoot.center },
             boundsTopLeftProvider = { boundsInRoot.topLeft },
             onPressedChanged = {
-                if (it && !pressedLocally) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (it && !pressedLocally && com.stormmega.emulator.data.MegaPrefs.coreConfigState.value.rumbleEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 pressedLocally = it
             },
             onSetActive = { next ->
@@ -211,7 +213,9 @@ internal fun StormDrawerIconButton(
             anchorCenterProvider = { boundsInRoot.center },
             boundsTopLeftProvider = { boundsInRoot.topLeft },
             onPressedChanged = {
-                if (it && !pressedLocally) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (it && !pressedLocally && com.stormmega.emulator.data.MegaPrefs.coreConfigState.value.rumbleEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 pressedLocally = it
             },
             onSetActive = { next -> curRewindHold?.invoke(next) },
@@ -224,7 +228,9 @@ internal fun StormDrawerIconButton(
             interactionSource = clickInteraction,
             indication = null,
             onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (com.stormmega.emulator.data.MegaPrefs.coreConfigState.value.rumbleEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 curOnClick()
             },
         )

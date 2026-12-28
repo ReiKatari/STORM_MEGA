@@ -901,7 +901,6 @@
     <string name="audio_ch_psg2">PSG 2 (Pulso 2)</string>
     <string name="audio_ch_psg3">PSG 3 (Onda)</string>
     <string name="audio_ch_psg4">PSG 4 (Ruído)</string>
-    <string name="audio_ch_dma_a">Áudio Sega CD PCM / YM2413 FM</string>
     <string name="audio_ch_dma_b">Estéreo Sega 32X PWM</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA (CASUAL)</string>
@@ -1466,7 +1465,7 @@
     <string name="btn_style_teradrive_ibm">TeraDrive Estúdio</string>
     <string name="btn_style_sg1000_graphite">SG-1000 / SC-3000 Grafite</string>
     <string name="btn_style_pico_playful">Sega Pico Livro</string>
-    <string name="btn_style_mega_tech_amber">Sega Arcade Candy</string>
+    <string name="btn_style_mega_tech_amber">Edição: Sega Arcade Candy</string>
     <string name="btn_style_obsidian_gold">Ouro Obsidiana</string>
 
     <!-- SGW Direct Play & Safe Delete -->
@@ -1515,4 +1514,25 @@
     <string name="storm_walkthrough_applied">Código ativado</string>
     <string name="storm_walkthrough_open">Abrir</string>
     <string name="storm_walkthrough_opacity">Opacidade</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MÁX</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menu</string>
+    <string name="a11y_hotkey_save">Salvamento rápido</string>
+    <string name="a11y_hotkey_load">Carregamento rápido</string>
+    <string name="a11y_hotkey_ff">Avanço rápido</string>
+    <string name="a11y_hotkey_rewind">Retroceder</string>
+    <string name="a11y_hotkey_screenshot">Captura de tela</string>
+    <string name="a11y_hotkey_mode">Modo de controle</string>
+    <string name="a11y_hotkey_swap">Trocar lados</string>
+    <string name="a11y_hotkey_system">Controles do sistema</string>
+    <string name="a11y_hotkey_keyboard">Teclado</string>
+    <string name="a11y_hotkey_translate">Traduzir tela</string>
 </resources>

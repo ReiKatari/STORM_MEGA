@@ -19,7 +19,7 @@
     <string name="filter_all">Tous</string>
     <string name="filter_gb">Sega Genesis</string>
     <string name="filter_gbc">Sega Mega Drive</string>
-    <string name="filter_gba">CD / 32X</string>
+    <string name="filter_gba">Sega CD / 32X</string>
     <string name="filter_favorites">Favoris</string>
     <string name="sort_title">Par titre</string>
     <string name="sort_recent">Récents</string>
@@ -901,7 +901,6 @@
     <string name="audio_ch_psg2">PSG 2 (Impulsion 2)</string>
     <string name="audio_ch_psg3">PSG 3 (Onde)</string>
     <string name="audio_ch_psg4">PSG 4 (Bruit)</string>
-    <string name="audio_ch_dma_a">Audio Sega CD PCM / YM2413 FM</string>
     <string name="audio_ch_dma_b">Stéréo Sega 32X PWM</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA DÉTENTE</string>
@@ -1377,7 +1376,7 @@
     <string name="plat_system_c">Sega System C</string>
     <string name="plat_system_c2">Sega System C2</string>
     <string name="plat_mega_tech">Sega Mega-Tech</string>
-    <string name="plat_mega_play">Sega Mega Play</string>
+    <string name="plat_mega_play">Borne Sega Mega Play</string>
     <string name="bezel_sub_16bit">16 BITS 68000</string>
     <string name="bezel_sub_cd">MEGA-CD OPTIQUE</string>
     <string name="bezel_sub_32x">SYSTÈME DUAL SH-2 32X</string>
@@ -1463,10 +1462,10 @@
     <string name="np4_error_fmt">Erreur relais : %1$s</string>
     <string name="np4_packets_fmt">Émis %1$d / Reçus %2$d</string>
     <string name="np4_local_started">Multijoueur local actif</string>
-    <string name="btn_style_teradrive_ibm">TeraDrive Studio</string>
-    <string name="btn_style_sg1000_graphite">SG-1000 / SC-3000 Graphite</string>
+    <string name="btn_style_teradrive_ibm">Édition: TeraDrive Studio</string>
+    <string name="btn_style_sg1000_graphite">Édition SG-1000 / SC-3000 Graphite</string>
     <string name="btn_style_pico_playful">Sega Pico Contes</string>
-    <string name="btn_style_mega_tech_amber">Sega Arcade Candy</string>
+    <string name="btn_style_mega_tech_amber">Édition: Sega Arcade Candy</string>
     <string name="btn_style_obsidian_gold">Or Obsidienne</string>
 
     <!-- SGW Direct Play & Safe Delete -->
@@ -1497,9 +1496,9 @@
     <string name="storm_walkthrough_title">Soluce</string>
     <string name="storm_walkthrough_tab_guide">Niveaux</string>
     <string name="storm_walkthrough_tab_bosses">Boss</string>
-    <string name="storm_walkthrough_tab_secrets">Secrets</string>
+    <string name="storm_walkthrough_tab_secrets">Secrets du jeu</string>
     <string name="storm_walkthrough_tab_codes">Codes</string>
-    <string name="storm_walkthrough_tab_mods">Mods</string>
+    <string name="storm_walkthrough_tab_mods">Mods et patches</string>
     <string name="storm_walkthrough_search">Rechercher chapitres, boss, codes...</string>
     <string name="storm_walkthrough_loading">Chargement depuis STORM GAMES WORLD...</string>
     <string name="storm_walkthrough_retry">Réessayer</string>
@@ -1515,4 +1514,25 @@
     <string name="storm_walkthrough_applied">Code activé</string>
     <string name="storm_walkthrough_open">Ouvrir</string>
     <string name="storm_walkthrough_opacity">Opacité</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MAX</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menu</string>
+    <string name="a11y_hotkey_save">Sauvegarde rapide</string>
+    <string name="a11y_hotkey_load">Chargement rapide</string>
+    <string name="a11y_hotkey_ff">Avance rapide</string>
+    <string name="a11y_hotkey_rewind">Rembobiner</string>
+    <string name="a11y_hotkey_screenshot">Capture d\'écran</string>
+    <string name="a11y_hotkey_mode">Mode de contrôle</string>
+    <string name="a11y_hotkey_swap">Inverser les côtés</string>
+    <string name="a11y_hotkey_system">Commandes système</string>
+    <string name="a11y_hotkey_keyboard">Clavier</string>
+    <string name="a11y_hotkey_translate">Traduire l\'écran</string>
 </resources>

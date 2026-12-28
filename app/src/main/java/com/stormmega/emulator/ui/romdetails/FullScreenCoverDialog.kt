@@ -25,10 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.runtime.Composable
@@ -65,6 +63,7 @@ import com.stormmega.emulator.data.BoxArtRepository
 import com.stormmega.emulator.data.MegaPrefs
 import com.stormmega.emulator.model.RomEntry
 import com.stormmega.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormmega.emulator.ui.common.UnifiedBackButton
 import com.stormmega.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormmega.emulator.ui.common.stormHorizontalSafePadding
 import com.stormmega.emulator.ui.common.stormTopSystemBarPadding
@@ -264,19 +263,7 @@ fun FullScreenCoverDialog(
                     modifier = Modifier.weight(1f).padding(end = 12.dp),
                 )
 
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.15f)),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.close),
-                        tint = Color.White,
-                    )
-                }
+
             }
 
             // Bottom Actions Bar (1:1 STORM DS FullScreenCoverDialog)
@@ -372,6 +359,8 @@ fun FullScreenCoverDialog(
                         }
                     }
                 }
+                Spacer(Modifier.height(14.dp))
+                UnifiedBackButton(onClick = onDismiss)
             }
         }
     }

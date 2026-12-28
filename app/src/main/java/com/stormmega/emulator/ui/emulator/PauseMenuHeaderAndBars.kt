@@ -300,42 +300,60 @@ internal fun PauseLandscapeControlsSection(
 
     val ffActive = controller.fastForwardActiveState.value
     val curFf = controller.fastForwardSpeedState.floatValue
-    Row(
+    val ffSpeeds = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f)
+    val ffMaxLabel = stringResource(R.string.ff_speed_unlimited)
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(11.dp))
             .background(colors.surface2)
             .border(1.dp, if (ffActive) Color(0xFFEF4444).copy(alpha = 0.7f) else colors.line, RoundedCornerShape(11.dp))
             .padding(horizontal = 9.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Row(
-            modifier = Modifier.clip(RoundedCornerShape(7.dp)).clickable { controller.toggleFastForward() }.padding(horizontal = 4.dp, vertical = 2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(7.dp))
+                .clickable { controller.toggleFastForward() }
+                .padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Icon(Icons.Filled.FastForward, contentDescription = null, tint = Color(0xFFEF4444), modifier = Modifier.size(15.dp))
-            Text(stringResource(R.string.pause_fast_forward), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Icon(Icons.Filled.FastForward, contentDescription = null, tint = Color(0xFFEF4444), modifier = Modifier.size(15.dp))
+                Text(stringResource(R.string.pause_fast_forward), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+            Text(
+                text = com.stormmega.emulator.ui.emulator.overlay.formatFastForwardSpeedLabel(curFf, ffMaxLabel),
+                color = Color(0xFFEF4444),
+                fontFamily = WatermelonMono,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+            )
         }
-        Spacer(Modifier.weight(1f))
-        listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f).forEach { sp ->
-            val sel = kotlin.math.abs(curFf - sp) < 0.15f
-            val lbl = if (sp == 1.5f) "1.5x" else "${sp.roundToInt()}x"
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(if (sel) Color(0xFFEF4444) else colors.surface)
-                    .border(1.dp, if (sel) Color(0xFFEF4444) else colors.line, RoundedCornerShape(7.dp))
-                    .clickable {
-                        MegaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = sp) }
-                        controller.fastForwardSpeedState.floatValue = sp
-                        controller.applyConfigNow()
+        ffSpeeds.chunked(4).forEach { rowSpeeds ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                rowSpeeds.forEach { sp ->
+                    val sel = if (sp >= 15.5f) (curFf <= 0f || curFf >= 15.5f) else kotlin.math.abs(curFf - sp) < 0.15f
+                    val lbl = com.stormmega.emulator.ui.emulator.overlay.formatFastForwardSpeedLabel(sp, ffMaxLabel)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (sel) Color(0xFFEF4444) else colors.surface)
+                            .border(1.dp, if (sel) Color(0xFFEF4444) else colors.line, RoundedCornerShape(7.dp))
+                            .clickable {
+                                MegaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = sp) }
+                                controller.fastForwardSpeedState.floatValue = sp
+                                controller.applyConfigNow()
+                            }
+                            .padding(horizontal = 5.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(lbl, color = if (sel) Color.White else colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
-                    .padding(horizontal = 7.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(lbl, color = if (sel) Color.White else colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

@@ -1,19 +1,25 @@
-Mozilla Public License Version 2.0
-==================================
+Mozilla Public License Version 2.0 (Original Wrapper & Application Code)
+======================================================================
 
 Copyright (c) 2026 STORM TEAM (https://stormgamesworld.ru / https://github.com/ReiKatari/STORM_MEGA)
 
-This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-If a copy of the MPL was not distributed with this file, You can obtain one at
-https://mozilla.org/MPL/2.0/.
+Original STORM MEGA wrapper, Android UI, native C++ bridge, and Windows desktop
+application source code is subject to the terms of the Mozilla Public License,
+v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain
+one at https://mozilla.org/MPL/2.0/.
+
+Multi-License Separation & Combined Distribution Notice:
+Original STORM MEGA wrapper, Kotlin/Compose UI, and Rust desktop host source files are licensed under MPL-2.0. Bundled Sega emulation cores (Genesis Plus GX and PicoDrive) include non-commercial and MAME-like license terms; combined distributions are strictly non-commercial free software.
+See LICENSES.md and THIRD_PARTY_LICENSES.md for the complete component matrix
+and full upstream source paths under core/third_party/.
 
 Third-Party Components and Notices:
-- mGBA (https://github.com/mgba-emu/mgba): Mozilla Public License 2.0 (MPL-2.0)
-- SameBoy (https://github.com/LIJI32/SameBoy): Expat / MIT License
-- SkyEmu shader & rewind concepts (https://github.com/skylersaleh/SkyEmu): MIT License
-- NanoBoyAdvance phoenix concepts (https://codeberg.org/nba-emu/NanoBoyAdvance): BSD-2-Clause License
-- ares DRC & Run-Ahead concepts (https://github.com/ares-emulator/ares): ISC License
+- Genesis Plus GX (https://github.com/ekeeke/Genesis-Plus-GX): Non-Commercial Open-Source License (BSD-style + MAME/FM components)
+- PicoDrive (https://github.com/irixdeveloper/PicoDrive): MAME-like / GPL / BSD-compatible Licenses
+- Nuked OPN2 & Blargg md_ntsc: GNU Lesser General Public License Version 2.1 (LGPL-2.1)
+- libchdr, zstd, zlib, LZMA SDK: BSD-3-Clause / zlib / Public Domain
 - rcheevos (https://github.com/RetroAchievements/rcheevos): MIT License
+- librashader (https://github.com/SnowflakePowered/librashader): MPL-2.0 / MIT
 - Google Oboe (https://github.com/google/oboe): Apache License 2.0
-- Avalonia UI & SkiaSharp: MIT License
-- STORM Watermelon / AuroraFluid UI & STORM MEGA original code: MPL-2.0
+- Tao, Wry, Axum, Tokio & Rust ecosystem crates: MIT / Apache-2.0
+- STORM Watermelon / AuroraFluid UI & STORM MEGA original wrapper code: MPL-2.0

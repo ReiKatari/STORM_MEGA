@@ -303,6 +303,7 @@ internal fun handleVideoAndControlChoiceDialogs(
             val opts = MEGA_FAST_FORWARD_SPEEDS.map { mult ->
                 val label = when {
                     isUnlimitedFastForwardSpeed(mult) -> maxWord
+                    kotlin.math.abs(mult - 0.5f) < 0.08f -> "0.5x"
                     mult == 1.5f -> "1.5x"
                     else -> "${mult.toInt()}x"
                 }

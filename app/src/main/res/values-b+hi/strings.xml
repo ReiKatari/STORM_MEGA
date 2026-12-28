@@ -901,7 +901,6 @@
     <string name="audio_ch_psg2">PSG 2 (पल्स 2)</string>
     <string name="audio_ch_psg3">PSG 3 (वेव)</string>
     <string name="audio_ch_psg4">PSG 4 (शोर)</string>
-    <string name="audio_ch_dma_a">सेगा CD PCM / YM2413 FM ऑडियो</string>
     <string name="audio_ch_dma_b">सेगा 32X PWM स्टीरियो</string>
     <string name="pause_ra_hardcore">RA हार्डकोर</string>
     <string name="pause_ra_casual">RA कैज़ुअल</string>
@@ -1515,4 +1514,25 @@
     <string name="storm_walkthrough_applied">चीट चालू हुआ</string>
     <string name="storm_walkthrough_open">खोलें</string>
     <string name="storm_walkthrough_opacity">पारदर्शिता</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">अधिकतम</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">मेनू</string>
+    <string name="a11y_hotkey_save">त्वरित सहेजें</string>
+    <string name="a11y_hotkey_load">त्वरित लोड</string>
+    <string name="a11y_hotkey_ff">तेज आगे</string>
+    <string name="a11y_hotkey_rewind">रिवाइंड</string>
+    <string name="a11y_hotkey_screenshot">स्क्रीनशॉट</string>
+    <string name="a11y_hotkey_mode">नियंत्रण मोड</string>
+    <string name="a11y_hotkey_swap">हाथ बदलें</string>
+    <string name="a11y_hotkey_system">सिस्टम नियंत्रण</string>
+    <string name="a11y_hotkey_keyboard">कीबोर्ड</string>
+    <string name="a11y_hotkey_translate">स्क्रीन अनुवाद</string>
 </resources>

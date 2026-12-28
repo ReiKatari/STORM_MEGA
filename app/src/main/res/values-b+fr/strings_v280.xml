@@ -129,7 +129,7 @@
     <string name="sega_port_device_multitap">Multitap 4 joueurs (Team Player / EA 4-Way)</string>
     <string name="pico_pad_mode">Mode tablette graphique Pico</string>
     <string name="pico_tv_mode">Mode TV histoire Pico</string>
-    <string name="pico_page_fmt">Page %1$d / %2$d</string>
+    <string name="pico_page_fmt">Feuille %1$d / %2$d</string>
     <string name="sc3000_keyboard_title">Clavier virtuel SC-3000</string>
     <string name="pad_mode_3btn">Mode 3 boutons</string>
     <string name="pad_mode_6btn">Mode 6 boutons</string>
@@ -155,14 +155,14 @@
     <string name="overlay_stick_neon_ring">Anneau néon</string>
     <string name="overlay_swatch_amber">Ambre</string>
     <string name="overlay_swatch_auto">Automatique</string>
-    <string name="overlay_swatch_cobalt">Cobalt</string>
+    <string name="overlay_swatch_cobalt">Bleu cobalt</string>
     <string name="overlay_swatch_crimson">Cramoisi</string>
-    <string name="overlay_swatch_cyan">Cyan</string>
+    <string name="overlay_swatch_cyan">Bleu cyan</string>
     <string name="overlay_swatch_emerald">Emeraude</string>
     <string name="overlay_swatch_gold">Or</string>
     <string name="overlay_swatch_pearl">Perle</string>
     <string name="overlay_swatch_pink">Rose Neon</string>
-    <string name="overlay_swatch_violet">Violet</string>
+    <string name="overlay_swatch_violet">Violet vif</string>
     <string name="teradrive_keyboard_title">Clavier Sega TeraDrive</string>
     <string name="rewind_speed_title">Vitesse de rembobinage</string>
     <string name="rewind_speed_menu_title">REMBOBINER</string>

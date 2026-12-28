@@ -901,7 +901,6 @@
     <string name="audio_ch_psg2">PSG 2 (Меандр 2)</string>
     <string name="audio_ch_psg3">PSG 3 (Волна)</string>
     <string name="audio_ch_psg4">PSG 4 (Шум)</string>
-    <string name="audio_ch_dma_a">Канал Sega CD PCM / YM2413 FM</string>
     <string name="audio_ch_dma_b">Стерео Sega 32X PWM</string>
     <string name="pause_ra_hardcore">RA ХАРДКОР</string>
     <string name="pause_ra_casual">RA ОБЫЧНЫЙ</string>
@@ -1515,4 +1514,25 @@
     <string name="storm_walkthrough_applied">Чит включен в игре</string>
     <string name="storm_walkthrough_open">Открыть</string>
     <string name="storm_walkthrough_opacity">Прозрачность</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">МАКС</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Меню</string>
+    <string name="a11y_hotkey_save">Быстрое сохранение</string>
+    <string name="a11y_hotkey_load">Быстрая загрузка</string>
+    <string name="a11y_hotkey_ff">Ускорение</string>
+    <string name="a11y_hotkey_rewind">Перемотка назад</string>
+    <string name="a11y_hotkey_screenshot">Скриншот</string>
+    <string name="a11y_hotkey_mode">Режим управления</string>
+    <string name="a11y_hotkey_swap">Смена рук</string>
+    <string name="a11y_hotkey_system">Системные кнопки</string>
+    <string name="a11y_hotkey_keyboard">Клавиатура</string>
+    <string name="a11y_hotkey_translate">Перевод экрана</string>
 </resources>

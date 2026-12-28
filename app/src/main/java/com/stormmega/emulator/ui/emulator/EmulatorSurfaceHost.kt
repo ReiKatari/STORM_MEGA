@@ -15,7 +15,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.viewinterop.AndroidView
 import com.stormmega.emulator.vulkandriver.VulkanDriverSafeProbe
 import ru.stormgames.mega.NativeCore
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -46,7 +45,7 @@ data class SurfaceRenderParams(
 /**
  * Safe GLSurfaceView with:
  * - GLES 3.0 -> GLES 2.0 automatic EGLContextFactory fallback.
- * - CountDownLatch-synchronized surfaceDestroyed (MEGA-059, bounded 450ms timeout so UI never ANRs!).
+ * - Non-blocking async surfaceDestroyed teardown (Wave 3: zero UI-thread latch wait).
  * - ZERO coreLock contention on onDrawFrame (Wave 1A lock-free triple buffer!).
  */
 class SafeMegaGlSurfaceView(
@@ -111,12 +110,9 @@ class SafeMegaGlSurfaceView(
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         if (glesReady.compareAndSet(true, false)) {
-            val latch = CountDownLatch(1)
             queueEvent {
                 runCatching { NativeCore.nativeGlesDestroy() }
-                latch.countDown()
             }
-            runCatching { latch.await(450L, TimeUnit.MILLISECONDS) }
         }
         super.surfaceDestroyed(holder)
     }

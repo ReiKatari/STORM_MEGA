@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM MEGA",
   "package": "com.stormmega.emulator",
-  "version": "1.4.22",
-  "version_code": 162,
-  "artifact_path": "Files/STORM_MEGA_1.4.22.apk",
-  "artifact_sha256": "babfe319affa8b0e982d6312c110626737428ffd218f16a16c7cfe1a8e4e0951",
+  "version": "1.4.23",
+  "version_code": 163,
+  "artifact_path": "Files/STORM_MEGA_1.4.23.apk",
+  "artifact_sha256": "fa656ae3c298f6e67ecc92fb8fc126d966d58f12acc4de30bb4c0876a8955bf9",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_MEGA_1.4.22.apk",
-      "sha256": "babfe319affa8b0e982d6312c110626737428ffd218f16a16c7cfe1a8e4e0951",
-      "size_bytes": 54922012
+      "path": "Files/STORM_MEGA_1.4.23.apk",
+      "sha256": "fa656ae3c298f6e67ecc92fb8fc126d966d58f12acc4de30bb4c0876a8955bf9",
+      "size_bytes": 55396050
     },
     "windows_setup": {
-      "path": "Files/STORM_MEGA_1.4.22_Setup.exe",
-      "sha256": "632c803696241f2c12e9ab0053243d1e0f3dc0c626f2125536d65cf54b7829c0",
-      "size_bytes": 139970136
+      "path": "Files/STORM_MEGA_1.4.23_Setup.exe",
+      "sha256": "6e3b6427d33203885e8fc5d85abc501b3858e0b27d85226d4a1d4dca9bebaa5b",
+      "size_bytes": 140555864
     },
     "windows_zip": {
-      "path": "Files/STORM_MEGA_1.4.22_Portable.zip",
-      "sha256": "f9069e377940a241bf651379cb1f3b79520a42a664eac95e7b29090fde696f6f",
-      "size_bytes": 21442860
+      "path": "Files/STORM_MEGA_1.4.23_Portable.zip",
+      "sha256": "6e260979cc700d4d6b132f3837dc1f451eecd96609bf0d0ac260030e76f117f0",
+      "size_bytes": 22023911
     }
   },
   "device": {
@@ -97,9 +97,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.4.22 (STORM MEGA): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
-  "verified_at_utc": "2026-12-27T20:27:55Z",
-  "previous_version": "1.4.21",
+  "notes": "EQ8 Ultra 333-rule Wave 3 release 1.4.23 (STORM MEGA): Canonical circular hotkey dock bar across all 18 Android & Windows apps; Virtual Boy single-screen 384:224 fix & authentic multi-platform 3D-skins/bezels/controls; full speeds 0.5X..6X/MAX, smooth rewind & glitch-free audio (WSOLA/Oboe/WASAPI); bottom-center UnifiedBackButton & hidden system bars; STORM HYPER VELVET 2.0.0 (Laws 1-76, Win11 Snap, live Drag-and-Drop); 797/797 STORM TEAM audit findings fixed & verified.",
+  "verified_at_utc": "2026-12-28T21:38:25Z",
+  "previous_version": "1.4.22",
   "platforms_verified": [
     {
       "platform": "Sega Genesis",

@@ -184,7 +184,7 @@
     <string name="mp_status_disconnected">Getrennt</string>
     <string name="mp_mode_lan_link">LAN / WLAN Netplay (2-4 Spieler)</string>
     <string name="mp_mode_wireless">Sega Mega Net Drahtlos (LAN)</string>
-    <string name="mp_mode_ir">Sega Mega Net (Modem)</string>
+    <string name="mp_mode_ir">Gehäuse: Sega Mega Net (Modem)</string>
     <string name="mp_mode_dolphin">Lokaler 2-Spieler-Loopback</string>
     <string name="mp_mode_printer">Sega Mega Net Aufnahme (Auto-PNG)</string>
     <string name="mp_mode_loopback">Lokaler Loopback-Link</string>
@@ -901,7 +901,6 @@
     <string name="audio_ch_psg2">PSG 2 (Puls 2)</string>
     <string name="audio_ch_psg3">PSG 3 (Welle)</string>
     <string name="audio_ch_psg4">PSG 4 (Rauschen)</string>
-    <string name="audio_ch_dma_a">Sega CD PCM / YM2413 FM-Audio</string>
     <string name="audio_ch_dma_b">Sega 32X PWM-Stereo</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA (CASUAL)</string>
@@ -1368,7 +1367,7 @@
     <string name="plat_sc_3000">Sega SC-3000</string>
     <string name="plat_pico">Sega Pico</string>
     <string name="plat_nomad">Sega Nomad</string>
-    <string name="plat_sega_arcade">Sega Mega-Tech</string>
+    <string name="plat_sega_arcade">Edition: Sega Mega-Tech</string>
     <string name="plat_mega_cd">Sega Mega-CD</string>
     <string name="plat_sg_1000_ii">Sega SG-1000 II</string>
     <string name="plat_beena">Sega Beena</string>
@@ -1376,8 +1375,8 @@
     <string name="plat_system_e">Sega System E</string>
     <string name="plat_system_c">Sega System C</string>
     <string name="plat_system_c2">Sega System C2</string>
-    <string name="plat_mega_tech">Sega Mega-Tech</string>
-    <string name="plat_mega_play">Sega Mega Play</string>
+    <string name="plat_mega_tech">Edition: Sega Mega-Tech</string>
+    <string name="plat_mega_play">Edition: Sega Mega Play</string>
     <string name="bezel_sub_16bit">16-BIT-PROZESSOR 68000</string>
     <string name="bezel_sub_cd">MEGA-CD OPTISCH</string>
     <string name="bezel_sub_32x">DUAL-SH-2 32X-SYSTEM</string>
@@ -1463,10 +1462,10 @@
     <string name="np4_error_fmt">Relay-Fehler: %1$s</string>
     <string name="np4_packets_fmt">Gesendet %1$d / Empfangen %2$d</string>
     <string name="np4_local_started">Lokaler Mehrspieler aktiv</string>
-    <string name="btn_style_teradrive_ibm">TeraDrive Studio</string>
+    <string name="btn_style_teradrive_ibm">Edition: TeraDrive Studio</string>
     <string name="btn_style_sg1000_graphite">SG-1000 / SC-3000 Graphit</string>
     <string name="btn_style_pico_playful">Sega Pico Bilderbuch</string>
-    <string name="btn_style_mega_tech_amber">Sega Arcade Candy</string>
+    <string name="btn_style_mega_tech_amber">Edition: Sega Arcade Candy</string>
     <string name="btn_style_obsidian_gold">Obsidian-Gold</string>
 
     <!-- SGW Direct Play & Safe Delete -->
@@ -1487,7 +1486,7 @@
     <string name="skin_3d_classic">3D Klassik Original</string>
     <string name="skin_3d_pearl_white">3D Perlweiss Keramik</string>
     <string name="skin_3d_cobalt_matte">3D Kobalt Matt</string>
-    <string name="skin_3d_obsidian">3D Obsidian Carbon</string>
+    <string name="skin_3d_obsidian">Gehäuse: 3D Obsidian Carbon</string>
     <string name="skin_3d_atomic_smoke">3D Rauch Transparent</string>
     <string name="auto_skin_bezel_title">Auto: 3D-Skin (Hoch) / Bezel (Quer)</string>
     <string name="auto_skin_bezel_sub">Wechselt automatisch zwischen 3D-Gehaeuse im Hochformat und Studio-Bezel im Querformat</string>
@@ -1515,4 +1514,25 @@
     <string name="storm_walkthrough_applied">Cheat aktiviert</string>
     <string name="storm_walkthrough_open">Öffnen</string>
     <string name="storm_walkthrough_opacity">Deckkraft</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MAX</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menü</string>
+    <string name="a11y_hotkey_save">Schnellspeichern</string>
+    <string name="a11y_hotkey_load">Schnellladen</string>
+    <string name="a11y_hotkey_ff">Schnellvorlauf</string>
+    <string name="a11y_hotkey_rewind">Zurückspulen</string>
+    <string name="a11y_hotkey_screenshot">Bildschirmfoto</string>
+    <string name="a11y_hotkey_mode">Steuerungsmodus</string>
+    <string name="a11y_hotkey_swap">Seiten tauschen</string>
+    <string name="a11y_hotkey_system">Systemsteuerung</string>
+    <string name="a11y_hotkey_keyboard">Tastatur</string>
+    <string name="a11y_hotkey_translate">Bildschirm übersetzen</string>
 </resources>

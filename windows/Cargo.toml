@@ -1,6 +1,6 @@
 [package]
 name = "storm_mega"
-version = "1.4.22"
+version = "1.4.23"
 edition = "2021"
 description = "STORM MEGA - Unified STORM Desktop Emulator"
 

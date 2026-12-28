@@ -132,7 +132,12 @@ internal fun buildPauseQuickTiles(
     onRequestRestart: () -> Unit,
     onRequestExit: () -> Unit,
 ): List<PauseTileItem> {
-    val ffBadge = if (fastForwardActive) "${fastForwardMultiplier.toInt().coerceAtLeast(1)}x" else null
+    val ffBadge = if (fastForwardActive) {
+        com.stormmega.emulator.ui.emulator.overlay.formatFastForwardSpeedLabel(
+            fastForwardMultiplier,
+            stringResource(R.string.ff_speed_unlimited),
+        )
+    } else null
     val rwBadge = if (raHardcoreActive) "HC" else if (rewindAvailableFrames > 0) stringResource(R.string.unit_frames_short, rewindAvailableFrames) else null
 
     val all = buildList {

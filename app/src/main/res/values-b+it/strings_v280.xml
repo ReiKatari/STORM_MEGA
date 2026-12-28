@@ -145,7 +145,7 @@
     <string name="dpad_style_sculpted">Croce scolpita</string>
     <string name="dpad_style_title">Stile D-Pad</string>
     <string name="kbd_compact_toggle">Compatto</string>
-    <string name="kbd_mouse_mode">Mouse</string>
+    <string name="kbd_mouse_mode">Modalità mouse</string>
     <string name="overlay_hotkey_circle">Cerchio</string>
     <string name="overlay_hotkey_pill">Pillola compatta</string>
     <string name="overlay_hotkey_rounded_square">Quadrato arrotondato</string>
@@ -155,9 +155,9 @@
     <string name="overlay_stick_neon_ring">Anello neon</string>
     <string name="overlay_swatch_amber">Ambra</string>
     <string name="overlay_swatch_auto">Automatico</string>
-    <string name="overlay_swatch_cobalt">Cobalto</string>
+    <string name="overlay_swatch_cobalt">Blu cobalto</string>
     <string name="overlay_swatch_crimson">Cremisi</string>
-    <string name="overlay_swatch_cyan">Ciano</string>
+    <string name="overlay_swatch_cyan">Azzurro ciano</string>
     <string name="overlay_swatch_emerald">Smeraldo</string>
     <string name="overlay_swatch_gold">Oro</string>
     <string name="overlay_swatch_pearl">Perla</string>

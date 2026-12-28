@@ -513,4 +513,11 @@ object ShaderRepository {
         copyTree(rootDoc, targetBase, 0)
         imported
     }
+
+    internal fun readSlangpPresetText(slangpPath: String): String {
+        if (slangpPath.isBlank()) return ""
+        return runCatching {
+            File(slangpPath).takeIf { it.isFile && it.length() < 65536L }?.readText()
+        }.getOrNull().orEmpty()
+    }
 }

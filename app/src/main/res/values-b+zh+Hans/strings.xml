@@ -901,7 +901,6 @@
     <string name="audio_ch_psg2">PSG 2 (方波 2)</string>
     <string name="audio_ch_psg3">PSG 3 (波形)</string>
     <string name="audio_ch_psg4">PSG 4 (噪声)</string>
-    <string name="audio_ch_dma_a">世嘉 CD PCM / YM2413 FM 音频</string>
     <string name="audio_ch_dma_b">世嘉 32X PWM 立体声</string>
     <string name="pause_ra_hardcore">RA 硬核</string>
     <string name="pause_ra_casual">RA 休闲</string>
@@ -1515,4 +1514,25 @@
     <string name="storm_walkthrough_applied">金手指已启用</string>
     <string name="storm_walkthrough_open">打开</string>
     <string name="storm_walkthrough_opacity">透明度</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">最大</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">菜单</string>
+    <string name="a11y_hotkey_save">快速存档</string>
+    <string name="a11y_hotkey_load">快速读档</string>
+    <string name="a11y_hotkey_ff">快进</string>
+    <string name="a11y_hotkey_rewind">倒带</string>
+    <string name="a11y_hotkey_screenshot">截图</string>
+    <string name="a11y_hotkey_mode">控制模式</string>
+    <string name="a11y_hotkey_swap">左右切换</string>
+    <string name="a11y_hotkey_system">系统控制</string>
+    <string name="a11y_hotkey_keyboard">键盘</string>
+    <string name="a11y_hotkey_translate">屏幕翻译</string>
 </resources>

@@ -142,10 +142,11 @@ object MegaConfigDefaults {
             cfg.depth3dStrength <= 87 -> 75
             else -> 100
         }
-        val effFfMult = if (cfg.fastForwardMultiplier <= 0f) {
-            0.0f // 0.0f = MAX / Unlimited
-        } else {
-            cfg.fastForwardMultiplier.coerceIn(1.5f, 8.0f)
+        val effFfMult = when {
+            !cfg.fastForwardMultiplier.isFinite() -> 2.0f
+            cfg.fastForwardMultiplier <= 0f -> 0.0f // 0.0f = MAX / Unlimited
+            cfg.fastForwardMultiplier >= 15.5f -> 16.0f // 16.0f = MAX / Unlimited
+            else -> cfg.fastForwardMultiplier.coerceIn(0.5f, 6.0f)
         }
         val maxRewind = maxRewindBufferMb()
         return cfg.copy(

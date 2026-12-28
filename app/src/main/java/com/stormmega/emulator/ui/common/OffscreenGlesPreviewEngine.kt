@@ -10,14 +10,11 @@ import android.opengl.EGLSurface
 import android.opengl.GLES30
 import android.opengl.GLUtils
 import ru.stormgames.mega.NativeCore
-import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 
 /**
  * Offscreen GPU preview engine for RetroArch .slangp presets and built-in display filters.
@@ -216,6 +213,7 @@ void main() {
         effectiveMode: Int,
         ccMode: Int,
         slangpPath: String,
+        presetText: String = "",
     ): Bitmap? = synchronized(renderLock) {
         var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
         var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -264,7 +262,7 @@ void main() {
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
             GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, source, 0)
 
-            val presetHints = parseSlangpHints(slangpPath)
+            val presetHints = parseSlangpHints(slangpPath, presetText)
             GLES30.glViewport(0, 0, dstW, dstH)
             GLES30.glUseProgram(program)
             GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uTex"), 0)
@@ -327,11 +325,10 @@ void main() {
 
     private val slangpHintsCache = ConcurrentHashMap<String, SlangPresetHints>()
 
-    private fun parseSlangpHints(slangpPath: String): SlangPresetHints {
+    private fun parseSlangpHints(slangpPath: String, raw: String): SlangPresetHints {
         slangpHintsCache[slangpPath]?.let { return it }
         if (slangpPath.isBlank()) return SlangPresetHints()
         val lower = slangpPath.lowercase(Locale.ROOT)
-        val raw = runBlocking(Dispatchers.IO) { runCatching { File(slangpPath).takeIf { it.isFile && it.length() < 65536 }?.readText() }.getOrNull().orEmpty() }
         val hasCurvature = lower.contains("geom") || lower.contains("curved") || raw.contains("warpX", ignoreCase = true)
         val scan = when {
             lower.contains("lottes") || lower.contains("guest") -> 0.36f

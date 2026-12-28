@@ -307,9 +307,13 @@ class EmulatorController(
                 rewindStepAccum = 0f; NativeCore.nativeSetRewindActive(h, false)
                 val ffSteps = if (fastForwardActiveState.value && !singleStep) {
                     val spd = fastForwardSpeedState.floatValue
-                    if (spd <= 0f || spd >= 10f) 8 else {
-                        ffFrameAccum += spd.coerceIn(1.5f, 8.0f)
-                        ffFrameAccum.toInt().coerceIn(1, 8).also { ffFrameAccum -= it.toFloat() }
+                    when {
+                        spd <= 0f || spd >= 10f -> 16
+                        spd < 1.0f -> { ffFrameAccum = 0f; 1 }
+                        else -> {
+                            ffFrameAccum += spd.coerceIn(1.0f, 6.0f)
+                            ffFrameAccum.toInt().coerceIn(1, 6).also { ffFrameAccum -= it.toFloat() }
+                        }
                     }
                 } else { ffFrameAccum = 0f; 1 }
                 repeat(ffSteps) { NativeCore.nativeRunFrame(h) }
@@ -368,7 +372,13 @@ class EmulatorController(
                 }
 
                 if (!singleStep) {
-                    val speed = if (fastForwardActiveState.value && (fastForwardSpeedState.floatValue <= 0f || fastForwardSpeedState.floatValue >= 10f)) 16.0f else 1.0f
+                    val ffSpd = fastForwardSpeedState.floatValue
+                    val speed = when {
+                        !fastForwardActiveState.value -> 1.0f
+                        ffSpd <= 0f || ffSpd >= 10f -> 16.0f
+                        ffSpd < 1.0f -> ffSpd.coerceIn(0.25f, 0.99f)
+                        else -> 1.0f
+                    }
                     framePacer.paceFrame(
                         speedMultiplier = speed,
                         slowMotion = slowMotionActiveState.value,
@@ -442,7 +452,8 @@ class EmulatorController(
         val h = nativeHandle
         val mult = if (enabled) fastForwardSpeedState.floatValue else 1.0f
         if (h != 0L) {
-            runCatching { NativeCore.nativeSetFastForward(h, if (enabled && (mult <= 0f || mult >= 15.5f)) 8.0f else mult) }
+            val effMult = if (enabled && (mult <= 0f || mult >= 15.5f)) 16.0f else mult.coerceIn(0.5f, 6.0f)
+            runCatching { NativeCore.nativeSetFastForward(h, effMult) }
             applyConfigNow()
         }
         val msg = if (enabled) {
@@ -597,53 +608,27 @@ class EmulatorController(
             if (cfg.autoSaveOnExit && !raBridge.hardcoreActiveState.value) saveManager.saveStateAtomic(h, EmulatorSaveStateManager.AUTO_SAVE_SLOT)
         }
     }
-
-    fun onActivityPause() {
-        framePacer.resumed = false
-        if (nativeHandle != 0L) runCatching { NativeCore.nativeAudioPause(true) }
-        performAutoSaveIfAllowed()
-    }
-
-    fun onActivityResume() {
-        framePacer.resumed = true
-        if (!isPausedState.value && nativeHandle != 0L) runCatching { NativeCore.nativeAudioPause(false) }
-    }
-
+    fun onActivityPause() { framePacer.resumed = false; if (nativeHandle != 0L) runCatching { NativeCore.nativeAudioPause(true) }; performAutoSaveIfAllowed() }
+    fun onActivityResume() { framePacer.resumed = true; if (!isPausedState.value && nativeHandle != 0L) runCatching { NativeCore.nativeAudioPause(false) } }
     fun shutdown() {
         if (!destroyed.compareAndSet(false, true)) return
-        running.set(false)
-        raBridge.stop()
+        running.set(false); raBridge.stop()
         val elapsedSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).coerceAtLeast(0L)
-        if (elapsedSec > 0L) {
-            RomRepository.updateRomInCache(rom.uriString) {
-                it.copy(lastPlayedEpochMs = System.currentTimeMillis(), totalPlaySeconds = it.totalPlaySeconds + elapsedSec)
+        if (elapsedSec > 0L) RomRepository.updateRomInCache(rom.uriString) { it.copy(lastPlayedEpochMs = System.currentTimeMillis(), totalPlaySeconds = it.totalPlaySeconds + elapsedSec) }
+        val thread = emuThread; emuThread = null; thread?.interrupt()
+        Thread({
+            runCatching { thread?.join(3500L) }
+            val h = nativeHandle
+            if (h != 0L) {
+                performAutoSaveIfAllowed(); netplayBridge.stop(h)
+                synchronized(coreLock) {
+                    if (nativeHandle != 0L && (thread == null || !thread.isAlive)) {
+                        runCatching { NativeCore.nativeAudioStop() }; runCatching { NativeCore.nativeUnloadRom(h) }; runCatching { NativeCore.nativeDestroy(h) }; nativeHandle = 0L
+                    }
+                }
             }
-        }
-        runCatching { emuThread?.join(700L) }
-        emuThread = null
-        val h = nativeHandle
-        if (h != 0L) {
-            performAutoSaveIfAllowed()
-            netplayBridge.stop(h)
-            synchronized(coreLock) {
-                runCatching { NativeCore.nativeAudioStop() }
-                runCatching { NativeCore.nativeUnloadRom(h) }
-                runCatching { NativeCore.nativeDestroy(h) }
-                nativeHandle = 0L
-            }
-        }
+        }, "StormMegaTeardown").start()
     }
-
-    fun showToast(msg: String) {
-        toastJob?.cancel()
-        toastJob = scope.launch {
-            toastMessageState.value = msg; delay(2200L)
-            if (toastMessageState.value == msg) toastMessageState.value = null
-        }
-    }
-
-    private fun shouldMuteAudio(): Boolean {
-        val cfg = MegaPrefs.coreConfigState.value
-        return cfg.audioMuted || (fastForwardActiveState.value && cfg.muteAudioOnFastForward)
-    }
+    fun showToast(msg: String) { toastJob?.cancel(); toastJob = scope.launch { toastMessageState.value = msg; delay(2200L); if (toastMessageState.value == msg) toastMessageState.value = null } }
+    private fun shouldMuteAudio(): Boolean { val cfg = MegaPrefs.coreConfigState.value; return cfg.audioMuted || (fastForwardActiveState.value && cfg.muteAudioOnFastForward) }
 }

@@ -139,7 +139,7 @@ class Rules25To27ParityTest {
     fun rule27UnifiedSpeedGestureControllerHandlesTapHoldAndDoubleTap() {
         assertEquals(260L, SPEED_HOLD_THRESHOLD_MS)
         assertEquals(450L, SPEED_DOUBLE_TAP_WINDOW_MS)
-        assertEquals(listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f), STORM_FF_SPEED_PRESETS)
+        assertEquals(listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f), STORM_FF_SPEED_PRESETS)
         assertEquals(listOf(0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f), STORM_RW_SPEED_PRESETS)
 
         val ctrl = SpeedHotkeyGestureController()

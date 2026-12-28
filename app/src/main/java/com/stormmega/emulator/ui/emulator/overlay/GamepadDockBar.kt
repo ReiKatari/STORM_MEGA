@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -216,7 +217,7 @@ internal fun GamepadDockBarHost(
         val dock = playfield.dockBarRect
         val dockW = with(density) { dock.width.toDp() }
         val dockH = with(density) { dock.height.toDp() }
-        val ordered = if (useLeftHanded) hotkeys.reversed() else hotkeys
+        val ordered = (if (useLeftHanded) hotkeys.reversed() else hotkeys).take(8)
         val gapDp = if (ordered.size >= 8) 4.dp else 6.dp
         val maxBtnByW = ((dockW - 16.dp - gapDp * (ordered.size - 1)) / ordered.size).coerceAtLeast(24.dp)
         val btnSizeDp = minOf((34.dp * hotkeyScale).coerceIn(28.dp, 38.dp), maxBtnByW)
@@ -228,7 +229,12 @@ internal fun GamepadDockBarHost(
                 .offset { IntOffset(dock.left.roundToInt(), dock.top.roundToInt()) }
                 .size(dockW, dockH)
                 .background(Color(0xEB0B0F1A))
-                .border(0.8.dp, nesCrimson.copy(alpha = 0.28f))
+                .drawBehind {
+                    val strokePx = 0.8.dp.toPx()
+                    val hairline = nesCrimson.copy(alpha = 0.28f)
+                    drawLine(hairline, Offset(0f, strokePx * 0.5f), Offset(size.width, strokePx * 0.5f), strokePx)
+                    drawLine(hairline, Offset(0f, size.height - strokePx * 0.5f), Offset(size.width, size.height - strokePx * 0.5f), strokePx)
+                }
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing
                         .only(WindowInsetsSides.Horizontal)

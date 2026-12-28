@@ -2387,11 +2387,13 @@ STORM_MEGA_API int storm_mega_run_frame(StormMegaContext* ctx) {
 
 STORM_MEGA_API void storm_mega_set_fast_forward(StormMegaContext* ctx, float mult) {
     if (!ctx) return;
-    if (!std::isfinite(mult) || mult < 1.0f) mult = 1.0f;
-    // Supports 6-speed Fast-Forward presets: 1.5x, 2x, 3x, 4x, 6x, MAX (up to 16x)
-    if (mult > 16.0f) mult = 16.0f;
-    ctx->fast_forward.store(mult, std::memory_order_release);
-    ctx->audio_dsp.set_fast_forward_mult(mult);
+    if (!std::isfinite(mult)) mult = 1.0f;
+    if (mult <= 0.0f) mult = 16.0f;
+    if (ctx->hardcore_mode && mult < 1.0f) mult = 1.0f;
+    // Supports 8-speed presets: 0.5x, 1x, 2x, 3x, 4x, 5x, 6x, MAX (up to 16x)
+    const float clamped = std::clamp(mult, 0.25f, 16.0f);
+    ctx->fast_forward.store(clamped, std::memory_order_release);
+    ctx->audio_dsp.set_fast_forward_mult(clamped);
 }
 
 STORM_MEGA_API int storm_mega_get_video_info(const StormMegaContext* ctx, int* out_w, int* out_h, float* out_fps) {
